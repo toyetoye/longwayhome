@@ -7,6 +7,7 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Graphics;
 import com.sprocky.longwayhome.core.CityHost;
+import com.sprocky.longwayhome.core.CityWeather;
 import com.sprocky.longwayhome.core.JourneyPlatform;
 import com.sprocky.longwayhome.core.JourneyPlatform.Snapshot;
 import java.io.IOException;
@@ -25,6 +26,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWNativeWin32;
 
@@ -174,6 +176,7 @@ public final class WallpaperLauncher {
          this.settings = settings;
          this.home = home;
          this.windows = windows;
+         this.settings.onChange(() -> this.sampled = 0L);
       }
 
       public Snapshot snapshot() {
@@ -198,12 +201,17 @@ public final class WallpaperLauncher {
             LocalTime clock = LocalTime.now();
             LocalDate date = LocalDate.now();
             float hours = this.settings.flag("follow_time", true) ? clock.getHour() + clock.getMinute() / 60.0F : this.settings.decimal("time_hours", 16.0F);
+            int weather = this.settings.number("weather", 0);
+            if (this.settings.flag("weather_live", false)) {
+               weather = CityWeather.cachedOrFetch(this.city(), weather);
+            }
+            boolean media = this.settings.flag("media_active", false);
             this.current = new Snapshot(
                   charging,
                   percent,
-                  false,
+                  media,
                   hours,
-                  this.settings.number("weather", 0),
+                  weather,
                   this.settings.flag("paused", false),
                   false,
                   this.settings.flag("cinematic", true),
@@ -299,6 +307,13 @@ public final class WallpaperLauncher {
    static final class Settings {
       private final Path file;
       private final Properties values = new Properties();
+      private final CopyOnWriteArrayList<Runnable> listeners = new CopyOnWriteArrayList<>();
+
+      void onChange(Runnable listener) {
+         if (listener != null) {
+            this.listeners.add(listener);
+         }
+      }
 
       Settings(Path home) {
          this.file = home.resolve("settings.properties");
@@ -345,12 +360,15 @@ public final class WallpaperLauncher {
                this.values
                   .store(
                      writer,
-                     "The Long Way Home. city: lagos or nyc. car_model: 0 tourer, 1 compact, 2 trail SUV. car_color: 0xRRGGBB or -1. weather: 0 clear, 1 overcast, 2 rain."
+                     "The Long Way Home 1.0.0. city: lagos, nyc, soccer, tennis or riverside. car_model: 0 tourer, 1 compact, 2 trail SUV. car_color: 0xRRGGBB or -1. weather: 0 clear, 1 overcast, 2 rain. weather_live: true/false. media_active: true/false. paused: true/false."
                   );
             }
 
             Files.move(draft, this.file, StandardCopyOption.REPLACE_EXISTING);
          } catch (IOException var9) {
+         }
+         for (Runnable listener : this.listeners) {
+            listener.run();
          }
       }
    }

@@ -3,6 +3,6 @@ plugins {
 }
 allprojects {
     group = 'com.sprocky.longwayhome'
-    version = '0.3.0'
+    version = '1.0.0'
 }
 ext.gdxVersion = '1.14.2'

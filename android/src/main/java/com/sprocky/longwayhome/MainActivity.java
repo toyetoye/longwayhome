@@ -29,18 +29,18 @@ import android.widget.SpinnerAdapter;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
-import androidx.core.app.NotificationCompat;
-import com.badlogic.gdx.Input;
 import com.sprocky.longwayhome.core.CityHost;
 import java.util.Locale;
 
 /* loaded from: classes4.dex */
 public final class MainActivity extends Activity {
+    private PlayBillingBridge billing;
     private LinearLayout content;
     private SharedPreferences preferences;
     private TextView status;
+    private TextView tierLabel;
     private final int ink = Color.rgb(38, 59, 48);
-    private final int muted = Color.rgb(94, Input.Keys.BUTTON_THUMBR, 91);
+    private final int muted = Color.rgb(94, 107, 91);
     private final int green = Color.rgb(75, 104, 71);
     private final int paper = Color.rgb(246, 244, 235);
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -48,7 +48,7 @@ public final class MainActivity extends Activity {
         @Override // java.lang.Runnable
         public void run() {
             if (MainActivity.this.status != null) {
-                MainActivity.this.status.setText(MainActivity.this.preferences.getString(NotificationCompat.CATEGORY_STATUS, "Ready for the first journey."));
+                MainActivity.this.status.setText(MainActivity.this.preferences.getString("status", "Ready for the first journey."));
             }
             MainActivity.this.handler.postDelayed(this, 1500L);
         }
@@ -265,6 +265,7 @@ public final class MainActivity extends Activity {
         super.onCreate(bundle);
         WallpaperDiagnostics.install(this);
         this.preferences = getSharedPreferences("journey", 0);
+        this.billing = new PlayBillingBridge(this.preferences);
         ScrollView scrollView = new ScrollView(this);
         scrollView.setFillViewport(true);
         scrollView.setBackgroundColor(this.paper);
@@ -285,7 +286,7 @@ public final class MainActivity extends Activity {
         label("THE LONG WAY HOME", 12, this.muted, 0);
         label("A little world.\nA continuing journey.", 30, this.ink, 8);
         boolean equals = "space".equals(getString(R.string.journey_city));
-        label(equals ? "Lift off from the pad, pass the Moon, every planet and the Sun, then watch the solar system and the galaxy from outside. Your craft docks at a space station for as long as your phone is plugged in." : "Watch a changing world of town streets, countryside, rivers and woodland. Your car waits at the lights, and pulls in at a roadside station for as long as your phone is plugged in.", 16, this.muted, 14);
+        label(equals ? "Lift off from the pad, pass the Moon, every planet and the Sun, then watch the solar system and the galaxy from outside. Your craft docks at a space station for as long as your phone is plugged in." : "Follow living streets across Lagos (Third Mainland & Lekki-Ikoyi Bridges) and New York City (Midtown & Brooklyn Bridge). Traffic follows real rush-hour rhythms, your car pulls into EV charging stations while your phone is plugged in, and roadside billboards pulse gently when music plays.", 16, this.muted, 14);
         Button button = new Button(this);
         button.setText("Preview & set wallpaper");
         button.setAllCaps(false);
@@ -335,8 +336,9 @@ public final class MainActivity extends Activity {
         if (equals) {
             label("The time of day shows at the launch pad: a night launch is floodlit. There is no weather in space.", 12, this.muted, 4);
         } else {
+            toggle("Follow live city weather (hourly, no GPS)", "weather_live", false);
             choose("Weather mood", "weather", new String[]{"Clear skies", "Overcast", "Rain"}, 0);
-            label("Weather is chosen here in this build. Live weather is a later addition.", 12, this.muted, 4);
+            label("Live weather fetches hourly city conditions over HTTPS without using GPS. Manual mood applies when live weather is off; Lagos shows Harmattan haze in Dec-Feb and NYC shows winter snow.", 12, this.muted, 4);
         }
         section("Camera & motion");
         if (!equals) {
@@ -364,9 +366,31 @@ public final class MainActivity extends Activity {
             choose("Media cue", "media_mode", new String[]{"Follow media playback", "Try the music cue", "Keep the cue quiet"}, 0);
             label("The wallpaper stays silent. Videos and other media may also trigger the cue.", 12, this.muted, 4);
         }
-        section("Early preview · 0.3.0");
-        label("Your journey is saved on this device, ready to continue when you return.", 13, this.muted, 0);
-        label(equals ? "One tour takes about ten minutes: the launch, the Earth and Moon, the planets out to Neptune, back in past Venus and Mercury to the Sun, then the whole solar system, the Sun's own journey, the Milky Way and its neighbours, and home." : "Look for people waiting at crossings, leaves moving in the breeze and water beside the road. Districts change as the journey continues.", 13, this.muted, 12);
+        section("Pro Pass & City Packs");
+        this.tierLabel = label(this.billing.tierSummary(), 14, this.ink, 6);
+        label("Free includes your starter city, Tourer, real-time daylight, charging stops and music cues. Pro Pass unlocks all cities, the full garage, custom showroom plates and live hourly weather.", 13, this.muted, 6);
+        Button upgradeButton = new Button(this);
+        upgradeButton.setText("Unlock Pro Pass");
+        upgradeButton.setAllCaps(false);
+        upgradeButton.setTextSize(15.0f);
+        upgradeButton.setTextColor(-1);
+        upgradeButton.setBackgroundTintList(ColorStateList.valueOf(this.green));
+        LinearLayout.LayoutParams upgradeParams = new LinearLayout.LayoutParams(-1, dp(52));
+        upgradeParams.topMargin = dp(12);
+        this.content.addView(upgradeButton, upgradeParams);
+        upgradeButton.setOnClickListener(view -> this.billing.launchProUpgrade(this, this::refreshTier));
+        Button restoreButton = new Button(this);
+        restoreButton.setText("Restore purchases");
+        restoreButton.setAllCaps(false);
+        restoreButton.setTextSize(15.0f);
+        restoreButton.setTextColor(this.ink);
+        LinearLayout.LayoutParams restoreParams = new LinearLayout.LayoutParams(-1, dp(48));
+        restoreParams.topMargin = dp(8);
+        this.content.addView(restoreButton, restoreParams);
+        restoreButton.setOnClickListener(view -> this.billing.restorePurchases(this, this::refreshTier));
+        section("The Long Way Home · 1.0.0");
+        label("Your journey is saved per city on this device, ready to continue whenever you return.", 13, this.muted, 0);
+        label(equals ? "One tour takes about ten minutes: the launch, the Earth and Moon, the planets out to Neptune, back in past Venus and Mercury to the Sun, then the whole solar system, the Sun's own journey, the Milky Way and its neighbours, and home." : "Look for rush-hour surges, pedestrians with umbrellas in wet weather, Harmattan skies in Lagos, winter snow in New York, EV charging station stops, and subtle equalizer cues on roadside billboards.", 13, this.muted, 12);
         label(equals ? "To try it: open the wallpaper preview, then use a test power state or plug in your phone and watch the craft make for the next station." : "To try it: open the wallpaper preview, watch a traffic light, then use a test power state or plug in your phone.", 13, this.muted, 12);
         section("Help with a display problem");
         label("If the wallpaper disappears after folding or unfolding, copy this report and paste it into our chat. It includes your phone model, app version and recent display events. Nothing is sent automatically.", 13, this.muted, 0);
@@ -399,8 +423,16 @@ public final class MainActivity extends Activity {
         this.handler.post(this.statusUpdate);
         View findViewWithTag = this.content == null ? null : this.content.findViewWithTag("car_model");
         if (!(findViewWithTag instanceof Spinner) || ((Spinner) findViewWithTag).getSelectedItemPosition() == (selectedCar = AndroidJourneyPlatform.selectedCar(this.preferences))) {
+            refreshTier();
             return;
         }
         ((Spinner) findViewWithTag).setSelection(selectedCar);
+        refreshTier();
+    }
+
+    private void refreshTier() {
+        if (this.tierLabel != null && this.billing != null) {
+            this.tierLabel.setText(this.billing.tierSummary());
+        }
     }
 }

@@ -26,3 +26,75 @@ tasks.register('captureOffscreen', JavaExec) {
     workingDir rootProject.file('assets')
     systemProperties System.properties.findAll { key, value -> key.toString().startsWith('journey.') }
 }
+
+def packageAssetsDir = layout.buildDirectory.dir('package-assets')
+def packageInputDir = layout.buildDirectory.dir('package-input')
+def distRootDir = layout.buildDirectory.dir('dist')
+
+tasks.register('packageAssetsJar', Jar) {
+    description = 'Bundle game assets on classpath for the packaged Windows desktop app.'
+    group = 'distribution'
+    archiveFileName = 'assets.jar'
+    destinationDirectory = packageAssetsDir
+    from(rootProject.file('assets')) {
+        exclude '.lwjgl/**'
+    }
+}
+
+tasks.register('stageDesktopApp', Sync) {
+    description = 'Stage desktop jar, dependencies and bundled assets for jpackage.'
+    group = 'distribution'
+    dependsOn tasks.named('jar'), tasks.named('packageAssetsJar')
+    from tasks.named('jar')
+    from configurations.runtimeClasspath
+    from tasks.named('packageAssetsJar')
+    into packageInputDir
+}
+
+tasks.register('packageWindowsApp', Exec) {
+    description = 'Package standalone Windows Desktop Live Wallpaper app-image using jpackage.'
+    group = 'distribution'
+    dependsOn tasks.named('stageDesktopApp')
+    doFirst {
+        def appOut = distRootDir.get().dir('TheLongWayHome').asFile
+        if (appOut.exists()) {
+            appOut.deleteDir()
+        }
+        distRootDir.get().asFile.mkdirs()
+        def jpackageExe = org.gradle.internal.jvm.Jvm.current().getExecutable('jpackage').absolutePath
+        def mainJarName = tasks.named('jar').get().archiveFile.get().asFile.name
+        commandLine(
+                jpackageExe,
+                '--type', 'app-image',
+                '--name', 'TheLongWayHome',
+                '--app-version', project.version.toString(),
+                '--vendor', 'The Long Way Home',
+                '--input', packageInputDir.get().asFile.absolutePath,
+                '--main-jar', mainJarName,
+                '--main-class', 'com.sprocky.longwayhome.desktop.WallpaperLauncher',
+                '--dest', distRootDir.get().asFile.absolutePath,
+                '--java-options', '-Xmx512m',
+                '--java-options', '-Dorg.lwjgl.system.SharedLibraryExtractPath=$APPDIR/native-cache'
+        )
+    }
+    doLast {
+        def appOut = distRootDir.get().dir('TheLongWayHome').asFile
+        new File(appOut, 'Launch Windowed Preview.bat').setText(
+                "@echo off\r\nstart \"\" \"%~dp0TheLongWayHome.exe\" --window\r\n",
+                'UTF-8'
+        )
+        new File(appOut, 'README.txt').setText(
+                "The Long Way Home 1.0.0 - Windows Desktop Edition\r\n" +
+                "=================================================\r\n\r\n" +
+                "1. Double-click TheLongWayHome.exe to place the living city wallpaper behind your desktop icons.\r\n" +
+                "2. Right-click the yellow car tray icon near the Windows clock to switch City, Car, Weather (live hourly or manual), Music Cue, or Pause.\r\n" +
+                "3. Run Launch Windowed Preview.bat to preview in a normal window instead of behind icons.\r\n" +
+                "4. Settings and per-city saved journeys live in %APPDATA%\\LongWayHome.\r\n",
+                'UTF-8'
+        )
+        copy {
+            from rootProject.file('assets/licenses/THIRD_PARTY_NOTICES.md')
+            into appOut
+        }
+    }
+}

@@ -1,0 +1,82 @@
+# The Long Way Home — v1.0.0 Commercial Release Checklist
+
+## 1. Prerequisites & Tooling
+- **JDK:** Java 17 (Microsoft JDK 17 verified at build time; `jpackage` included).
+- **Android SDK:** Install Android SDK Platform 36 (`compileSdk 36`, `minSdk 26`, `targetSdk 36`) and Android Build-Tools, then set either `ANDROID_HOME` in your environment or `sdk.dir=C:\\Users\\<user>\\AppData\\Local\\Android\\Sdk` in `longwayhome/local.properties` (ignored by Git).
+
+---
+
+## 2. Android Build & Play Console Setup (Model A)
+
+### A. Pre-Flight Verification & Debug APK
+Once `ANDROID_HOME` is configured, run from `C:\Users\omola\LongWayHome\longwayhome`:
+```powershell
+.\gradlew.bat :core:check :android:verifyWallpaperStartup :android:verifyWallpaperResume :android:verifyWallpaperDiagnostics :android:assembleDebug --no-daemon
+```
+Confirm all verification tasks pass and inspect `android/build/outputs/apk/debug/`.
+
+### B. Play Console SKUs & Billing Wiring
+1. In Google Play Console -> **Monetize -> In-app products**, create one-time managed products matching `core/src/main/java/com/sprocky/longwayhome/core/Entitlements.java`:
+   - `lwh_pro_pass` (Pro Pass — unlocks all cities, Tourer/Compact/Trail SUV, custom showroom plates, and live hourly weather)
+   - `lwh_city_lagos` (Lagos pack)
+   - `lwh_city_nyc` (New York City pack)
+   - `lwh_city_riverside` (Riverside pack)
+   - `lwh_city_stadiums` (Football & Tennis match venues)
+2. In `android/build.gradle`, add `implementation 'com.android.billingclient:billing:7.1.1'` (or current stable Play Billing library).
+3. Wire `BillingClient` query/purchase/acknowledge flows inside `android/src/main/java/com/sprocky/longwayhome/PlayBillingBridge.java`, then flip:
+   ```java
+   static final boolean PREVIEW_UNLOCK_ALL = false;
+   ```
+4. Verify `MainActivity` Pro Pass purchase + Restore purchases flows on a Play Console license-tester account.
+
+### C. Release Signing & `.aab` Bundle
+1. Generate an upload keystore outside the repository (never commit `.jks`/`.keystore` files):
+   ```powershell
+   keytool -genkeypair -v -keystore C:\keys\longwayhome-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+   ```
+2. Add `signingConfigs.release` in `android/build.gradle` reading store path/passwords from environment variables or `gradle.properties` (outside Git), and build:
+   ```powershell
+   .\gradlew.bat :android:bundleRelease --no-daemon
+   ```
+   Output: `android/build/outputs/bundle/release/android-release.aab`.
+
+### D. Google Play Data Safety & Policy Notes
+- **Location / GPS:** Not requested and never accessed (`AndroidManifest.xml` does not declare `ACCESS_COARSE_LOCATION` or `ACCESS_FINE_LOCATION`).
+- **Network (`INTERNET` / `ACCESS_NETWORK_STATE`):** Used only when the user enables **Follow live city weather (hourly, no GPS)** to query Open-Meteo (`https://api.open-meteo.com/v1/forecast?...`) using fixed public city center coordinates for the selected scene (cached for 60 minutes), plus Google Play Billing.
+- **No Home-Screen Ad Violations:** v1.0 displays fictional/static roadside textures (Phase 2 swappable `CityKit` billboard/shop-fascia slots stay strictly passive and are not interactive ad SDKs).
+
+---
+
+## 3. Android Hardware QA Matrix
+- **Live Wallpaper Picker vs. Home Screen:** Verify setting via MainActivity **"Preview & set wallpaper"**, switching between Lagos & NYC, and pressing Home.
+- **Foldable / Screen Resize:** Fold and unfold (or switch split-screen/orientation), verifying surface recovery; test **"Copy diagnostics"** button in `MainActivity`.
+- **Phone Signals:**
+  - Plugging in the charger guides the hero vehicle smoothly into the next EV charging bay (`charging_mode = 0` or test stop `1`).
+  - Playing audio/music triggers soft pulsing ambient glow + 5-bar equalizer animations on roadside billboards without audio playback from the wallpaper itself.
+- **Weather & Seasonal Themes:**
+  - Toggle **Follow live city weather**, plus manual moods (`Clear skies`, `Overcast`, `Rain`).
+  - Verify Lagos Harmattan amber haze (Dec–Feb) and NYC winter snowfall + road sheen (Dec–Feb when snow/rain mood is active).
+- **Battery & Thermal:** Monitor wallpaper idle FPS (~30 fps) and draw-call budget on mid-tier GLES2/GLES3 devices over 30 minutes of typical home-screen usage.
+
+---
+
+## 4. Windows Desktop Edition Packaging & Distribution
+
+### Build Standalone Windows App Image
+From `C:\Users\omola\LongWayHome\longwayhome`:
+```powershell
+.\gradlew.bat :desktop:packageWindowsApp --no-daemon
+```
+This creates a self-contained runtime + executable bundle at:
+`desktop/build/dist/TheLongWayHome/`
+containing:
+- `TheLongWayHome.exe` (places the live city wallpaper behind desktop icons and adds the yellow car tray icon near the clock)
+- `Launch Windowed Preview.bat` (runs `--window` for previewing in a standard resizable window)
+- `app/assets.jar` & `runtime/` (zero external Java installation required for end users)
+- `README.txt` & `THIRD_PARTY_NOTICES.md`
+
+### Tray Controls & Startup Shortcut
+- Right-click the tray icon near the Windows clock to switch **City**, **Car**, **Weather** (Live hourly or Clear / Overcast-Harmattan / Rain-Snow), **Music cue**, **Pause**, or **Close**.
+- Settings and per-city journeys persist cleanly under `%APPDATA%\LongWayHome`.
+- To launch automatically on sign-in, copy a shortcut to `TheLongWayHome.exe` into `shell:startup`.
+- For storefront distribution (itch.io / Gumroad / Microsoft Store / direct download), zip `desktop/build/dist/TheLongWayHome` or build a signed installer via `jpackage --type exe` (requires WiX Toolset v3+).

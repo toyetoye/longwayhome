@@ -9,7 +9,6 @@ import android.media.AudioManager;
 import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
-import androidx.core.app.NotificationCompat;
 import com.sprocky.longwayhome.core.CityWeather;
 import com.sprocky.longwayhome.core.JourneyPlatform;
 import com.sprocky.longwayhome.core.PlateArt;
@@ -74,7 +73,7 @@ final class AndroidJourneyPlatform implements JourneyPlatform {
 
     /* JADX INFO: Access modifiers changed from: private */
     public /* synthetic */ void lambda$new$0(SharedPreferences sharedPreferences, String str) {
-        if (str == null || !(str.startsWith("state") || NotificationCompat.CATEGORY_STATUS.equals(str))) {
+        if (str == null || !(str.startsWith("state") || "status".equals(str))) {
             this.sampledAt = -2000L;
             requestFrame();
         }
@@ -154,7 +153,7 @@ final class AndroidJourneyPlatform implements JourneyPlatform {
         if (str != null) {
             if (!str.equals(this.lastReport)) {
                 this.lastReport = str;
-                this.preferences.edit().putString(NotificationCompat.CATEGORY_STATUS, str).apply();
+                this.preferences.edit().putString("status", str).apply();
             }
         }
     }

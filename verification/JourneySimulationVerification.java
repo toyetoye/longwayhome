@@ -1,13 +1,17 @@
 package verification;
 
 import com.sprocky.longwayhome.core.CityWeather;
+import com.sprocky.longwayhome.core.Entitlements;
 import com.sprocky.longwayhome.core.JourneySimulation;
 import com.sprocky.longwayhome.core.TrafficSimulation;
 import com.sprocky.longwayhome.core.WorldProfile;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** Standalone verification: compile with the renderer-independent core simulation classes, then run this main. */
 public final class JourneySimulationVerification {
@@ -356,6 +360,31 @@ public final class JourneySimulationVerification {
             require(CityWeather.parseWmoCode("{\"current\":{\"weather_code\":73}}") == 73, "Valid WMO JSON failed");
             require(CityWeather.parseWmoCode("{not-json") == -1, "Malformed JSON should return -1");
             require(CityWeather.parseWmoCode("") == -1, "Empty JSON should return -1");
+        });
+        check("Model A entitlements gate starter city, packs, Pro Pass and preview mode", () -> {
+            Set<String> none = Collections.emptySet();
+            require(Entitlements.isCityUnlocked("lagos", "lagos", false, none, false), "Free starter Lagos should unlock");
+            require(!Entitlements.isCityUnlocked("nyc", "lagos", false, none, false), "Non-starter NYC should lock on Free");
+            require(Entitlements.isCarUnlocked(0, false, false), "Tourer should be free");
+            require(!Entitlements.isCarUnlocked(1, false, false) && !Entitlements.isCarUnlocked(2, false, false), "Compact & Trail SUV require Pro Pass");
+            require(!Entitlements.isLiveWeatherUnlocked(false, false), "Live weather requires Pro Pass");
+
+            Set<String> nycPack = new HashSet<>();
+            nycPack.add(Entitlements.SKU_CITY_NYC);
+            require(Entitlements.isCityUnlocked("nyc", "lagos", false, nycPack, false), "Owning NYC pack should unlock NYC");
+            require(!Entitlements.isCarUnlocked(1, false, false), "City pack alone should not unlock Compact");
+            require(!Entitlements.isLiveWeatherUnlocked(false, false), "City pack alone should not unlock live weather");
+
+            for (String city : new String[]{"lagos", "nyc", "soccer", "tennis", "riverside"}) {
+                require(Entitlements.isCityUnlocked(city, "lagos", true, none, false), "Pro Pass should unlock " + city);
+                require(Entitlements.isCityUnlocked(city, "lagos", false, none, true), "Preview mode should unlock " + city);
+            }
+            for (int car = 0; car <= 2; car++) {
+                require(Entitlements.isCarUnlocked(car, true, false), "Pro Pass should unlock car " + car);
+                require(Entitlements.isCarUnlocked(car, false, true), "Preview mode should unlock car " + car);
+            }
+            require(Entitlements.isShowroomCustomUnlocked(true, false), "Pro Pass should unlock showroom");
+            require(Entitlements.isLiveWeatherUnlocked(true, false), "Pro Pass should unlock live weather");
         });
 
         System.out.println("{\"passed\":" + passed + ",\"checks\":[\"" + String.join("\",\"", results) + "\"]}");

@@ -22,29 +22,29 @@
 
 ## Implementation Stages
 
-### Stage 1 — Shader, Lighting & Grounding
-- Add hemisphere + asphalt ground-bounce lighting and subtle wall-base ambient occlusion in `ScenicShaderProvider`.
-- Add soft contact-shadow decals under all vehicles and pedestrians.
-- Add analytic sky/horizon reflections on car glass, painted bodywork, building window masks (`facades.png` alpha), and wet rain asphalt.
-- Add additive night light-pool decals under streetlights, headlights, and brake lights.
+### Stage 1 — Shader, Lighting & Grounding *(Done — `7bafda3`)*
+- Added hemisphere + asphalt ground-bounce lighting, wall-base ambient occlusion, and vertex-color support in `ScenicShaderProvider`.
+- Added soft contact-shadow decals under all vehicles and pedestrians plus `decalPool` and managed `RadialTextureData`.
+- Added analytic sky/horizon reflections on car glass, painted bodywork, building window masks (`facades.png` alpha), and wet rain asphalt.
+- Added additive night light-pool decals under streetlights, bridge arches, headlights, and brake lights.
 
-### Stage 2 — Modular `CityKit`, Iconic Lagos & NYC Corridors & Street Slots
-- Wire `CityKit` (`kit.json` + `facades.png`), `RoadBend`, `landmarks`, and `match` cleanly into the unified `core` engine.
-- Craft distinct iconic corridor loops and street furniture:
-  - **Lagos:** Black-and-white medians, BRT lane, overhead pedestrian footbridges, utility poles/wires, roadside stalls/umbrellas, lagoon bridge with ferries/canoes, danfos/kekes/okadas.
-  - **NYC:** Brownstones transitioning to glass midtown towers, fire escapes, rooftop water towers, manhole steam vents, green subway entrances, scaffolding sheds, yellow cabs & delivery trucks.
-- Standardize swappable billboard and ground-floor shop-fascia slots inside `CityKit`.
+### Stage 2 — Modular `CityKit`, Iconic Lagos & NYC Corridors & Street Slots *(Done — `7bafda3`)*
+- Wired `CityKit` (`kit.json` + `facades.png`), `RoadBend`, `landmarks`, and `match` cleanly into the unified `core` engine.
+- Crafted iconic corridors and landmarks:
+  - **Lagos:** Lekki–Ikoyi Link Bridge (sweeping white A-frame pylon, cyan accents, stay fans), Third Mainland Bridge (Y-arm curved luminaires, lagoon horizon, Victoria Island skyline, `fork_lagos` highway gantry), Island green-and-white & Mainland black-and-white curbs, BRT/footbridge/danfo/keke/okada traffic.
+  - **NYC:** Brooklyn Bridge (gothic portals with warm uplighting & cable "necklace of pearls"), sage-green protected bike lanes + bollards, cantilevered yellow mast-arm signals + green street blades, Midtown towers, brownstones, yellow cabs, delivery trucks.
+- Standardized Phase 2 `SlotKind` (`BILLBOARD`, `POLE_BANNER`, `SHOP_FASCIA`) slots inside `CityKit`.
 
-### Stage 3 — Draw-Call Diet & Living Characters
-- Batch static vehicle body parts from 17–23 draw calls down to **1–2 draw calls per vehicle**, retaining animated wheels, steering, headlights, taillights, and indicators.
-- Replace 17-primitive stick-figure pedestrians with **4–6 stylized low-poly humanoid meshes** with smooth walk cycles and city-specific props (umbrellas, bags, Lagos roadside hawkers).
+### Stage 3 — Draw-Call Diet & Living Characters *(Done — `0207913`)*
+- Batched static vehicle body, gloss/glass, and wheel assemblies using vertex colors, reducing draw calls from 17–23 down to 9–13 per vehicle while keeping recolorable paint, plates, doors, and emissives.
+- Extracted `PedestrianBatch` to batch all dynamic pedestrians into a single vertex-colored slab draw call (`depthBatch` + `batch`) with walking legs and rain/snow umbrellas.
 
-### Stage 4 — Phone-Reactive & City-Dynamic Life
-- Implement per-city hourly traffic curves (rush-hour congestion vs. late-night expressway).
-- Add optional hourly cached city weather (no GPS permission required): wet reflective roads & umbrellas in rain, harmattan haze in Lagos, winter snow in NYC.
-- Polish charging-station pull-in/plug-in/exit flow and upgrade music reactions from floating notes to subtle environmental cues (digital billboard equalizers, warm pulsing lounge windows, subtle cabin glow).
+### Stage 4 — Phone-Reactive & City-Dynamic Life *(Done — `0207913`)*
+- Implemented per-city hourly demand curves (`TrafficSimulation.demandAt`: Lagos early 06:45 rush & evening gridlock vs. NYC 08:30/17:45 commute & 22:00 Midtown pulse).
+- Added non-blocking hourly cached Open-Meteo `CityWeather` (no GPS permission), Lagos seasonal Harmattan amber haze (Dec–Feb), and NYC winter snow/slushy asphalt sheen.
+- Upgraded music cues from floating yellow notes to subtle billboard 5-bar neon equalizers (`MediaBoard`) and warm hero cabin/aura pulsing.
 
-### Stage 5 — Commercial Polish, Packaging & Release QA
-- Build companion settings UI (`MainActivity`) with city/car selector, battery/charging/media controls, and Google Play Billing integration.
-- Validate Android battery, thermal behavior, fold/unfold transitions, and context recovery on real hardware alongside automated GLES2 & offscreen render verification.
-- Package Windows desktop installer/distribution alongside Android release.
+### Stage 5 — Commercial Polish, Packaging & Release QA *(Done in v1.0.0)*
+- Added pure-JDK `Entitlements` Model A gating + `:core:verifySimulation` coverage, `PlayBillingBridge`, `INTERNET` permission, and polished `MainActivity` companion UI (`weather_live` toggle + Pro Pass card).
+- Upgraded Windows Desktop `Tray` & `WallpaperLauncher` (City/Car/Weather/Live Weather/Music Cue controls) and added `packageWindowsApp` (`jpackage` standalone `.exe` app-image).
+- Added `docs/RELEASE_CHECKLIST.md` for Android SDK signing/Play Console rollout and Windows desktop distribution.
