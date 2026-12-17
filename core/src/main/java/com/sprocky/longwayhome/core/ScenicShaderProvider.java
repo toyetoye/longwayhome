@@ -1,5 +1,6 @@
 package com.sprocky.longwayhome.core;
 
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g3d.Attribute;
 import com.badlogic.gdx.graphics.g3d.Attributes;
 import com.badlogic.gdx.graphics.g3d.Renderable;
@@ -8,17 +9,23 @@ import com.badlogic.gdx.graphics.g3d.attributes.FloatAttribute;
 import com.badlogic.gdx.graphics.g3d.shaders.BaseShader;
 import com.badlogic.gdx.graphics.g3d.shaders.DefaultShader;
 import com.badlogic.gdx.graphics.g3d.utils.DefaultShaderProvider;
+import com.badlogic.gdx.math.Vector3;
 
 /**
- * Small, texture-free surface variations on libGDX's managed default shader.
- * Only explicitly tagged scenery participates; vehicle and character materials
- * retain their normal lighting. Detail fades before it becomes subpixel noise.
+ * GLES2-safe stylized miniature lighting and procedural surface variations on
+ * libGDX's managed default shader. Adds hemisphere bounce, grounded wall AO,
+ * analytic Fresnel reflections, wet-asphalt sheen, and soft filmic highlight
+ * rolloff while keeping unlit decals untouched.
  */
 public final class ScenicShaderProvider extends DefaultShaderProvider {
     public static final float ASPHALT = 1f, GRASS = 2f, PAVEMENT = 3f,
-            WATER = 4f, ROOF = 5f, BARK = 6f;
+            WATER = 4f, ROOF = 5f, BARK = 6f, WALL = 7f, GLASS = 8f, CAR_PAINT = 9f;
     private static final double PATTERN_PERIOD = 1024.0;
-    private float sceneTime, originPhase, wetness;
+    private float sceneTime, originPhase, wetness, night, golden;
+    private final Vector3 camPos = new Vector3(),
+            skyColor = new Vector3(0.73f, 0.81f, 0.82f),
+            groundColor = new Vector3(0.28f, 0.27f, 0.24f),
+            sunDir = new Vector3(0.5f, 0.8f, 0.3f);
 
     /** Stable material tag; ModelCache may copy/compare it like any FloatAttribute. */
     public static final class SurfaceAttribute extends FloatAttribute {
@@ -36,6 +43,19 @@ public final class ScenicShaderProvider extends DefaultShaderProvider {
         this.sceneTime = phase(time);
         this.originPhase = phase(origin);
         this.wetness = Float.isFinite(wetness) ? Math.max(0f, Math.min(1f, wetness)) : 0f;
+    }
+
+    /** Updates camera, sky/ground bounce, sun vector, and mood weights; zero allocations. */
+    public void setAtmosphere(Vector3 cameraPosition, Color sky, Color ground,
+                              Vector3 sunLightDirection, float night, float golden) {
+        if (cameraPosition != null) camPos.set(cameraPosition);
+        if (sky != null) skyColor.set(sky.r, sky.g, sky.b);
+        if (ground != null) groundColor.set(ground.r, ground.g, ground.b);
+        if (sunLightDirection != null && sunLightDirection.len2() > 1e-6f) {
+            sunDir.set(sunLightDirection).scl(-1f).nor();
+        }
+        this.night = Float.isFinite(night) ? Math.max(0f, Math.min(1f, night)) : 0f;
+        this.golden = Float.isFinite(golden) ? Math.max(0f, Math.min(1f, golden)) : 0f;
     }
 
     private static float phase(double value) {
@@ -64,6 +84,31 @@ public final class ScenicShaderProvider extends DefaultShaderProvider {
                     shader.set(inputID, tag == null ? 0f : tag.value);
                 }
             });
+            register("u_journeyCamPos", new BaseShader.GlobalSetter() {
+                @Override public void set(BaseShader shader, int inputID, Renderable item, Attributes attributes) {
+                    shader.set(inputID, camPos.x, camPos.y, camPos.z);
+                }
+            });
+            register("u_journeySky", new BaseShader.GlobalSetter() {
+                @Override public void set(BaseShader shader, int inputID, Renderable item, Attributes attributes) {
+                    shader.set(inputID, skyColor.x, skyColor.y, skyColor.z);
+                }
+            });
+            register("u_journeyGround", new BaseShader.GlobalSetter() {
+                @Override public void set(BaseShader shader, int inputID, Renderable item, Attributes attributes) {
+                    shader.set(inputID, groundColor.x, groundColor.y, groundColor.z);
+                }
+            });
+            register("u_journeySun", new BaseShader.GlobalSetter() {
+                @Override public void set(BaseShader shader, int inputID, Renderable item, Attributes attributes) {
+                    shader.set(inputID, sunDir.x, sunDir.y, sunDir.z);
+                }
+            });
+            register("u_journeyMood", new BaseShader.GlobalSetter() {
+                @Override public void set(BaseShader shader, int inputID, Renderable item, Attributes attributes) {
+                    shader.set(inputID, night, golden, wetness);
+                }
+            });
         }
     }
 
@@ -74,13 +119,13 @@ public final class ScenicShaderProvider extends DefaultShaderProvider {
         config.numSpotLights = 0;
         config.numBones = 0;
         config.vertexShader = replace(DefaultShader.getDefaultVertexShader(), "void main() {", """
-                #ifdef journeySurfaceFlag
+                #if defined(lightingFlag) || defined(journeySurfaceFlag)
                 varying vec3 v_journeyPosition;
                 #endif
                 void main() {
                 """);
         config.vertexShader = replace(config.vertexShader, "gl_Position = u_projViewTrans * pos;", """
-                #ifdef journeySurfaceFlag
+                #if defined(lightingFlag) || defined(journeySurfaceFlag)
                 v_journeyPosition = pos.xyz;
                 #endif
                 gl_Position = u_projViewTrans * pos;
@@ -100,6 +145,12 @@ public final class ScenicShaderProvider extends DefaultShaderProvider {
                 #endif
                 	#if defined(emissiveTextureFlag) && defined(emissiveColorFlag)
                 """);
+        fragment = replace(fragment, "\t#ifdef fogFlag", """
+                #ifdef lightingFlag
+                gl_FragColor.rgb = journeyFinish(gl_FragColor.rgb, diffuse.rgb);
+                #endif
+                	#ifdef fogFlag
+                """);
         config.fragmentShader = fragment;
         return config;
     }
@@ -110,15 +161,16 @@ public final class ScenicShaderProvider extends DefaultShaderProvider {
     }
 
     private static final String SURFACE_FUNCTIONS = """
-            #ifdef journeySurfaceFlag
-            // Modern GLES devices keep grain stable with fragment high precision;
-            // older GLES2 implementations retain their supported mediump fallback.
+            #if defined(lightingFlag) || defined(journeySurfaceFlag)
             #ifdef GL_ES
             #ifdef GL_FRAGMENT_PRECISION_HIGH
             precision highp float;
             #endif
             #endif
             varying vec3 v_journeyPosition;
+            #endif
+
+            #ifdef journeySurfaceFlag
             uniform vec3 u_journeyScene; // bounded seconds, world-origin phase, wetness
             uniform float u_journeySurface;
 
@@ -187,12 +239,68 @@ public final class ScenicShaderProvider extends DefaultShaderProvider {
                     result += (journeyNoise(p.xz * 2.0) - 0.5) * 0.10 * medium;
                     result -= journeyJoint(courses) * 0.13 * fine;
                     result *= 1.0 - wet * 0.06;
-                } else {
+                } else if (u_journeySurface < 6.5) {
                     float ridges = journeyNoise(vec2((p.x + p.z) * 8.0, p.y * 0.5));
                     result += (ridges - 0.5) * 0.24 * medium;
                     result += (journeyNoise(vec2((p.x + p.z) * 16.0, p.y * 2.0)) - 0.5) * 0.05 * fine;
+                } else if (u_journeySurface < 7.5) {
+                    float plaster = journeyNoise(vec2(p.x + p.z, p.y) * 0.75);
+                    float fineGrain = journeyNoise(vec2(p.x - p.z, p.y * 2.0) * 2.0);
+                    result += (plaster - 0.5) * 0.075 * medium + (fineGrain - 0.5) * 0.03 * fine;
+                    result *= mix(0.90, 1.0, smoothstep(0.0, 1.3, max(0.0, p.y)));
                 }
                 return max(vec3(0.0), base * result);
+            }
+            #endif
+
+            #ifdef lightingFlag
+            uniform vec3 u_journeyCamPos;
+            uniform vec3 u_journeySky;
+            uniform vec3 u_journeyGround;
+            uniform vec3 u_journeySun;
+            uniform vec3 u_journeyMood; // night, golden, wetness
+
+            vec3 journeyFinish(vec3 lit, vec3 baseDiffuse) {
+                #ifdef normalFlag
+                vec3 n = normalize(v_normal);
+                vec3 hemi = mix(u_journeyGround, u_journeySky, n.y * 0.5 + 0.5);
+                lit += baseDiffuse * hemi * mix(0.10, 0.045, u_journeyMood.x);
+
+                float wallMask = 1.0 - smoothstep(0.35, 0.75, abs(n.y));
+                float baseAo = mix(0.76, 1.0, smoothstep(0.0, 1.35, max(0.0, v_journeyPosition.y)));
+                lit *= mix(1.0, baseAo, wallMask);
+
+                vec3 viewDir = normalize(u_journeyCamPos - v_journeyPosition);
+                float ndotv = clamp(dot(n, viewDir), 0.0, 1.0);
+                float fresnel = pow(1.0 - ndotv, 3.0);
+                vec3 reflDir = reflect(-viewDir, n);
+                vec3 envRefl = mix(u_journeyGround * 0.75, u_journeySky * 1.1, clamp(reflDir.y * 0.65 + 0.35, 0.0, 1.0));
+                vec3 halfVec = normalize(normalize(u_journeySun) + viewDir);
+                float dayMask = 1.0 - u_journeyMood.x * 0.82;
+
+                #ifdef journeySurfaceFlag
+                if (u_journeySurface > 7.5 && u_journeySurface < 8.5) {
+                    lit += envRefl * (0.16 + 0.48 * fresnel);
+                    lit += vec3(1.0, 0.96, 0.88) * pow(max(dot(n, halfVec), 0.0), 64.0) * 0.55 * dayMask;
+                } else if (u_journeySurface > 8.5) {
+                    lit += envRefl * (0.04 + 0.28 * fresnel);
+                    lit += vec3(1.0, 0.97, 0.92) * pow(max(dot(n, halfVec), 0.0), 48.0) * 0.45 * dayMask;
+                } else if (u_journeySurface < 1.5 && u_journeyMood.z > 0.01) {
+                    vec3 p = v_journeyPosition;
+                    p.z += u_journeyScene.y;
+                    p.xz = mod(p.xz, 1024.0);
+                    float puddle = smoothstep(0.45, 0.78, journeyNoise(p.xz * 0.125));
+                    float wetMask = puddle * u_journeyMood.z;
+                    lit += envRefl * wetMask * (0.10 + 0.22 * fresnel) * mix(0.42, 0.85, dayMask);
+                    lit += vec3(0.95, 0.97, 1.0) * pow(max(dot(n, halfVec), 0.0), 32.0) * wetMask * 0.30 * dayMask;
+                } else if (u_journeySurface > 3.5 && u_journeySurface < 4.5) {
+                    lit += envRefl * (0.14 + 0.34 * fresnel);
+                }
+                #endif
+                #endif
+
+                vec3 c = max(vec3(0.0), lit);
+                return c / (1.0 + max(c - vec3(0.82), vec3(0.0)) * 0.42);
             }
             #endif
             """;

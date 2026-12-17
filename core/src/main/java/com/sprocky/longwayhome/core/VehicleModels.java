@@ -85,6 +85,11 @@ final class VehicleModels implements Disposable {
             material.set(ColorAttribute.createSpecular(color(item.get("specular"), Color.DARK_GRAY)));
             material.set(FloatAttribute.createShininess(item.getFloat("shininess", 24)));
             if (item.has("emissive")) material.set(ColorAttribute.createEmissive(color(item.get("emissive"), Color.BLACK)));
+            if ("paint".equals(material.id)) {
+                material.set(new ScenicShaderProvider.SurfaceAttribute(ScenicShaderProvider.CAR_PAINT));
+            } else if ("glass".equals(material.id) || "chrome".equals(material.id)) {
+                material.set(new ScenicShaderProvider.SurfaceAttribute(ScenicShaderProvider.GLASS));
+            }
             materials.put(material.id, material);
         }
         ModelBuilder builder = new ModelBuilder();
@@ -153,12 +158,12 @@ final class VehicleModels implements Disposable {
         Material lamp = car.model.getMaterial("headlight");
         if (lamp != null) {
             ColorAttribute emission = (ColorAttribute)lamp.get(ColorAttribute.Emissive);
-            if (emission != null) emission.color.set(.16f + .58f * night, .14f + .49f * night, .1f + .31f * night, 1);
+            if (emission != null) emission.color.set(.22f + .72f * night, .19f + .62f * night, .13f + .40f * night, 1);
         }
         Material brake = car.model.getMaterial("brake");
         if (brake != null) {
             ColorAttribute emission = (ColorAttribute)brake.get(ColorAttribute.Emissive);
-            if (emission != null) emission.color.set(braking ? .75f : .14f, braking ? .055f : .012f, .009f, 1);
+            if (emission != null) emission.color.set(braking ? .92f : .18f, braking ? .07f : .016f, .012f, 1);
         }
         return car.model;
     }

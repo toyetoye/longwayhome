@@ -7,6 +7,9 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Mesh;
 import com.badlogic.gdx.graphics.PerspectiveCamera;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.TextureData;
 import com.badlogic.gdx.graphics.VertexAttributes;
 import com.badlogic.gdx.graphics.g3d.Environment;
 import com.badlogic.gdx.graphics.g3d.Material;
@@ -16,8 +19,11 @@ import com.badlogic.gdx.graphics.g3d.ModelCache;
 import com.badlogic.gdx.graphics.g3d.ModelInstance;
 import com.badlogic.gdx.graphics.g3d.Renderable;
 import com.badlogic.gdx.graphics.g3d.RenderableProvider;
+import com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
+import com.badlogic.gdx.graphics.g3d.attributes.DepthTestAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.FloatAttribute;
+import com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute;
 import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight;
 import com.badlogic.gdx.graphics.g3d.environment.DirectionalShadowLight;
 import com.badlogic.gdx.graphics.g3d.environment.PointLight;
@@ -50,15 +56,20 @@ public final class JourneyApplication extends ApplicationAdapter {
     private final Array<ModelInstance> world = new Array<ModelInstance>();
     private final Array<ModelInstance> moving = new Array<ModelInstance>();
     private final Array<ModelInstance> rain = new Array<ModelInstance>();
+    private final Array<ModelInstance> contactShadows = new Array<ModelInstance>();
+    private final Array<ModelInstance> lightPools = new Array<ModelInstance>();
     private final ModelBuilder builder = new ModelBuilder();
         private final Vector3 focus = new Vector3(), focusTarget = new Vector3(), cameraTarget = new Vector3(), shadowCenter=new Vector3(), cullCenter=new Vector3();
-    private final Color sky=new Color(), ambient=new Color();
+    private final Color sky=new Color(), ambient=new Color(), groundBounce=new Color();
     private ModelBatch batch, depthBatch;
     private ScenicShaderProvider scenicShaders;
+    private Texture shadowBlobTexture, lightPoolTexture;
+    private Model contactShadowModel, lampPoolModel, headlightPoolModel, brakePoolModel;
     private float wetness;
     private float humanX,humanZ,humanYaw,humanSin,humanCos,humanScale,humanBase;
     private int visibleTrees, visiblePeople;
     private final ArrayList<TreeVisual> buildingTrees = new ArrayList<>();
+    private final ArrayList<Vector3> buildingLamps = new ArrayList<>();
     private final ArrayList<Model> buildingModels = new ArrayList<>();
     private final Vector3 segmentA=new Vector3(),segmentB=new Vector3(),segmentDirection=new Vector3();
     private final Quaternion segmentRotation=new Quaternion();
@@ -101,9 +112,17 @@ public final class JourneyApplication extends ApplicationAdapter {
         environment=new Environment();
         vehicles=new VehicleModels();
         environment.set(new ColorAttribute(ColorAttribute.AmbientLight,.65f,.67f,.59f,1));
-        try {shadow=new RecoverableShadowLight(1024,1024,95,95,1,150);shadow.set(1f,.92f,.73f,-.6f,-1f,-.35f);sun=shadow;depthBatch=new ModelBatch(new DepthShaderProvider());environment.add(shadow);environment.shadowMap=shadow;}
+        try {shadow=new RecoverableShadowLight(1024,1024,76,76,1,145);shadow.set(1f,.92f,.73f,-.6f,-1f,-.35f);sun=shadow;depthBatch=new ModelBatch(new DepthShaderProvider());environment.add(shadow);environment.shadowMap=shadow;}
         catch(RuntimeException e){shadow=null;sun=new DirectionalLight().set(1,.92f,.73f,-.6f,-1f,-.35f);environment.add(sun);platform.report("Shadow map unavailable; using directional lighting");}
         headlight=new PointLight().set(1f,.83f,.48f,0,1,0,0);environment.add(headlight);
+        shadowBlobTexture = new Texture(new RadialTextureData(64, false));
+        shadowBlobTexture.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
+        lightPoolTexture = new Texture(new RadialTextureData(64, true));
+        lightPoolTexture.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
+        contactShadowModel = buildDecalModel(shadowBlobTexture, 1f, 1f, 1f, false);
+        lampPoolModel = buildDecalModel(lightPoolTexture, 1.0f, 0.78f, 0.42f, true);
+        headlightPoolModel = buildDecalModel(lightPoolTexture, 1.0f, 0.92f, 0.74f, true);
+        brakePoolModel = buildDecalModel(lightPoolTexture, 1.0f, 0.18f, 0.08f, true);
         camera=new PerspectiveCamera(44,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());camera.near=3f;camera.far=240;
         IntBuffer depth=BufferUtils.newIntBuffer(1);Gdx.gl.glGetIntegerv(GL20.GL_DEPTH_BITS,depth);actualDepthBits=depth.get(0);
         Gdx.app.log("LongWayHome", "Depth bits="+actualDepthBits+", camera near=3 far=240");
@@ -117,7 +136,8 @@ public final class JourneyApplication extends ApplicationAdapter {
         else m.set(ColorAttribute.createSpecular(.09f,.10f,.10f,1),FloatAttribute.createShininess(28));
         float surface=shape.equals("asphalt")?ScenicShaderProvider.ASPHALT:shape.equals("grass")?ScenicShaderProvider.GRASS:
                 shape.equals("paving")?ScenicShaderProvider.PAVEMENT:shape.equals("water")?ScenicShaderProvider.WATER:
-                shape.equals("roof")?ScenicShaderProvider.ROOF:shape.equals("bark")?ScenicShaderProvider.BARK:0;
+                shape.equals("roof")?ScenicShaderProvider.ROOF:shape.equals("bark")?ScenicShaderProvider.BARK:
+                shape.equals("wall")?ScenicShaderProvider.WALL:shape.equals("glass")?ScenicShaderProvider.GLASS:0;
         if(surface>0)m.set(new ScenicShaderProvider.SurfaceAttribute(surface));
         if(shape.equals("glass")){
             m.id="journey-window";
@@ -203,7 +223,7 @@ public final class JourneyApplication extends ApplicationAdapter {
     private void house(float x,float z,float w,float h,float d,int variant){
         String[] walls={simulation.profile().wallColor,"bcc4bc","dbd3bc","bec5bd","c7a994","cbd0c3"};
         String wall=walls[Math.floorMod(variant,walls.length)];boolean shop=Math.floorMod(variant,5)==0;
-        box(wall,x,h*.5f,z,w,h,d);box("9c9b8b",x,.19f,z,w+.24f,.38f,d+.24f);
+        surfaceBox("wall",wall,x,h*.5f,z,w,h,d);box("9c9b8b",x,.19f,z,w+.24f,.38f,d+.24f);
         if(shop){
             surfaceBox("roof","687b7a",x,h+.16f,z,w+.45f,.3f,d+.45f);
             box(wall,x,h+.48f,z-d*.5f,w+.25f,.6f,.22f);
@@ -239,7 +259,7 @@ public final class JourneyApplication extends ApplicationAdapter {
         for(int side:new int[]{-1,1})box("737b70",x+side*(w*.5f+.12f),h*.5f,z+d*.46f,.10f,h,.10f);
         if(variant%2==0)planter(x+w*.38f,z-d*.5f-1.15f,variant+17);
     }
-    private void lamp(float x,float z){box("526d65",x,3.5f,z,.14f,7,.14f);box("526d65",x-.5f,6.85f,z,1.1f,.12f,.12f);put(world,false,"sphere","f1d49b",x-.9f,6.65f,z,.45f,.25f,.45f,0,0,true);}
+    private void lamp(float x,float z){box("526d65",x,3.5f,z,.14f,7,.14f);box("526d65",x-.5f,6.85f,z,1.1f,.12f,.12f);put(world,false,"sphere","f1d49b",x-.9f,6.65f,z,.45f,.25f,.45f,0,0,true);buildingLamps.add(new Vector3(x-.9f,0.268f,z));}
     private void bridge(float z){surfaceBox("water","608b91",0,-.12f,z+54,900,.10f,60);box("aab6a3",0,-.4f,z+54,13.3f,.8f,61);for(int side:new int[]{-1,1}){box("d4d6bb",side*6.55f,1.35f,z+54,.2f,.18f,61);box("bdc8b3",side*6.55f,.65f,z+54,.15f,.13f,61);for(int k=0;k<16;k++)box("c4ccba",side*6.55f,.7f,z+25+k*4,.2f,1.5f,.22f);}for(int k=0;k<3;k++)box("96a695",0,-2,z+32+k*22,9,4,2);}
     private void tunnel(float z){box("96a883",-16,3,z+60,20,8,70);for(int k=0;k<8;k++){float zz=z+28+k*7;for(int seg=0;seg<9;seg++){double a=Math.PI*seg/8;float x=(float)Math.cos(a)*7.2f,y=2.5f+(float)Math.sin(a)*6.5f;/* Near half is cut away to keep the car visible. */if(x>3&&k>0&&k<7)continue;put(world,false,"box","a6b098",x,y,zz,2.9f,1,7.1f,0,(float)(a*180/Math.PI)-90,false);}put(world,false,"sphere","f4cf83",-5.8f,4.9f,zz,.4f,.25f,.35f,0,0,true);}box("758b7c",-6.8f,1.2f,z+52,1,2.5f,56);}
     private void station(float z){box("d0c4a3",22,.03f,z,29,.2f,30);box("e4d6b7",23,.16f,z,27,.12f,28);house(29,z+7,7,4.5f,7,1);for(float zz:new float[]{z-8,z+7})box("718575",24,2.9f,zz,.25f,5.8f,.25f);box("f1dfb5",29.7f,5.9f,z,3.3f,.35f,18);/* Near canopy edge is permanently cut away to keep the parked car visible. */box(RED,24.5f,5.6f,z-9,13.7f,.45f,.2f);box(RED,24.5f,5.6f,z+9,13.7f,.45f,.2f);for(float zz:new float[]{z-5,z+4}){box("be765e",18.2f,1.1f,zz,1,2.2f,.8f);box(CREAM,18.2f,2.2f,zz,1.1f,.15f,.9f);box(DARK,17.68f,1.65f,zz,.05f,.5f,.5f);put(world,false,"box","b8d59f",17.64f,1.68f,zz,.025f,.18f,.3f,0,0,true);}box("6f8071",11,4,z-11,.2f,8,.2f);box(RED,11,7.7f,z-11,3,2,.35f);box(CREAM,11,7.7f,z-11.2f,1.3f,1,.1f);box(RED,11,7.75f,z-11.28f,.7f,.5f,.04f);}
@@ -248,10 +268,11 @@ public final class JourneyApplication extends ApplicationAdapter {
         final JourneySimulation.Chunk chunk;
         final ModelCache cache;
         final ArrayList<TreeVisual> trees;
+        final ArrayList<Vector3> lamps;
         final Array<Material> windows = new Array<>();
         final Array<Renderable> cached = new Array<Renderable>();
         WorldTile(JourneySimulation.Chunk chunk) {
-            this.chunk=chunk;trees=new ArrayList<>(buildingTrees);
+            this.chunk=chunk;trees=new ArrayList<>(buildingTrees);lamps=new ArrayList<>(buildingLamps);
             cache=new ModelCache(new ModelCache.Sorter(),new ManagedMeshPool());
             cache.begin();
             for(ModelInstance model:world)cache.add(model);
@@ -451,7 +472,7 @@ public final class JourneyApplication extends ApplicationAdapter {
         }
     }
     private void buildChunk(JourneySimulation.Chunk c){
-        world.clear();buildingTrees.clear();
+        world.clear();buildingTrees.clear();buildingLamps.clear();
         float length=(float)c.length,start=c.id==0?-320:0,end=length,middle=(start+end)*.5f;
         if(c.terrain==JourneySimulation.Terrain.BRIDGE){
             surfaceBox("grass",simulation.profile().grassColor,0,-.6f,(start+24)*.5f,900,1.1f,24-start);
@@ -486,7 +507,7 @@ public final class JourneyApplication extends ApplicationAdapter {
             }
         }else for(int side:new int[]{-1,1})box(CREAM,side*5.65f,.19f,middle,.11f,.025f,end-start);
         for(JourneySimulation.Station station:nearbyStations)if(station.chunkId==c.id)station((float)(station.position-c.start));
-        tiles.put(c.id,new WorldTile(c));cacheBuilds++;world.clear();buildingTrees.clear();
+        tiles.put(c.id,new WorldTile(c));cacheBuilds++;world.clear();buildingTrees.clear();buildingLamps.clear();
         // ModelCache has copied the strip vertices into its own managed meshes.
         for(Model model:buildingModels)model.dispose();buildingModels.clear();
     }
@@ -557,21 +578,123 @@ public final class JourneyApplication extends ApplicationAdapter {
                 if(side>0&&person.style%4==1)humanPart("box","a49371",.30f,.72f,-stride*.24f,.17f,.28f,.24f);
             }
             visiblePeople++;
+            decal(contactShadows, "cshadow", contactShadowModel, humanX, humanBase + 0.018f, humanZ,
+                    0.95f * humanScale, 0.95f * humanScale, humanYaw, 0.42f * (1f - night * 0.45f));
+        }
+    }
+    private static final class RadialTextureData implements TextureData {
+        private final int size;
+        private final boolean glow;
+        RadialTextureData(int size, boolean glow) { this.size = size; this.glow = glow; }
+        @Override public TextureDataType getType() { return TextureDataType.Pixmap; }
+        @Override public boolean isPrepared() { return true; }
+        @Override public void prepare() {}
+        @Override public Pixmap consumePixmap() {
+            Pixmap pixmap = new Pixmap(size, size, Pixmap.Format.RGBA8888);
+            float half = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++) {
+                float dy = (y - half) / half;
+                for (int x = 0; x < size; x++) {
+                    float dx = (x - half) / half;
+                    float r = (float)Math.sqrt(dx * dx + dy * dy);
+                    float falloff = Math.max(0f, 1f - r);
+                    float alpha = glow ? falloff * falloff * (1f + 0.35f * falloff) : falloff * falloff;
+                    alpha = Math.min(1f, alpha);
+                    if (glow) pixmap.setColor(1f, 1f, 1f, alpha);
+                    else pixmap.setColor(0.03f, 0.04f, 0.06f, alpha);
+                    pixmap.drawPixel(x, y);
+                }
+            }
+            return pixmap;
+        }
+        @Override public boolean disposePixmap() { return true; }
+        @Override public void consumeCustomData(int target) { throw new UnsupportedOperationException(); }
+        @Override public int getWidth() { return size; }
+        @Override public int getHeight() { return size; }
+        @Override public Pixmap.Format getFormat() { return Pixmap.Format.RGBA8888; }
+        @Override public boolean useMipMaps() { return true; }
+        @Override public boolean isManaged() { return true; }
+    }
+    private Model buildDecalModel(Texture texture, float r, float g, float b, boolean additive) {
+        Material mat = new Material(
+                TextureAttribute.createDiffuse(texture),
+                ColorAttribute.createDiffuse(r, g, b, 1f),
+                new BlendingAttribute(GL20.GL_SRC_ALPHA, additive ? GL20.GL_ONE : GL20.GL_ONE_MINUS_SRC_ALPHA, 1f),
+                new DepthTestAttribute(GL20.GL_LEQUAL, false));
+        MeshBuilder mb = new MeshBuilder();
+        mb.begin(VertexAttributes.Usage.Position | VertexAttributes.Usage.TextureCoordinates, GL20.GL_TRIANGLES);
+        mb.rect(-0.5f, 0f, 0.5f, 0.5f, 0f, 0.5f, 0.5f, 0f, -0.5f, -0.5f, 0f, -0.5f, 0f, 1f, 0f);
+        Mesh mesh = new Mesh(Mesh.VertexDataType.VertexBufferObjectSubData, true, mb.getNumVertices(), mb.getNumIndices(), mb.getAttributes());
+        mb.end(mesh);
+        builder.begin();
+        builder.part("decal", mesh, GL20.GL_TRIANGLES, mat);
+        return builder.end();
+    }
+    private void decal(Array<ModelInstance> target, String key, Model mod,
+                       float x, float y, float z, float w, float d, float yaw, float opacity) {
+        if (mod == null || opacity <= 0.005f) return;
+        Array<ModelInstance> list = pools.get(key);
+        if (list == null) { list = new Array<ModelInstance>(); pools.put(key, list); }
+        Integer n = poolUsed.get(key);
+        int i = n == null ? 0 : n;
+        if (i >= list.size) list.add(new ModelInstance(mod));
+        poolUsed.put(key, i + 1);
+        ModelInstance inst = list.get(i);
+        inst.transform.setToTranslation(x, y, z).rotate(Vector3.Y, yaw).scale(w, 1f, d);
+        BlendingAttribute blend = (BlendingAttribute)inst.materials.first().get(BlendingAttribute.Type);
+        if (blend != null) blend.opacity = opacity;
+        target.add(inst);
+    }
+    private void addVehicleDecals(float x, float z, float yaw, boolean braking, boolean hero) {
+        float shadowY = Math.abs(x) > 9f ? 0.226f : 0.148f;
+        decal(contactShadows, "cshadow", contactShadowModel, x, shadowY, z,
+                2.65f, 5.1f, yaw, 0.56f * (1f - night * 0.40f));
+        if (night <= 0.04f && !braking) return;
+        double rad = Math.toRadians(yaw);
+        float fx = (float)Math.sin(rad), fz = (float)Math.cos(rad);
+        float lightY = Math.abs(x) > 9f ? 0.228f : 0.208f;
+        if (night > 0.04f) {
+            float ahead = hero ? 5.2f : 4.1f;
+            float beamW = hero ? 3.2f : 2.5f;
+            float beamD = hero ? 8.8f : 6.0f;
+            decal(lightPools, "hpool", headlightPoolModel, x + fx * ahead, lightY, z + fz * ahead,
+                    beamW, beamD, yaw, night * (hero ? 0.30f : 0.18f));
+        }
+        float brakeAlpha = (braking ? 0.34f : 0.14f) * (0.25f + 0.75f * night);
+        if (brakeAlpha > 0.02f) {
+            decal(lightPools, "bpool", brakePoolModel, x - fx * 2.8f, lightY - 0.002f, z - fz * 2.8f,
+                    2.4f, 2.8f, yaw, brakeAlpha);
         }
     }
     private void movingWorld(){
-        moving.clear();rain.clear();poolUsed.clear();vehicles.beginFrame();
+        moving.clear();rain.clear();contactShadows.clear();lightPools.clear();poolUsed.clear();vehicles.beginFrame();
         swayingTrees();pedestrians();
         float z=(float)(simulation.position()-origin);
-        moving.add(vehicles.pose(-1,snapshot.carModel,(float)simulation.lateral(),z,(float)simulation.heading(),
+        float heroX=(float)simulation.lateral(), heroYaw=(float)simulation.heading();
+        boolean heroBraking=simulation.acceleration()<-.1||simulation.waiting();
+        moving.add(vehicles.pose(-1,snapshot.carModel,heroX,z,heroYaw,
                 simulation.position(),(float)simulation.speed(),(float)simulation.wheelSteering(),
-                simulation.acceleration()<-.1||simulation.waiting(),night,true));
+                heroBraking,night,true));
+        addVehicleDecals(heroX,z,heroYaw,heroBraking,true);
         for(JourneySimulation.Chunk chunk:simulation.chunksNear(240,320))if(chunk.terrain==JourneySimulation.Terrain.TOWN){light(chunk,-6.5f);light(chunk,6.5f);}
         for(TrafficSimulation.Vehicle car:simulation.traffic()){
             float localZ=(float)(car.z-origin);
-            ModelInstance visual=vehicles.pose(car.id,car.modelIndex,(float)car.x,localZ,(float)car.yaw,car.distance,(float)car.speed,0,car.speed<.1,night,false);
+            boolean carBraking=car.speed<.1;
+            ModelInstance visual=vehicles.pose(car.id,car.modelIndex,(float)car.x,localZ,(float)car.yaw,car.distance,(float)car.speed,0,carBraking,night,false);
             cullCenter.set((float)car.x,1.5f,localZ);
-            if(camera.frustum.sphereInFrustum(cullCenter,4))moving.add(visual);
+            if(camera.frustum.sphereInFrustum(cullCenter,4)){
+                moving.add(visual);
+                addVehicleDecals((float)car.x,localZ,(float)car.yaw,carBraking,false);
+            }
+        }
+        if(night>0.04f){
+            for(WorldTile tile:tiles.values())for(Vector3 lamp:tile.lamps){
+                float lz=(float)(tile.chunk.start+lamp.z-origin);
+                cullCenter.set(lamp.x,0.5f,lz);
+                if(camera.frustum.sphereInFrustum(cullCenter,5f)){
+                    decal(lightPools,"lpool",lampPoolModel,lamp.x,lamp.y,lz,7.5f,7.5f,0f,night*0.36f);
+                }
+            }
         }
         vehicles.endFrame();hose();
         if(snapshot.mediaActive){for(int i=0;i<2;i++){float h=(float)((simulation.time()*.6+i*.8)%1.8);float x=(float)simulation.lateral()+1.6f+i*.5f;put(moving,true,"sphere","f0d48e",x,3+h,z-.5f,.26f,.16f,.2f,0,0,true);put(moving,true,"box","f0d48e",x+.1f,3.35f+h,z-.5f,.06f,.65f,.06f,0,0,true);}}
@@ -584,19 +707,22 @@ public final class JourneyApplication extends ApplicationAdapter {
         night=Math.max(0,Math.min(1,(Math.abs(hour-12)-5)/2));
         float cloudy=snapshot.weatherMode==0?0:snapshot.weatherMode==1?.11f:.20f;
         float golden=Math.max(0,1-Math.abs(Math.abs(hour-12)-5)/1.6f)*(1-night*.55f);
-        ambient.set(.48f-cloudy*.55f,.53f-cloudy*.55f,.54f-cloudy*.45f,1).lerp(.18f,.24f,.32f,1,night);
+        ambient.set(.44f-cloudy*.50f,.49f-cloudy*.50f,.52f-cloudy*.42f,1).lerp(.46f,.36f,.30f,1,golden*.40f).lerp(.12f,.17f,.26f,1,night);
         ((ColorAttribute)environment.get(ColorAttribute.AmbientLight)).color.set(ambient);
-        sun.color.set(.72f-cloudy,.68f-cloudy,.57f-cloudy,1).lerp(.92f,.54f,.30f,1,golden*.55f).lerp(.22f,.30f,.43f,1,night);
+        sun.color.set(.80f-cloudy,.74f-cloudy,.62f-cloudy,1).lerp(1.0f,.60f,.30f,1,golden*.72f).lerp(.18f,.25f,.39f,1,night);
         double angle=Math.PI*(hour-6)/12;
         sun.direction.set((float)(-Math.cos(angle)*.75),-(.42f+(float)Math.max(0,Math.sin(angle))*.58f),-.34f).nor();
-        sky.set(.73f,.81f,.82f,1).lerp(.80f,.68f,.54f,1,golden*.45f).lerp(.075f,.12f,.20f,1,night);
+        sky.set(.73f,.82f,.85f,1).lerp(.88f,.67f,.48f,1,golden*.60f).lerp(.055f,.095f,.17f,1,night);
         if(cloudy>0)sky.lerp(.53f,.62f,.66f,1,cloudy*1.8f);
+        groundBounce.set(.32f,.31f,.27f,1).lerp(.44f,.29f,.19f,1,golden*.55f).lerp(.06f,.08f,.13f,1,night);
+        if(cloudy>0)groundBounce.lerp(.26f,.28f,.29f,1,cloudy);
         ColorAttribute fog=(ColorAttribute)environment.get(ColorAttribute.Fog);
         if(fog==null)environment.set(new ColorAttribute(ColorAttribute.Fog,sky));else fog.color.set(sky);
         illuminateWindows(windowMaterials);
         for(WorldTile tile:tiles.values())illuminateWindows(tile.windows);
-        headlight.position.set((float)simulation.lateral(),1.1f,(float)(simulation.position()-origin)+5);headlight.intensity=night*15;
+        headlight.position.set((float)simulation.lateral(),1.1f,(float)(simulation.position()-origin)+5);headlight.intensity=night*12;
         scenicShaders.setScene(simulation.time(),origin,wetness);
+        scenicShaders.setAtmosphere(camera.position,sky,groundBounce,sun.direction,night,golden);
     }
     private void illuminateWindows(Array<Material> windows){
         for(Material window:windows){ColorAttribute emission=(ColorAttribute)window.get(ColorAttribute.Emissive);emission.color.set(.29f*night,.22f*night,.105f*night,1);}
@@ -626,7 +752,9 @@ public final class JourneyApplication extends ApplicationAdapter {
         if(android&&!snapshot.paused)Gdx.graphics.setContinuousRendering(true);
         float dt=frameDelta(android);
         if(!snapshot.paused)simulation.advance(dt,snapshot.charging,snapshot.batteryPercent);
-        updateWorld();lighting(dt);updateCamera(dt);movingWorld();
+        updateWorld();lighting(dt);updateCamera(dt);
+        scenicShaders.setAtmosphere(camera.position,sky,groundBounce,sun.direction,night,Math.max(0f,1f-Math.abs(Math.abs(snapshot.timeHours-12f)-5f)/1.6f)*(1f-night*.55f));
+        movingWorld();
         if(shadow!=null){
             shadowCenter.set((float)simulation.lateral(),0,(float)(simulation.position()-origin)+12);
             shadow.begin(shadowCenter,Vector3.Z);Gdx.gl.glEnable(GL20.GL_POLYGON_OFFSET_FILL);Gdx.gl.glPolygonOffset(1.5f,4f);
@@ -637,7 +765,10 @@ public final class JourneyApplication extends ApplicationAdapter {
         Gdx.gl.glViewport(0,0,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());Gdx.gl.glClearColor(sky.r,sky.g,sky.b,1);Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT|GL20.GL_DEPTH_BUFFER_BIT);
         batch.begin(camera);
         for(WorldTile tile:tiles.values())if(tile.chunk.end()>simulation.position()-250&&tile.chunk.start<simulation.position()+320)batch.render(tile,environment);
-        batch.render(moving,environment);if(rain.size>0)batch.render(rain,environment);batch.end();
+        batch.render(moving,environment);if(rain.size>0)batch.render(rain,environment);
+        if(contactShadows.size>0)batch.render(contactShadows);
+        if(lightPools.size>0)batch.render(lightPools);
+        batch.end();
         saveClock+=dt;statusClock+=dt;if(saveClock>=5)checkpoint();if(statusClock>=1){platform.report(simulation.status());statusClock=0;}
         if(android&&snapshot.paused){checkpoint();Gdx.graphics.setContinuousRendering(false);lastAndroidFrameNanos=0;}
     }
@@ -657,7 +788,13 @@ public final class JourneyApplication extends ApplicationAdapter {
         if(batch!=null)batch.dispose();if(depthBatch!=null)depthBatch.dispose();if(shadow!=null)shadow.dispose();
         for(WorldTile tile:tiles.values())tile.dispose();tiles.clear();
         if(vehicles!=null)vehicles.dispose();
+        if(contactShadowModel!=null)contactShadowModel.dispose();
+        if(lampPoolModel!=null)lampPoolModel.dispose();
+        if(headlightPoolModel!=null)headlightPoolModel.dispose();
+        if(brakePoolModel!=null)brakePoolModel.dispose();
+        if(shadowBlobTexture!=null)shadowBlobTexture.dispose();
+        if(lightPoolTexture!=null)lightPoolTexture.dispose();
         for(Model model:buildingModels)model.dispose();buildingModels.clear();
-        for(Map.Entry<String,Model> entry:models.entrySet())entry.getValue().dispose();models.clear();windowMaterials.clear();buildingTrees.clear();
+        for(Map.Entry<String,Model> entry:models.entrySet())entry.getValue().dispose();models.clear();windowMaterials.clear();buildingTrees.clear();buildingLamps.clear();
     }
 }
