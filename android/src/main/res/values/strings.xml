@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">The Long Way Home</string>
+    <string name="journey_city">lagos</string>
     <string name="wallpaper_description">A little car, a changing world, and a journey that follows your day.</string>
 </resources>

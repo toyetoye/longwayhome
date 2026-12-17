@@ -15,6 +15,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".ShowroomActivity"
+            android:exported="false"
+            android:configChanges="density|smallestScreenSize|screenSize|screenLayout|orientation|navigation|keyboardHidden|keyboard"
+            android:windowSoftInputMode="adjustResize" />
         <service
             android:name=".JourneyWallpaperService"
             android:label="@string/app_name"
