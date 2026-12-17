@@ -10,6 +10,7 @@ import com.sprocky.longwayhome.core.CityHost;
 import com.sprocky.longwayhome.core.CityWeather;
 import com.sprocky.longwayhome.core.JourneyPlatform;
 import com.sprocky.longwayhome.core.JourneyPlatform.Snapshot;
+import java.awt.GraphicsEnvironment;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.Writer;
@@ -27,6 +28,7 @@ import java.time.LocalTime;
 import java.util.Properties;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import javax.swing.JOptionPane;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWNativeWin32;
 
@@ -42,10 +44,20 @@ public final class WallpaperLauncher {
 
       Path home = home();
       Files.createDirectories(home);
-      FileChannel channel = FileChannel.open(home.resolve("running.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+      String lockName = windowed ? "preview.lock" : "running.lock";
+      FileChannel channel = FileChannel.open(home.resolve(lockName), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
       FileLock lock = channel.tryLock();
       if (lock == null) {
          System.out.println("Already running.");
+         channel.close();
+         if (!GraphicsEnvironment.isHeadless()) {
+            JOptionPane.showMessageDialog(
+               null,
+               "The Long Way Home is already running.\n\nRight-click the yellow car icon in your Windows system tray (bottom-right, or click the ^ arrow) to switch cities or close the running wallpaper first.",
+               "The Long Way Home",
+               JOptionPane.INFORMATION_MESSAGE
+            );
+         }
       } else {
          final boolean behind = !windowed && WindowsDesktop.available();
          WallpaperLauncher.Settings settings = new WallpaperLauncher.Settings(home);
