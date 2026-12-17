@@ -23,6 +23,7 @@ public final class JourneySimulation {
    private double time;
    private double lateral = 2.6;
    private final double[] latEval = new double[3];
+   private MapCorridor corridor;
    private double cameraZoom = 1.0;
    private double station = Double.NaN;
    private double startPosition;
@@ -213,6 +214,8 @@ public final class JourneySimulation {
          if (!Double.isNaN(street)) {
             double u = s - street;
             return !(u <= 0.0) && !(u >= 60.0) ? streetSide(c) * 0.015707963267948967 * (u < 20.0 ? u / 20.0 : (u > 40.0 ? (60.0 - u) / 20.0 : 1.0)) : 0.0;
+         } else if (this.corridor != null) {
+            return (c.terrain == JourneySimulation.Terrain.BRIDGE ? 0.45 : 1.0) * this.corridor.curvatureAt(s);
          } else {
             double peak = this.bend(c);
             if (peak == 0.0) {
@@ -1096,6 +1099,14 @@ public final class JourneySimulation {
       this.traffic.setDemand(demand);
    }
 
+   public void setCorridor(MapCorridor corridor) {
+      this.corridor = corridor;
+   }
+
+   public MapCorridor corridor() {
+      return this.corridor;
+   }
+
    public double trafficDemand() {
       return this.traffic.demand();
    }
@@ -1142,6 +1153,10 @@ public final class JourneySimulation {
          } else if (this.fare == 1) {
             return "On the way to a passenger";
          } else if (avenue) {
+            String street = this.corridor == null ? "" : this.corridor.streetNameAt(this.position);
+            if (!street.isEmpty()) {
+               return "Cruising · " + street;
+            }
             return this.terrain() == JourneySimulation.Terrain.TOWN
                ? "Crosstown junction"
                : (
@@ -1150,6 +1165,10 @@ public final class JourneySimulation {
                      : (this.terrain() == JourneySimulation.Terrain.BRIDGE ? "Crossing the river" : "Under the elevated line")
                );
          } else if (this.profile.expressway) {
+            String street = this.corridor == null ? "" : this.corridor.streetNameAt(this.position);
+            if (!street.isEmpty()) {
+               return "Cruising · " + street;
+            }
             return this.terrain() == JourneySimulation.Terrain.TOWN
                ? "City junction"
                : (

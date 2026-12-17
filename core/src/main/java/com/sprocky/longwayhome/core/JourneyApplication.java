@@ -3,6 +3,7 @@ package com.sprocky.longwayhome.core;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Application.ApplicationType;
+import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Mesh;
@@ -149,6 +150,7 @@ public final class JourneyApplication extends ApplicationAdapter {
    private int actualDepthBits = 0;
    private List<JourneySimulation.Station> nearbyStations;
    private JourneyPlatform.Snapshot snapshot;
+   private MapCorridor corridor;
    private long lastAndroidFrameNanos = 0L;
    private static final long ATTR = 9L;
    private static final long ATTR_UV = 25L;
@@ -462,6 +464,16 @@ public final class JourneyApplication extends ApplicationAdapter {
 
       if (this.simulation.profile().kit != null) {
          this.kit = new CityKit(this.simulation.profile().kit, this.simulation.profile().expressway);
+      }
+
+      if (this.expressway) {
+         FileHandle routeFile = Gdx.files.internal("routes/" + this.simulation.profile().id + "_corridor.json");
+         if (routeFile.exists()) {
+            this.corridor = MapCorridor.parse(routeFile.readString("UTF-8"));
+            if (this.corridor != null) {
+               this.simulation.setCorridor(this.corridor);
+            }
+         }
       }
 
       this.loadLandmarks();
@@ -7299,8 +7311,65 @@ public final class JourneyApplication extends ApplicationAdapter {
       }
    }
 
+   private boolean roadsideSlotClear(JourneySimulation.Chunk c, int side, float z, float length) {
+      float event = side < 0 ? this.eventZ(c) : Float.NaN;
+      if (!Float.isNaN(event) && Math.abs(z - event) < 18.5F) {
+         return false;
+      }
+      if (side < 0 && ((this.fork(c) && z > 66.0F) || (this.forkBefore(c) && z < 132.0F))) {
+         return false;
+      }
+      if (side < 0 && this.stadium(c) && Math.abs(z - this.stadiumZ(c)) < 62.0F) {
+         return false;
+      }
+      double wz = c.start + z;
+      if (c.terrain == JourneySimulation.Terrain.TOWN && (this.mainJunctionAt(c, wz) || Math.abs(wz - (c.stopLine() + 10.0)) <= 20.0)) {
+         return false;
+      }
+      if (side > 0 && this.forecourtAt(wz, 31.0) || side < 0 && this.airfield(c)) {
+         return false;
+      }
+      if (side < 0 && this.expressway && Math.floorMod(c.id, JourneySimulation.EXPRESSWAY_LAP) == 4 && z > length - 62.0F) {
+         return false;
+      }
+      if (c.terrain == JourneySimulation.Terrain.BRIDGE && (this.expressway || z > 13.0F && z < 96.0F)) {
+         return false;
+      }
+      if (this.expressway && this.gapAt(c, z, this.avenue ? 12.0F : 22.0F, side)) {
+         return false;
+      }
+      if (this.tollPlaza(c) && Math.abs(z - 36.0F) < 17.0F) {
+         return false;
+      }
+      return this.expressway || c.terrain != JourneySimulation.Terrain.TUNNEL || !(z > 15.0F && z < 101.0F);
+   }
+
    private void roadsideBuildings(JourneySimulation.Chunk c, float length) {
+      int bins = Math.max(1, (int)Math.ceil(length / 18.0F));
+      boolean[][] osmUsed = new boolean[2][bins];
+      if (this.corridor != null && this.kit != null && c.terrain != JourneySimulation.Terrain.BRIDGE) {
+         float bayZ = this.fareBayZ(c);
+         for (MapCorridor.Building b : this.corridor.buildingsIn(c.start, c.end())) {
+            float z = (float)(b.s - c.start);
+            if (z < 6.0F || z > length - 6.0F || !this.roadsideSlotClear(c, b.side, z, length)) {
+               continue;
+            }
+            if (b.side > 0 && this.expressway && !this.avenue && !Float.isNaN(bayZ) && z > bayZ - 42.0F && z < bayZ + 14.0F) {
+               continue;
+            }
+            long bSeed = c.seed + Math.round(b.s) * 37L + b.side * 79L;
+            this.cityBlock(b.side * b.offset, z, b.w, b.d, b.floors, bSeed, b.side > 0 ? 90.0F : -90.0F, b.shops);
+            int sideIdx = b.side < 0 ? 0 : 1;
+            int minBin = Math.max(0, (int)Math.floor((z - b.w * 0.5F) / 18.0F));
+            int maxBin = Math.min(bins - 1, (int)Math.floor((z + b.w * 0.5F) / 18.0F));
+            for (int bin = minBin; bin <= maxBin; bin++) {
+               osmUsed[sideIdx][bin] = true;
+            }
+         }
+      }
+
       for (int side : new int[]{-1, 1}) {
+         int sideIdx = side < 0 ? 0 : 1;
          for (int j = 0; j < length / 18.0F; j++) {
             float z = j * 18 + 9;
             double wz = c.start + z;
@@ -7309,39 +7378,9 @@ public final class JourneyApplication extends ApplicationAdapter {
                if (z < event) {
                   this.eventGround(c, event);
                }
-            } else if ((side >= 0 || (!this.fork(c) || !(z > 66.0F)) && (!this.forkBefore(c) || !(z < 132.0F)))
-               && (side >= 0 || !this.stadium(c) || !(Math.abs(z - this.stadiumZ(c)) < 62.0F))) {
+            } else if (this.roadsideSlotClear(c, side, z, length)) {
                double urban = this.urbanAt(wz);
-               boolean clear = !this.mainJunctionAt(c, wz) && Math.abs(wz - (c.stopLine() + 10.0)) > 20.0;
-               if (c.terrain != JourneySimulation.Terrain.TOWN) {
-                  clear = true;
-               }
-
-               if (side > 0 && this.forecourtAt(wz, 31.0) || side < 0 && this.airfield(c)) {
-                  clear = false;
-               }
-
-               if (side < 0 && this.expressway && Math.floorMod(c.id, JourneySimulation.EXPRESSWAY_LAP) == 4 && z > length - 62.0F) {
-                  clear = false;
-               }
-
-               if (c.terrain == JourneySimulation.Terrain.BRIDGE && (this.expressway || z > 13.0F && z < 96.0F)) {
-                  clear = false;
-               }
-
-               if (this.expressway && this.gapAt(c, z, this.avenue ? 12.0F : 22.0F, side)) {
-                  clear = false;
-               }
-
-               if (this.tollPlaza(c) && Math.abs(z - 36.0F) < 17.0F) {
-                  clear = false;
-               }
-
-               if (!this.expressway && c.terrain == JourneySimulation.Terrain.TUNNEL && z > 15.0F && z < 101.0F) {
-                  clear = false;
-               }
-
-               if (clear && !(urban < 0.16)) {
+               if (!(urban < 0.16)) {
                   long seed = c.seed + j * 237L + side * 79L;
                   float bayZ = this.fareBayZ(c);
                   if (side > 0 && this.expressway && !this.avenue && !Float.isNaN(bayZ) && z > bayZ - 42.0F && z < bayZ + 14.0F) {
@@ -7355,6 +7394,11 @@ public final class JourneyApplication extends ApplicationAdapter {
                         this.shrub(21.8F, z + 2.0F, 0.7F, seed + 3L);
                         this.box("7a5a3a", 13.2F, 0.45F, z + 5.0F, 1.2F, 0.6F, 1.2F);
                         this.box("8a6a44", 13.3F, 1.0F, z + 5.1F, 1.0F, 0.5F, 1.0F);
+                     }
+                  } else if (j < bins && osmUsed[sideIdx][j]) {
+                     this.surfaceBox("paving", "b9b39c", side * 12.6F, 0.08F, z, 6.2F, 0.15F, 18.0F);
+                     if (j % 2 == 1) {
+                        this.roadDrain(side * 5.83F, z - 3.0F);
                      }
                   } else if (this.cityFrontage(c, side, z, urban, seed)) {
                      if (j % 2 == 1) {

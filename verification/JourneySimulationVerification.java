@@ -3,8 +3,13 @@ package verification;
 import com.sprocky.longwayhome.core.CityWeather;
 import com.sprocky.longwayhome.core.Entitlements;
 import com.sprocky.longwayhome.core.JourneySimulation;
+import com.sprocky.longwayhome.core.MapCorridor;
 import com.sprocky.longwayhome.core.TrafficSimulation;
 import com.sprocky.longwayhome.core.WorldProfile;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -412,6 +417,42 @@ public final class JourneySimulationVerification {
             require(maxHeading >= 6.0, "Car did not visibly turn into bay: heading=" + maxHeading);
             require(maxSteer >= 4.0, "Front wheels did not steer into bay: steer=" + maxSteer);
             require(maxOffBayRoadX <= 10.6, "Car climbed sidewalk outside bay apron: x=" + maxOffBayRoadX);
+        });
+        check("OpenStreetMap corridor routes load real streets and buildings cleanly", () -> {
+            try {
+                for (String cityId : new String[]{"lagos", "nyc"}) {
+                    Path p = Paths.get("assets/routes/" + cityId + "_corridor.json");
+                    if (!Files.isRegularFile(p)) {
+                        p = Paths.get("../assets/routes/" + cityId + "_corridor.json");
+                    }
+                    require(Files.isRegularFile(p), "Missing corridor file for " + cityId + ": " + p.toAbsolutePath());
+                    String json = new String(Files.readAllBytes(p), StandardCharsets.UTF_8);
+                    MapCorridor corridor = MapCorridor.parse(json);
+                    require(corridor != null, "Failed to parse corridor for " + cityId);
+                    require(corridor.sampleCount() >= 50, "Too few road samples for " + cityId + ": " + corridor.sampleCount());
+                    require(corridor.buildingCount() >= 50, "Too few OSM buildings for " + cityId + ": " + corridor.buildingCount());
+                    for (double s = 0; s < corridor.totalLength(); s += 20.0) {
+                        require(Math.abs(corridor.curvatureAt(s)) <= 0.01, "Curvature out of bounds at " + s);
+                    }
+                    String street = corridor.streetNameAt(40.0);
+                    require(!street.isEmpty(), "Missing street name in " + cityId);
+                    List<MapCorridor.Building> slice = corridor.buildingsIn(0.0, corridor.totalLength());
+                    require(slice.size() == corridor.buildingCount(), "buildingsIn full lap mismatch");
+                    for (MapCorridor.Building b : slice) {
+                        require(b.offset >= 14.5f, "OSM building too close to road: " + b.offset);
+                    }
+                }
+                Path lp = Paths.get("assets/routes/lagos_corridor.json");
+                if (!Files.isRegularFile(lp)) lp = Paths.get("../assets/routes/lagos_corridor.json");
+                MapCorridor lagosMap = MapCorridor.parse(new String(Files.readAllBytes(lp), StandardCharsets.UTF_8));
+                JourneySimulation sim = new JourneySimulation(WorldProfile.byId("lagos"));
+                sim.setFares(false);
+                sim.setCorridor(lagosMap);
+                advance(sim, 30.0, 1.0 / 30.0, false, 80);
+                require(sim.status().contains("Cruising"), "Expected real-street cruising status, got: " + sim.status());
+            } catch (java.io.IOException e) {
+                throw new AssertionError(e);
+            }
         });
 
         System.out.println("{\"passed\":" + passed + ",\"checks\":[\"" + String.join("\",\"", results) + "\"]}");
