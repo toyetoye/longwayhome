@@ -91,9 +91,12 @@ public final class JourneyApplication extends ApplicationAdapter {
    private Material headlightPoolMat;
    private Material brakePoolMat;
    private Material cyanPoolMat;
+   private Material musicGlowMat;
    private final Array<ModelInstance> decals = new Array();
    private final Array<ModelInstance> decalPool = new Array();
    private int decalCursor;
+   private PedestrianBatch pedestrianBatch;
+   private final HashMap<String, Float> packedColors = new HashMap<>();
    private ScenicShaderProvider scenicShaders;
    private float wetness;
    private float humanX;
@@ -108,6 +111,7 @@ public final class JourneyApplication extends ApplicationAdapter {
    private int visibleBeasts;
    private final ArrayList<JourneyApplication.TreeVisual> buildingTrees = new ArrayList<>();
    private final ArrayList<JourneyApplication.LampPool> buildingLampPools = new ArrayList<>();
+   private final ArrayList<JourneyApplication.MediaBoard> buildingMediaBoards = new ArrayList<>();
    private final ArrayList<Model> buildingModels = new ArrayList<>();
    private final Vector3 segmentA = new Vector3();
    private final Vector3 segmentB = new Vector3();
@@ -425,6 +429,8 @@ public final class JourneyApplication extends ApplicationAdapter {
       this.headlightPoolMat = this.additiveDecalMaterial(1.0F, 0.95F, 0.82F);
       this.brakePoolMat = this.additiveDecalMaterial(1.0F, 0.16F, 0.1F);
       this.cyanPoolMat = this.additiveDecalMaterial(0.48F, 0.86F, 1.0F);
+      this.musicGlowMat = this.additiveDecalMaterial(1.0F, 0.72F, 0.36F);
+      this.pedestrianBatch = new PedestrianBatch();
       MeshBuilder dg = new MeshBuilder();
       dg.begin(25L, 4);
       dg.setUVRange(0.0F, 0.0F, 1.0F, 1.0F);
@@ -530,6 +536,158 @@ public final class JourneyApplication extends ApplicationAdapter {
       return ring.length > i ? ring[i] : 0.0F;
    }
 
+   static void buildShape(MeshBuilder geometry, String shape) {
+      if (shape.startsWith("crown")) {
+         int variant = shape.charAt(shape.length() - 1) - '0';
+         Matrix4 transform = new Matrix4();
+
+         for (int k = 0; k < 9; k++) {
+            double angle = k * 2.39996 + variant * 0.71;
+            float spread = k == 0 ? 0.0F : 0.21F + (float)JourneySimulation.noise(variant * 41 + k * 7) * 0.09F;
+            float y = k == 0 ? 0.12F : (float)JourneySimulation.noise(variant * 61 + k * 13) * 0.52F - 0.25F;
+            float size = 0.49F + (float)JourneySimulation.noise(variant * 97 + k * 31) * 0.16F;
+            transform.setToTranslation((float)Math.cos(angle) * spread, y, (float)Math.sin(angle) * spread)
+               .scale(size, size * (0.83F + (float)JourneySimulation.noise(k + variant) * 0.4F), size);
+            geometry.setVertexTransform(transform);
+            geometry.sphere(1.0F, 1.0F, 1.0F, 8, 6);
+         }
+
+         geometry.setVertexTransform(new Matrix4());
+      } else if (shape.equals("spruce")) {
+         Matrix4 transform = new Matrix4();
+
+         for (int k = 0; k < 6; k++) {
+            float width = 1.08F - k * 0.145F;
+            transform.setToTranslation(0.0F, -0.27F + k * 0.135F, 0.0F).rotate(Vector3.Y, k * 19).scale(width, 0.43F, width);
+            geometry.setVertexTransform(transform);
+            geometry.cone(1.0F, 1.0F, 1.0F, 9);
+         }
+
+         geometry.setVertexTransform(new Matrix4());
+      } else if (shape.equals("cylinder") || shape.equals("bark")) {
+         geometry.cylinder(1.0F, 1.0F, 1.0F, 10);
+      } else if (shape.equals("sphere")) {
+         geometry.sphere(1.0F, 1.0F, 1.0F, 10, 7);
+      } else if (shape.equals("cone")) {
+         geometry.cone(1.0F, 1.0F, 1.0F, 10);
+      } else if (shape.equals("limb")) {
+         loft(
+            geometry,
+            new float[][]{
+               {-0.5F, 0.0F, 0.0F},
+               {-0.47F, 0.3F, 0.3F},
+               {-0.4F, 0.44F, 0.44F},
+               {-0.2F, 0.5F, 0.5F},
+               {0.15F, 0.45F, 0.45F},
+               {0.4F, 0.38F, 0.38F},
+               {0.47F, 0.26F, 0.26F},
+               {0.5F, 0.0F, 0.0F}
+            },
+            8
+         );
+      } else if (shape.equals("torso")) {
+         loft(
+            geometry,
+            new float[][]{
+               {-0.5F, 0.0F, 0.0F},
+               {-0.49F, 0.3F, 0.34F},
+               {-0.42F, 0.37F, 0.43F},
+               {-0.2F, 0.38F, 0.45F},
+               {0.05F, 0.43F, 0.49F, 0.0F, 0.02F},
+               {0.25F, 0.49F, 0.47F},
+               {0.36F, 0.5F, 0.4F},
+               {0.43F, 0.4F, 0.32F},
+               {0.48F, 0.2F, 0.22F},
+               {0.5F, 0.0F, 0.0F}
+            },
+            12
+         );
+      } else if (shape.equals("torsoF")) {
+         loft(
+            geometry,
+            new float[][]{
+               {-0.5F, 0.0F, 0.0F},
+               {-0.49F, 0.36F, 0.36F},
+               {-0.4F, 0.4F, 0.43F},
+               {-0.18F, 0.33F, 0.4F},
+               {0.08F, 0.4F, 0.5F, 0.0F, 0.04F},
+               {0.24F, 0.45F, 0.46F},
+               {0.36F, 0.47F, 0.38F},
+               {0.43F, 0.36F, 0.3F},
+               {0.48F, 0.19F, 0.2F},
+               {0.5F, 0.0F, 0.0F}
+            },
+            12
+         );
+      } else if (shape.equals("hips")) {
+         loft(
+            geometry,
+            new float[][]{
+               {-0.5F, 0.0F, 0.0F},
+               {-0.46F, 0.34F, 0.36F},
+               {-0.25F, 0.48F, 0.48F},
+               {0.05F, 0.5F, 0.5F},
+               {0.35F, 0.46F, 0.47F},
+               {0.47F, 0.32F, 0.34F},
+               {0.5F, 0.0F, 0.0F}
+            },
+            10
+         );
+      } else if (shape.equals("head")) {
+         loft(
+            geometry,
+            new float[][]{
+               {-0.5F, 0.0F, 0.0F, 0.0F, 0.1F},
+               {-0.47F, 0.16F, 0.18F, 0.0F, 0.1F},
+               {-0.36F, 0.3F, 0.33F, 0.0F, 0.07F},
+               {-0.2F, 0.4F, 0.42F, 0.0F, 0.04F},
+               {0.0F, 0.47F, 0.48F, 0.0F, 0.01F},
+               {0.2F, 0.5F, 0.5F, 0.0F, -0.01F},
+               {0.36F, 0.44F, 0.46F, 0.0F, -0.02F},
+               {0.46F, 0.28F, 0.3F, 0.0F, -0.02F},
+               {0.5F, 0.0F, 0.0F, 0.0F, -0.02F}
+            },
+            12
+         );
+      } else if (shape.equals("skirt")) {
+         loft(
+            geometry,
+            new float[][]{{-0.5F, 0.0F, 0.0F}, {-0.495F, 0.5F, 0.5F}, {-0.2F, 0.47F, 0.48F}, {0.2F, 0.4F, 0.42F}, {0.47F, 0.33F, 0.36F}, {0.5F, 0.0F, 0.0F}},
+            12
+         );
+      } else if (shape.equals("wrap")) {
+         loft(geometry, new float[][]{{0.0F, 0.5F, 0.52F}, {0.2F, 0.58F, 0.58F}, {0.45F, 0.64F, 0.6F}, {0.6F, 0.5F, 0.5F}, {0.68F, 0.0F, 0.0F}}, 12);
+      } else if (shape.equals("hair")) {
+         geometry.setVertexTransform(new Matrix4().rotate(Vector3.X, -20.0F));
+         loft(
+            geometry,
+            new float[][]{
+               {-0.08F, 0.52F, 0.53F}, {0.1F, 0.54F, 0.55F}, {0.25F, 0.5F, 0.52F}, {0.38F, 0.4F, 0.42F}, {0.47F, 0.24F, 0.26F}, {0.52F, 0.0F, 0.0F}
+            },
+            12
+         );
+         geometry.setVertexTransform(new Matrix4());
+      } else if (shape.equals("shoe")) {
+         geometry.setVertexTransform(new Matrix4().rotate(Vector3.X, 90.0F));
+         loft(
+            geometry,
+            new float[][]{
+               {-0.5F, 0.0F, 0.0F},
+               {-0.46F, 0.32F, 0.34F},
+               {-0.25F, 0.42F, 0.46F},
+               {0.05F, 0.47F, 0.42F},
+               {0.3F, 0.5F, 0.32F},
+               {0.45F, 0.36F, 0.22F},
+               {0.5F, 0.0F, 0.0F}
+            },
+            8
+         );
+         geometry.setVertexTransform(new Matrix4());
+      } else {
+         geometry.box(1.0F, 1.0F, 1.0F);
+      }
+   }
+
    private Model model(String shape, String color, boolean emissive) {
       String key = shape + color + (emissive ? "e" : "");
       Model result = this.models.get(key);
@@ -575,153 +733,7 @@ public final class JourneyApplication extends ApplicationAdapter {
 
          MeshBuilder geometry = new MeshBuilder();
          geometry.begin(9L, 4);
-         if (shape.startsWith("crown")) {
-            int variant = shape.charAt(shape.length() - 1) - '0';
-            Matrix4 transform = new Matrix4();
-
-            for (int k = 0; k < 9; k++) {
-               double angle = k * 2.39996 + variant * 0.71;
-               float spread = k == 0 ? 0.0F : 0.21F + (float)JourneySimulation.noise(variant * 41 + k * 7) * 0.09F;
-               float y = k == 0 ? 0.12F : (float)JourneySimulation.noise(variant * 61 + k * 13) * 0.52F - 0.25F;
-               float size = 0.49F + (float)JourneySimulation.noise(variant * 97 + k * 31) * 0.16F;
-               transform.setToTranslation((float)Math.cos(angle) * spread, y, (float)Math.sin(angle) * spread)
-                  .scale(size, size * (0.83F + (float)JourneySimulation.noise(k + variant) * 0.4F), size);
-               geometry.setVertexTransform(transform);
-               geometry.sphere(1.0F, 1.0F, 1.0F, 8, 6);
-            }
-
-            geometry.setVertexTransform(new Matrix4());
-         } else if (shape.equals("spruce")) {
-            Matrix4 transform = new Matrix4();
-
-            for (int k = 0; k < 6; k++) {
-               float width = 1.08F - k * 0.145F;
-               transform.setToTranslation(0.0F, -0.27F + k * 0.135F, 0.0F).rotate(Vector3.Y, k * 19).scale(width, 0.43F, width);
-               geometry.setVertexTransform(transform);
-               geometry.cone(1.0F, 1.0F, 1.0F, 9);
-            }
-
-            geometry.setVertexTransform(new Matrix4());
-         } else if (shape.equals("cylinder") || shape.equals("bark")) {
-            geometry.cylinder(1.0F, 1.0F, 1.0F, 10);
-         } else if (shape.equals("sphere")) {
-            geometry.sphere(1.0F, 1.0F, 1.0F, 10, 7);
-         } else if (shape.equals("cone")) {
-            geometry.cone(1.0F, 1.0F, 1.0F, 10);
-         } else if (shape.equals("limb")) {
-            loft(
-               geometry,
-               new float[][]{
-                  {-0.5F, 0.0F, 0.0F},
-                  {-0.47F, 0.3F, 0.3F},
-                  {-0.4F, 0.44F, 0.44F},
-                  {-0.2F, 0.5F, 0.5F},
-                  {0.15F, 0.45F, 0.45F},
-                  {0.4F, 0.38F, 0.38F},
-                  {0.47F, 0.26F, 0.26F},
-                  {0.5F, 0.0F, 0.0F}
-               },
-               8
-            );
-         } else if (shape.equals("torso")) {
-            loft(
-               geometry,
-               new float[][]{
-                  {-0.5F, 0.0F, 0.0F},
-                  {-0.49F, 0.3F, 0.34F},
-                  {-0.42F, 0.37F, 0.43F},
-                  {-0.2F, 0.38F, 0.45F},
-                  {0.05F, 0.43F, 0.49F, 0.0F, 0.02F},
-                  {0.25F, 0.49F, 0.47F},
-                  {0.36F, 0.5F, 0.4F},
-                  {0.43F, 0.4F, 0.32F},
-                  {0.48F, 0.2F, 0.22F},
-                  {0.5F, 0.0F, 0.0F}
-               },
-               12
-            );
-         } else if (shape.equals("torsoF")) {
-            loft(
-               geometry,
-               new float[][]{
-                  {-0.5F, 0.0F, 0.0F},
-                  {-0.49F, 0.36F, 0.36F},
-                  {-0.4F, 0.4F, 0.43F},
-                  {-0.18F, 0.33F, 0.4F},
-                  {0.08F, 0.4F, 0.5F, 0.0F, 0.04F},
-                  {0.24F, 0.45F, 0.46F},
-                  {0.36F, 0.47F, 0.38F},
-                  {0.43F, 0.36F, 0.3F},
-                  {0.48F, 0.19F, 0.2F},
-                  {0.5F, 0.0F, 0.0F}
-               },
-               12
-            );
-         } else if (shape.equals("hips")) {
-            loft(
-               geometry,
-               new float[][]{
-                  {-0.5F, 0.0F, 0.0F},
-                  {-0.46F, 0.34F, 0.36F},
-                  {-0.25F, 0.48F, 0.48F},
-                  {0.05F, 0.5F, 0.5F},
-                  {0.35F, 0.46F, 0.47F},
-                  {0.47F, 0.32F, 0.34F},
-                  {0.5F, 0.0F, 0.0F}
-               },
-               10
-            );
-         } else if (shape.equals("head")) {
-            loft(
-               geometry,
-               new float[][]{
-                  {-0.5F, 0.0F, 0.0F, 0.0F, 0.1F},
-                  {-0.47F, 0.16F, 0.18F, 0.0F, 0.1F},
-                  {-0.36F, 0.3F, 0.33F, 0.0F, 0.07F},
-                  {-0.2F, 0.4F, 0.42F, 0.0F, 0.04F},
-                  {0.0F, 0.47F, 0.48F, 0.0F, 0.01F},
-                  {0.2F, 0.5F, 0.5F, 0.0F, -0.01F},
-                  {0.36F, 0.44F, 0.46F, 0.0F, -0.02F},
-                  {0.46F, 0.28F, 0.3F, 0.0F, -0.02F},
-                  {0.5F, 0.0F, 0.0F, 0.0F, -0.02F}
-               },
-               12
-            );
-         } else if (shape.equals("skirt")) {
-            loft(
-               geometry,
-               new float[][]{{-0.5F, 0.0F, 0.0F}, {-0.495F, 0.5F, 0.5F}, {-0.2F, 0.47F, 0.48F}, {0.2F, 0.4F, 0.42F}, {0.47F, 0.33F, 0.36F}, {0.5F, 0.0F, 0.0F}},
-               12
-            );
-         } else if (shape.equals("wrap")) {
-            loft(geometry, new float[][]{{0.0F, 0.5F, 0.52F}, {0.2F, 0.58F, 0.58F}, {0.45F, 0.64F, 0.6F}, {0.6F, 0.5F, 0.5F}, {0.68F, 0.0F, 0.0F}}, 12);
-         } else if (shape.equals("hair")) {
-            geometry.setVertexTransform(new Matrix4().rotate(Vector3.X, -20.0F));
-            loft(
-               geometry,
-               new float[][]{
-                  {-0.08F, 0.52F, 0.53F}, {0.1F, 0.54F, 0.55F}, {0.25F, 0.5F, 0.52F}, {0.38F, 0.4F, 0.42F}, {0.47F, 0.24F, 0.26F}, {0.52F, 0.0F, 0.0F}
-               },
-               12
-            );
-            geometry.setVertexTransform(new Matrix4());
-         } else if (shape.equals("shoe")) {
-            geometry.setVertexTransform(new Matrix4().rotate(Vector3.X, 90.0F));
-            loft(
-               geometry,
-               new float[][]{
-                  {-0.5F, 0.0F, 0.0F},
-                  {-0.46F, 0.32F, 0.34F},
-                  {-0.25F, 0.42F, 0.46F},
-                  {0.05F, 0.47F, 0.42F},
-                  {0.3F, 0.5F, 0.32F},
-                  {0.45F, 0.36F, 0.22F},
-                  {0.5F, 0.0F, 0.0F}
-               },
-               8
-            );
-            geometry.setVertexTransform(new Matrix4());
-         } else if (sliced) {
+         if (sliced) {
             Matrix4 slice = new Matrix4();
 
             for (int k = 0; k < 16; k++) {
@@ -732,7 +744,7 @@ public final class JourneyApplication extends ApplicationAdapter {
 
             geometry.setVertexTransform(new Matrix4());
          } else {
-            geometry.box(1.0F, 1.0F, 1.0F);
+            buildShape(geometry, shape);
          }
 
          Mesh mesh = new Mesh(VertexDataType.VertexBufferObjectSubData, true, geometry.getNumVertices(), geometry.getNumIndices(), geometry.getAttributes());
@@ -2772,6 +2784,13 @@ public final class JourneyApplication extends ApplicationAdapter {
             this.buildingTrees.set(ix, new JourneyApplication.TreeVisual(t.x + Math.signum(t.x) * 5.3F, t.z, t.scale, t.pine, t.seed, t.color));
          }
       }
+
+      for (int ix = 0; ix < this.buildingMediaBoards.size(); ix++) {
+         JourneyApplication.MediaBoard b = this.buildingMediaBoards.get(ix);
+         if (Math.abs(b.x) >= 5.5F) {
+            this.buildingMediaBoards.set(ix, new JourneyApplication.MediaBoard(b.x + Math.signum(b.x) * 5.3F, b.y, b.z, b.w, b.h, b.facing));
+         }
+      }
    }
 
    private void slab(String color, float x, float y, float z, float w, float h, float d, float pitch) {
@@ -3391,6 +3410,8 @@ public final class JourneyApplication extends ApplicationAdapter {
             this.box("f3efe2", x + 2.3F, 13.2F, z + f * 0.3F, 2.6F, 0.4F, 0.03F);
          }
       }
+
+      this.buildingMediaBoards.add(new JourneyApplication.MediaBoard(x, 13.4F, z - 0.3F, 9.1F, 4.5F, 0));
    }
 
    private void bandedBarrierX(float z, float from, float to, float y) {
@@ -3818,6 +3839,7 @@ public final class JourneyApplication extends ApplicationAdapter {
       this.put(this.world, false, "box", a, out - side * 0.22F, y, z, 0.06F, high, wide, 0.0F, 0.0F, true);
       this.put(this.world, false, "box", b, out - side * 0.26F, y + high * 0.12F, z - wide * 0.2F, 0.05F, high * 0.5F, wide * 0.42F, 0.0F, 0.0F, true);
       this.put(this.world, false, "box", "f4f6ff", out - side * 0.26F, y - high * 0.3F, z + wide * 0.18F, 0.05F, high * 0.16F, wide * 0.5F, 0.0F, 0.0F, true);
+      this.buildingMediaBoards.add(new JourneyApplication.MediaBoard(out - side * 0.29F, y, z, wide, high, -side));
    }
 
    private void printedBoard(float faceX, int side, float y, float z, float size, int cell) {
@@ -3851,6 +3873,7 @@ public final class JourneyApplication extends ApplicationAdapter {
       ModelInstance placed = new ModelInstance(board);
       placed.transform.setToTranslation(out - side * 0.2F, 0.0F, z);
       this.world.add(placed);
+      this.buildingMediaBoards.add(new JourneyApplication.MediaBoard(out - side * 0.24F, y, z, size, size, -side));
    }
 
    private void foodCart(float x, float z, long seed) {
@@ -7626,6 +7649,7 @@ public final class JourneyApplication extends ApplicationAdapter {
       this.world.clear();
       this.buildingTrees.clear();
       this.buildingLampPools.clear();
+      this.buildingMediaBoards.clear();
       float length = (float)c.length;
       float start = c.id == 0 ? -320.0F : 0.0F;
       float end = length;
@@ -7880,38 +7904,78 @@ public final class JourneyApplication extends ApplicationAdapter {
       return this.humanZ + (z * this.humanCos - x * this.humanSin) * this.humanScale;
    }
 
+   private float packedColor(String hex) {
+      Float cached = this.packedColors.get(hex);
+      if (cached == null) {
+         cached = Color.valueOf(hex).toFloatBits();
+         this.packedColors.put(hex, cached);
+      }
+
+      return cached;
+   }
+
    private void humanPart(String shape, String color, float x, float y, float z, float w, float h, float d) {
-      this.put(
-         this.moving,
-         true,
-         shape,
-         color,
-         this.hx(x, z),
-         this.humanBase + y * this.humanScale,
-         this.hz(x, z),
-         w * this.humanScale,
-         h * this.humanScale,
-         d * this.humanScale,
-         this.humanYaw,
-         0.0F,
-         false
-      );
+      if (this.pedestrianBatch != null && this.match == null) {
+         this.pedestrianBatch
+            .addPart(
+               shape,
+               this.packedColor(color),
+               this.hx(x, z),
+               this.humanBase + y * this.humanScale,
+               this.hz(x, z),
+               this.humanYaw,
+               w * this.humanScale,
+               h * this.humanScale,
+               d * this.humanScale
+            );
+      } else {
+         this.put(
+            this.moving,
+            true,
+            shape,
+            color,
+            this.hx(x, z),
+            this.humanBase + y * this.humanScale,
+            this.hz(x, z),
+            w * this.humanScale,
+            h * this.humanScale,
+            d * this.humanScale,
+            this.humanYaw,
+            0.0F,
+            false
+         );
+      }
    }
 
    private void humanLimb(String color, float ax, float ay, float az, float bx, float by, float bz, float width) {
-      this.segment(
-         this.moving,
-         true,
-         "limb",
-         color,
-         this.hx(ax, az),
-         this.humanBase + ay * this.humanScale,
-         this.hz(ax, az),
-         this.hx(bx, bz),
-         this.humanBase + by * this.humanScale,
-         this.hz(bx, bz),
-         width * this.humanScale
-      );
+      if (this.pedestrianBatch != null && this.match == null) {
+         this.pedestrianBatch
+            .addSegment(
+               "limb",
+               this.packedColor(color),
+               this.hx(ax, az),
+               this.humanBase + ay * this.humanScale,
+               this.hz(ax, az),
+               this.hx(bx, bz),
+               this.humanBase + by * this.humanScale,
+               this.hz(bx, bz),
+               width * this.humanScale
+            );
+      } else {
+         this.segment(
+            this.moving,
+            true,
+            "limb",
+            color,
+            this.hx(ax, az),
+            this.humanBase + ay * this.humanScale,
+            this.hz(ax, az),
+            this.hx(bx, bz),
+            this.humanBase + by * this.humanScale,
+            this.hz(bx, bz),
+            width * this.humanScale
+         );
+      }
    }
 
    private void pedestrians() {
@@ -8385,6 +8449,7 @@ public final class JourneyApplication extends ApplicationAdapter {
       this.humanLimb(skin, 0.0F, body + 0.6F, 0.0F, 0.0F, body + 0.72F, 0.012F, 0.1F);
       float crown = body + 0.79F;
       this.humanPart("head", skin, 0.0F, crown, 0.012F, 0.19F, 0.245F, 0.215F);
+      boolean umbrella = carry == 0 && this.snapshot != null && this.snapshot.weatherMode == 2 && JourneySimulation.noise(id * 43L + 17L) < 0.65;
       String cloth = BRIGHTS[Math.floorMod(style * 7 + (int)(id % 5L), BRIGHTS.length)];
       if (woman) {
          if (!this.avenue && head < 0.42 || this.avenue && head < 0.05) {
@@ -8413,6 +8478,14 @@ public final class JourneyApplication extends ApplicationAdapter {
          } else {
             this.humanPart("hair", hair, 0.0F, crown + 0.008F, -0.004F, 0.203F, 0.24F, 0.228F);
          }
+      }
+
+      if (umbrella) {
+         String[] lagosCanopy = new String[]{"c8392e", "2f6fae", "e3b53c", "3d8a55"};
+         String[] nycCanopy = new String[]{"232830", "2c3e55", "6e2630", "e3b53c"};
+         String canopy = (this.avenue ? nycCanopy : lagosCanopy)[Math.floorMod((int)id, 4)];
+         this.humanPart("cylinder", "2a2d30", 0.08F, crown + 0.14F, 0.16F, 0.03F, 0.78F, 0.03F);
+         this.humanPart("cone", canopy, 0.08F, crown + 0.44F, 0.16F, 0.95F, 0.28F, 0.95F);
       }
 
       if (carry == 1) {
@@ -8460,6 +8533,13 @@ public final class JourneyApplication extends ApplicationAdapter {
             wx = side * 0.2F;
             wy = ey - 0.02F;
             wz = 0.3F;
+         } else if (k == 1 && umbrella) {
+            ex = shoulder + 0.07F;
+            ey = top0 - 0.12F;
+            ez = 0.1F;
+            wx = 0.08F;
+            wy = body + 0.62F;
+            wz = 0.16F;
          } else if (k == 1 && (carry == 1 || carry == 3 || carry == 4)) {
             ex = side * (shoulder + 0.11F);
             ey = top0 + 0.12F;
@@ -8618,6 +8698,10 @@ public final class JourneyApplication extends ApplicationAdapter {
       this.poolUsed.clear();
       this.vehicles.beginFrame();
       this.craftModels.beginFrame();
+      if (this.pedestrianBatch != null) {
+         this.pedestrianBatch.begin();
+      }
+
       this.swayingTrees();
       this.pedestrians();
       float z = (float)(this.simulation.position() - this.origin);
@@ -8776,21 +8860,77 @@ public final class JourneyApplication extends ApplicationAdapter {
 
       this.hose();
       if (this.snapshot.mediaActive) {
-         for (int i = 0; i < 2; i++) {
-            float h = (float)((this.simulation.time() * 0.6 + i * 0.8) % 1.8);
-            float x = this.rx(this.simulation.lateral()) + 1.6F + i * 0.5F;
-            this.put(this.moving, true, "sphere", "f0d48e", x, 3.0F + h, z - 0.5F, 0.26F, 0.16F, 0.2F, 0.0F, 0.0F, true);
-            this.put(this.moving, true, "box", "f0d48e", x + 0.1F, 3.35F + h, z - 0.5F, 0.06F, 0.65F, 0.06F, 0.0F, 0.0F, true);
+         double t = this.simulation.time();
+         float beat = 0.5F + 0.5F * (float)Math.sin(t * 7.8);
+         if (this.musicGlowMat != null) {
+            ((BlendingAttribute)this.musicGlowMat.get(BlendingAttribute.Type)).opacity = (0.12F + 0.14F * beat) * (0.55F + 0.45F * this.night);
+            this.addDecal(this.musicGlowMat, heroX, roadY + 0.006F, z, heroHeading, 3.8F + 0.7F * beat, 6.6F + 0.8F * beat);
+         }
+
+         String[] eqColors = new String[]{"f6c953", "ff7c4c", "5ce1e6", "7cff6b", "ff5c8a"};
+
+         for (JourneyApplication.WorldTile tile : this.tiles.values()) {
+            if (tile.chunk.end() > this.simulation.position() - 120.0 && tile.chunk.start < this.simulation.position() + 180.0) {
+               for (JourneyApplication.MediaBoard board : tile.mediaBoards) {
+                  float bz = (float)(tile.chunk.start + board.z - this.origin);
+                  this.cullCenter.set(board.x, board.y, bz);
+                  if (Math.abs(tile.chunk.start + board.z - this.simulation.position()) < 150.0 && this.seen(this.cullCenter, board.w)) {
+                     float barAreaH = board.h * 0.35F;
+                     float barBaseY = board.y - board.h * 0.44F;
+                     float barThick = Math.max(0.24F, board.w * 0.12F);
+
+                     for (int b = 0; b < 5; b++) {
+                        float amp = 0.25F + 0.75F * Math.abs((float)Math.sin(t * (5.2 + b * 1.1) + board.z * 0.13 + b * 0.9));
+                        float bh = Math.max(0.25F, barAreaH * amp);
+                        float offset = (b - 2) * (board.w * 0.17F);
+                        if (board.facing == 0) {
+                           this.put(this.moving, true, "box", eqColors[b], board.x + offset, barBaseY + bh * 0.5F, bz - 0.04F, barThick, bh, 0.08F, 0.0F, 0.0F, true);
+                        } else {
+                           this.put(
+                              this.moving,
+                              true,
+                              "box",
+                              eqColors[b],
+                              board.x + board.facing * 0.06F,
+                              barBaseY + bh * 0.5F,
+                              bz + offset,
+                              0.08F,
+                              bh,
+                              barThick,
+                              0.0F,
+                              0.0F,
+                              true
+                           );
+                        }
+                     }
+                  }
+               }
+            }
          }
       }
 
       if (this.snapshot.weatherMode == 2) {
-         for (int i = 0; i < 65; i++) {
-            float x = (float)(JourneySimulation.noise(i * 17 + 23) * 55.0 - 25.0);
-            float zz = z + (float)(JourneySimulation.noise(i * 37 + 11) * 75.0 - 20.0);
-            float y = 1.0F + (float)((JourneySimulation.noise(i * 11) * 20.0 - this.simulation.time() * 11.0) % 20.0 + 20.0) % 20.0F;
-            this.put(this.rain, true, "cylinder", "b2c6bd", x, y, zz, 0.025F, 0.9F, 0.025F, 0.0F, -10.0F, false);
+         if (this.isNycSnow()) {
+            double t = this.simulation.time();
+
+            for (int i = 0; i < 80; i++) {
+               float x = (float)(JourneySimulation.noise(i * 17 + 23) * 55.0 - 25.0) + (float)Math.sin(t * 1.4 + i) * 1.4F;
+               float zz = z + (float)(JourneySimulation.noise(i * 37 + 11) * 75.0 - 20.0);
+               float y = 1.0F + (float)((JourneySimulation.noise(i * 11) * 20.0 - t * 3.2) % 20.0 + 20.0) % 20.0F;
+               this.put(this.rain, true, "sphere", "f2f6ff", x, y, zz, 0.11F, 0.11F, 0.11F, 0.0F, 0.0F, false);
+            }
+         } else {
+            for (int i = 0; i < 65; i++) {
+               float x = (float)(JourneySimulation.noise(i * 17 + 23) * 55.0 - 25.0);
+               float zz = z + (float)(JourneySimulation.noise(i * 37 + 11) * 75.0 - 20.0);
+               float y = 1.0F + (float)((JourneySimulation.noise(i * 11) * 20.0 - this.simulation.time() * 11.0) % 20.0 + 20.0) % 20.0F;
+               this.put(this.rain, true, "cylinder", "b2c6bd", x, y, zz, 0.025F, 0.9F, 0.025F, 0.0F, -10.0F, false);
+            }
          }
+      }
+
+      if (this.pedestrianBatch != null) {
+         this.pedestrianBatch.end();
       }
    }
 
@@ -8806,8 +8946,22 @@ public final class JourneyApplication extends ApplicationAdapter {
       c[2] += (b - c[2]) * t;
    }
 
+   private boolean isWinterMonth() {
+      return this.snapshot != null && (this.snapshot.month == 12 || this.snapshot.month == 1 || this.snapshot.month == 2);
+   }
+
+   private boolean isNycSnow() {
+      return this.avenue && this.snapshot != null && this.snapshot.weatherMode == 2 && this.isWinterMonth();
+   }
+
+   private boolean isLagosHarmattan() {
+      return !this.avenue && this.snapshot != null && this.isWinterMonth() && this.snapshot.weatherMode != 2;
+   }
+
    private void lighting(float dt) {
-      float targetWet = this.snapshot.weatherMode == 2 ? 1.0F : 0.0F;
+      boolean nycSnow = this.isNycSnow();
+      boolean harmattanOn = this.isLagosHarmattan();
+      float targetWet = nycSnow ? 0.45F : (this.snapshot.weatherMode == 2 ? 1.0F : 0.0F);
       this.wetness = this.snapshot.paused ? targetWet : this.wetness + (targetWet - this.wetness) * (1.0F - (float)Math.exp(-dt * 0.4F));
       float hour = this.snapshot.timeHours;
       this.night = Math.max(0.0F, Math.min(1.0F, (Math.abs(hour - 12.0F) - 5.0F) / 2.0F));
@@ -8820,6 +8974,13 @@ public final class JourneyApplication extends ApplicationAdapter {
       this.sky.set(0.73F, 0.81F, 0.82F, 1.0F).lerp(0.8F, 0.68F, 0.54F, 1.0F, golden * 0.45F).lerp(0.075F, 0.12F, 0.2F, 1.0F, this.night);
       if (cloudy > 0.0F) {
          this.sky.lerp(0.53F, 0.62F, 0.66F, 1.0F, cloudy * 1.8F);
+      }
+
+      if (nycSnow) {
+         this.sky.lerp(0.68F, 0.73F, 0.78F, 1.0F, 0.45F * (1.0F - 0.5F * this.night));
+      } else if (harmattanOn) {
+         float harmattan = (this.snapshot.weatherMode == 1 ? 0.78F : 0.3F) * (1.0F - 0.65F * this.night);
+         this.sky.lerp(0.8F, 0.69F, 0.54F, 1.0F, harmattan * 0.55F);
       }
 
       ColorAttribute fog = (ColorAttribute)this.environment.get(ColorAttribute.Fog);
@@ -8860,6 +9021,10 @@ public final class JourneyApplication extends ApplicationAdapter {
          tint(this.horizonEnv, 1.5F, 1.8F, 2.1F);
          blend(this.horizonEnv, 2.6F, 1.6F, 0.9F, golden * 0.8F);
          blend(this.horizonEnv, 1.7F, 1.8F, 1.9F, overcast);
+         if (harmattanOn) {
+            blend(this.horizonEnv, 2.2F, 1.7F, 1.15F, 0.35F);
+         }
+
          blend(this.horizonEnv, 0.06F, 0.09F, 0.16F, this.night);
          tint(this.zenithEnv, 0.45F, 0.85F, 1.9F);
          blend(this.zenithEnv, 0.7F, 0.75F, 1.4F, golden * 0.8F);
@@ -8947,7 +9112,8 @@ public final class JourneyApplication extends ApplicationAdapter {
 
       this.camera.fieldOfView = this.baseFov * (1.0F + this.cutWide * this.cut);
       this.camera.far = 240.0F + 150.0F * this.cut;
-      this.scenicShaders.setFog(90.0F + 45.0F * this.cut, 225.0F + 125.0F * this.cut);
+      float fogMul = this.isLagosHarmattan() && this.snapshot.weatherMode == 1 ? 0.78F : 1.0F;
+      this.scenicShaders.setFog((90.0F + 45.0F * this.cut) * fogMul, (225.0F + 125.0F * this.cut) * fogMul);
       boolean close = this.goalCamera();
       if (close != this.goalWas) {
          this.firstCamera = true;
@@ -9043,7 +9209,7 @@ public final class JourneyApplication extends ApplicationAdapter {
             this.renderMatch(dt, android);
          } else {
             if (this.expressway) {
-               this.simulation.setTrafficDemand(TrafficSimulation.demandAt(this.snapshot.timeHours, this.snapshot.epochDay));
+               this.simulation.setTrafficDemand(TrafficSimulation.demandAt(this.snapshot.timeHours, this.snapshot.epochDay, this.simulation.profile().id));
             }
 
             this.simulation.setFares(this.snapshot.fares);
@@ -9086,6 +9252,10 @@ public final class JourneyApplication extends ApplicationAdapter {
                }
 
                this.depthBatch.render(this.moving);
+               if (this.pedestrianBatch != null && this.pedestrianBatch.partCount() > 0) {
+                  this.depthBatch.render(this.pedestrianBatch);
+               }
+
                this.depthBatch.end();
                Gdx.gl.glDisable(32823);
                this.shadow.end();
@@ -9125,6 +9295,10 @@ public final class JourneyApplication extends ApplicationAdapter {
             }
 
             this.batch.render(this.moving, this.environment);
+            if (this.pedestrianBatch != null && this.pedestrianBatch.partCount() > 0) {
+               this.batch.render(this.pedestrianBatch, this.environment);
+            }
+
             if (this.rain.size > 0) {
                this.batch.render(this.rain, this.environment);
             }
@@ -10439,6 +10613,11 @@ public final class JourneyApplication extends ApplicationAdapter {
             this.decalTexture = null;
          }
 
+         if (this.pedestrianBatch != null) {
+            this.pedestrianBatch.dispose();
+            this.pedestrianBatch = null;
+         }
+
          if (this.shadow != null) {
             this.shadow.dispose();
          }
@@ -10679,6 +10858,24 @@ public final class JourneyApplication extends ApplicationAdapter {
       }
    }
 
+   private static final class MediaBoard {
+      final float x;
+      final float y;
+      final float z;
+      final float w;
+      final float h;
+      final int facing;
+
+      MediaBoard(float x, float y, float z, float w, float h, int facing) {
+         this.x = x;
+         this.y = y;
+         this.z = z;
+         this.w = w;
+         this.h = h;
+         this.facing = facing;
+      }
+   }
+
    private static final class TreeVisual {
       final float x;
       final float z;
@@ -10702,6 +10899,7 @@ public final class JourneyApplication extends ApplicationAdapter {
       final ModelCache cache;
       final ArrayList<JourneyApplication.TreeVisual> trees;
       final ArrayList<JourneyApplication.LampPool> lampPools;
+      final ArrayList<JourneyApplication.MediaBoard> mediaBoards;
       final Array<Material> windows = new Array();
       final Array<Renderable> cached = new Array();
       ModelCache marketCache;
@@ -10759,6 +10957,7 @@ public final class JourneyApplication extends ApplicationAdapter {
          this.chunk = chunk;
          this.trees = new ArrayList<>(JourneyApplication.this.buildingTrees);
          this.lampPools = new ArrayList<>(JourneyApplication.this.buildingLampPools);
+         this.mediaBoards = new ArrayList<>(JourneyApplication.this.buildingMediaBoards);
          this.cache = new ModelCache(new Sorter(), new JourneyApplication.ManagedMeshPool());
          this.cache.begin();
          ArrayIterator var3 = JourneyApplication.this.world.iterator();

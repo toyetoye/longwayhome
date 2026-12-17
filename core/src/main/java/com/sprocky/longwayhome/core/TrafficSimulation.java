@@ -92,6 +92,31 @@ public final class TrafficSimulation {
       return demandAt(hours) * (weekday == 0 ? 0.55 : (weekday == 6 ? 0.82 : 1.0));
    }
 
+   public static double demandAt(double hours, int epochDay, String cityId) {
+      double h = (hours % 24.0 + 24.0) % 24.0;
+      int weekday = epochDay < 0 ? 3 : Math.floorMod(epochDay + 4, 7);
+      if ("lagos".equals(cityId)) {
+         double day = JourneySimulation.clamp((h - 4.0) / 1.8, 0.0, 1.0) * JourneySimulation.clamp((23.5 - h) / 2.5, 0.0, 1.0);
+         double morning = Math.exp(-Math.pow((h - 6.75) / 1.35, 2.0));
+         double evening = Math.exp(-Math.pow((h - 18.75) / 1.95, 2.0));
+         double curve = 0.42 + 0.95 * day + 1.05 * Math.max(morning, evening);
+         double dayScale = weekday == 0 ? (h < 11.5 ? 0.5 : 0.78) : (weekday == 6 ? 0.94 : 1.0);
+         return curve * dayScale;
+      } else if ("nyc".equals(cityId)) {
+         double day = JourneySimulation.clamp((h - 5.0) / 2.0, 0.0, 1.0) * JourneySimulation.clamp((24.0 - h) / 2.5, 0.0, 1.0);
+         double morning = Math.exp(-Math.pow((h - 8.5) / 1.25, 2.0));
+         double midday = 0.32 * Math.exp(-Math.pow((h - 12.75) / 1.6, 2.0));
+         double evening = Math.exp(-Math.pow((h - 17.75) / 1.6, 2.0));
+         double nightHour = h < 2.0 ? h + 24.0 : h;
+         double nightlife = 0.55 * Math.exp(-Math.pow((nightHour - 22.0) / 2.1, 2.0));
+         double curve = 0.45 + 0.8 * day + 0.92 * Math.max(morning, evening) + midday + nightlife;
+         double dayScale = weekday == 0 ? 0.75 : (weekday == 6 ? 0.9 : 1.0);
+         return curve * dayScale;
+      } else {
+         return demandAt(hours, epochDay);
+      }
+   }
+
    public static double demandAt(double hours) {
       double h = (hours % 24.0 + 24.0) % 24.0;
       double day = JourneySimulation.clamp((h - 4.5) / 2.0, 0.0, 1.0) * JourneySimulation.clamp((23.5 - h) / 3.0, 0.0, 1.0);

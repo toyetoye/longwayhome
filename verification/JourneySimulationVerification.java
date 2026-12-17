@@ -1,5 +1,6 @@
 package verification;
 
+import com.sprocky.longwayhome.core.CityWeather;
 import com.sprocky.longwayhome.core.JourneySimulation;
 import com.sprocky.longwayhome.core.TrafficSimulation;
 import com.sprocky.longwayhome.core.WorldProfile;
@@ -340,6 +341,22 @@ public final class JourneySimulationVerification {
         check("Settlement and woodland densities blend continuously across regions", JourneyDirectorVerification::continuousDensities);
         check("Old checkpoints preserve traffic, stations and roads through migration", JourneyDirectorVerification::migrateOldCheckpoint);
         check("Director history and future choices survive recreation and unordered lookahead", JourneyDirectorVerification::restoreDirector);
+        check("Per-city hourly demand differentiates Lagos early rush from NYC nightlife", () -> {
+            double lagosEarly = TrafficSimulation.demandAt(6.75, 1, "lagos");
+            double nycEarly = TrafficSimulation.demandAt(6.75, 1, "nyc");
+            double lagosLate = TrafficSimulation.demandAt(22.5, 1, "lagos");
+            double nycLate = TrafficSimulation.demandAt(22.5, 1, "nyc");
+            require(lagosEarly > nycEarly + 0.3, "Expected Lagos 6:45 AM surge > NYC: " + lagosEarly + " vs " + nycEarly);
+            require(nycLate > lagosLate + 0.15, "Expected NYC 10:30 PM Midtown pulse > Lagos: " + nycLate + " vs " + lagosLate);
+        });
+        check("CityWeather maps Open-Meteo WMO codes and handles malformed JSON safely", () -> {
+            require(CityWeather.mapWmoCode(0) == 0 && CityWeather.mapWmoCode(1) == 0, "Clear WMO codes failed");
+            require(CityWeather.mapWmoCode(3) == 1 && CityWeather.mapWmoCode(45) == 1, "Cloudy/fog WMO codes failed");
+            require(CityWeather.mapWmoCode(63) == 2 && CityWeather.mapWmoCode(73) == 2, "Rain/snow WMO codes failed");
+            require(CityWeather.parseWmoCode("{\"current\":{\"weather_code\":73}}") == 73, "Valid WMO JSON failed");
+            require(CityWeather.parseWmoCode("{not-json") == -1, "Malformed JSON should return -1");
+            require(CityWeather.parseWmoCode("") == -1, "Empty JSON should return -1");
+        });
 
         System.out.println("{\"passed\":" + passed + ",\"checks\":[\"" + String.join("\",\"", results) + "\"]}");
     }

@@ -138,12 +138,14 @@ public final class DesktopLauncher {
       int battery = Integer.getInteger("journey.battery", 55);
       int weather = Integer.getInteger("journey.weather", 0);
       float hours = Float.parseFloat(System.getProperty("journey.time", "15.5"));
+      int month = Integer.getInteger("journey.month", 0);
       String lastMessage = "";
       Path statePath = Path.of(System.getProperty("journey.state", "desktop-state.json"));
       boolean persist = Boolean.getBoolean("journey.persist");
 
       public Snapshot snapshot() {
-         return new Snapshot(this.charging, this.battery, this.media, this.hours, this.weather, this.paused, true, true, Integer.getInteger("journey.car", 0));
+         Snapshot base = new Snapshot(this.charging, this.battery, this.media, this.hours, this.weather, this.paused, true, true, Integer.getInteger("journey.car", 0));
+         return this.month >= 1 && this.month <= 12 ? base.dated(1, this.month, 15) : base;
       }
 
       public String load() {

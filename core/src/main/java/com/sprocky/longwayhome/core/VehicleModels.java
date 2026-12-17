@@ -27,9 +27,11 @@ import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.FloatArray;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
+import com.badlogic.gdx.utils.ShortArray;
 import com.badlogic.gdx.utils.Array.ArrayIterator;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map.Entry;
 
 final class VehicleModels implements Disposable {
@@ -54,14 +56,128 @@ final class VehicleModels implements Disposable {
 
    VehicleModels(boolean cityTraffic) {
       try {
+         StringBuilder summary = new StringBuilder();
+
          for (int i = 0; i < (cityTraffic ? this.variants.length : 3); i++) {
             if (FILES[i] != null) {
                this.variants[i] = this.load(FILES[i]);
+               if (summary.length() > 0) {
+                  summary.append(", ");
+               }
+
+               summary.append(FILES[i]).append('=').append(this.activeDrawCalls(i));
             }
+         }
+
+         if (Gdx.app != null && summary.length() > 0) {
+            Gdx.app.log("LongWayHome", "Vehicle batched draw calls (closed): " + summary);
          }
       } catch (RuntimeException var3) {
          this.dispose();
          throw var3;
+      }
+   }
+
+   int activeDrawCalls(int style) {
+      style = Math.max(0, Math.min(this.variants.length - 1, style));
+      VehicleModels.Variant v = this.variants[style];
+      if (v == null || v.model == null) {
+         return 0;
+      } else {
+         int count = 0;
+
+         for (Node node : v.model.nodes) {
+            boolean isDoor = false;
+
+            for (int d = 0; d < DOORS.length && !isDoor; d++) {
+               if (v.leaves[d].contains(node.id, false) || v.gaps[d].contains(node.id, false)) {
+                  isDoor = true;
+               }
+            }
+
+            if (!isDoor) {
+               count += node.parts.size;
+            }
+         }
+
+         return count;
+      }
+   }
+
+   private static boolean keepDynamicMaterial(String matName) {
+      return "paint".equals(matName)
+         || "headlight".equals(matName)
+         || "brake".equals(matName)
+         || "blinkL".equals(matName)
+         || "blinkR".equals(matName);
+   }
+
+   private static final class ColorBucket {
+      final FloatArray verts = new FloatArray();
+      final ShortArray indices = new ShortArray();
+
+      void append(float[] srcVerts, int[] srcIndices, float[] pivot, boolean bakePivot, float packedColor) {
+         int baseVertex = this.verts.size / 7;
+
+         for (int i = 0; i < srcVerts.length; i += 6) {
+            this.verts.add(srcVerts[i] + (bakePivot ? pivot[0] : 0.0F));
+            this.verts.add(srcVerts[i + 1] + (bakePivot ? pivot[1] : 0.0F));
+            this.verts.add(srcVerts[i + 2] + (bakePivot ? pivot[2] : 0.0F));
+            this.verts.add(srcVerts[i + 3]);
+            this.verts.add(srcVerts[i + 4]);
+            this.verts.add(srcVerts[i + 5]);
+            this.verts.add(packedColor);
+         }
+
+         for (int idx : srcIndices) {
+            this.indices.add((short)(baseVertex + idx));
+         }
+      }
+
+      boolean isEmpty() {
+         return this.verts.size == 0;
+      }
+
+      int vertexCount() {
+         return this.verts.size / 7;
+      }
+
+      void clear() {
+         this.verts.clear();
+         this.indices.clear();
+      }
+   }
+
+   private static Mesh flushBucket(ModelBuilder builder, Array<Mesh> allocatedMeshes, String nodeId, ColorBucket bucket, Material material, float[] pivot) {
+      Mesh mesh = new Mesh(
+         VertexDataType.VertexBufferObjectSubData,
+         true,
+         bucket.vertexCount(),
+         bucket.indices.size,
+         new VertexAttribute[]{VertexAttribute.Position(), VertexAttribute.Normal(), VertexAttribute.ColorPacked()}
+      );
+      allocatedMeshes.add(mesh);
+      mesh.setVertices(bucket.verts.items, 0, bucket.verts.size);
+      mesh.setIndices(bucket.indices.items, 0, bucket.indices.size);
+      Node node = builder.node();
+      node.id = nodeId;
+      if (pivot != null) {
+         node.translation.set(pivot[0], pivot[1], pivot[2]);
+      }
+
+      builder.part(nodeId, mesh, 4, material);
+      bucket.clear();
+      return mesh;
+   }
+
+   private static final class WheelGroup {
+      final float[] pivot;
+      final boolean front;
+      final ColorBucket bucket = new ColorBucket();
+
+      WheelGroup(float[] pivot, boolean front) {
+         this.pivot = pivot;
+         this.front = front;
       }
    }
 
@@ -103,6 +219,35 @@ final class VehicleModels implements Disposable {
             int n = 0;
             float tail = Float.MAX_VALUE;
             FloatArray plateSpots = new FloatArray();
+            ColorBucket detailBucket = new ColorBucket();
+            ColorBucket glossBucket = new ColorBucket();
+            LinkedHashMap<String, WheelGroup> wheelGroups = new LinkedHashMap<>();
+            Material detailMat = new Material(
+               "body_detail",
+               new Attribute[]{
+                  ColorAttribute.createDiffuse(Color.WHITE),
+                  ColorAttribute.createSpecular(0.14F, 0.14F, 0.14F, 1.0F),
+                  FloatAttribute.createShininess(22.0F)
+               }
+            );
+            Material glossMat = new Material(
+               "body_gloss",
+               new Attribute[]{
+                  ColorAttribute.createDiffuse(Color.WHITE),
+                  ColorAttribute.createSpecular(0.8F, 0.8F, 0.8F, 1.0F),
+                  FloatAttribute.createShininess(96.0F)
+               }
+            );
+            Material wheelMat = new Material(
+               "wheel_batched",
+               new Attribute[]{
+                  ColorAttribute.createDiffuse(Color.WHITE),
+                  ColorAttribute.createSpecular(0.28F, 0.28F, 0.28F, 1.0F),
+                  FloatAttribute.createShininess(32.0F)
+               }
+            );
+            int detailBatchIdx = 0;
+            int glossBatchIdx = 0;
 
             for (JsonValue part = data.get("parts").child; part != null; part = part.next) {
                float[] vertices = part.get("vertices").asFloatArray();
@@ -111,35 +256,24 @@ final class VehicleModels implements Disposable {
                   throw new IllegalArgumentException("Invalid vehicle vertex count");
                }
 
-               short[] indices = new short[rawIndices.length];
-
-               for (int i = 0; i < rawIndices.length; i++) {
-                  if (rawIndices[i] < 0 || rawIndices[i] >= vertices.length / 6) {
+               for (int idx : rawIndices) {
+                  if (idx < 0 || idx >= vertices.length / 6) {
                      throw new IllegalArgumentException("Invalid vehicle index");
                   }
-
-                  indices[i] = (short)rawIndices[i];
                }
 
-               Mesh mesh = new Mesh(
-                  VertexDataType.VertexBufferObjectSubData,
-                  true,
-                  vertices.length / 6,
-                  indices.length,
-                  new VertexAttribute[]{VertexAttribute.Position(), VertexAttribute.Normal()}
-               );
-               allocatedMeshes.add(mesh);
-               mesh.setVertices(vertices);
-               mesh.setIndices(indices);
-               Node node = builder.node();
-               node.id = "part_" + n++;
                float[] pivot = part.get("pivot").asFloatArray();
+               String matName = part.getString("material");
+               Material material = materials.get(matName);
+               if (material == null) {
+                  throw new IllegalArgumentException("Unknown vehicle material");
+               }
 
                for (int v = 0; v < vertices.length; v += 6) {
                   tail = Math.min(tail, vertices[v + 2] + pivot[2]);
                }
 
-               if ("paint".equals(part.getString("material"))) {
+               if ("paint".equals(matName)) {
                   for (int v = 0; v < vertices.length; v += 6) {
                      if (Math.abs(vertices[v] + pivot[0]) < 0.3F) {
                         result.roof = Math.max(result.roof, vertices[v + 1] + pivot[1]);
@@ -147,7 +281,7 @@ final class VehicleModels implements Disposable {
                   }
                }
 
-               if ("chrome".equals(part.getString("material"))) {
+               if ("chrome".equals(matName)) {
                   for (int vx = 0; vx < vertices.length; vx += 6) {
                      if (Math.abs(vertices[vx] + pivot[0]) < 0.25F) {
                         plateSpots.add(vertices[vx + 1] + pivot[1]);
@@ -156,24 +290,80 @@ final class VehicleModels implements Disposable {
                   }
                }
 
-               node.translation.set(pivot[0], pivot[1], pivot[2]);
-               Material material = materials.get(part.getString("material"));
-               if (material == null) {
-                  throw new IllegalArgumentException("Unknown vehicle material");
-               }
-
-               builder.part(node.id, mesh, 4, material);
-               if (part.getBoolean("wheel", false)) {
-                  result.wheels.add(new VehicleModels.Wheel(node.id, part.getBoolean("front", false)));
-               }
-
+               boolean isWheel = part.getBoolean("wheel", false);
                String door = part.getString("door", null);
-               if (door != null) {
-                  for (int d = 0; d < DOORS.length; d++) {
-                     if (DOORS[d].equals(door)) {
-                        ("gap".equals(part.getString("role", "leaf")) ? result.gaps[d] : result.leaves[d]).add(node.id);
+               if (door != null || !isWheel && keepDynamicMaterial(matName)) {
+                  short[] indices = new short[rawIndices.length];
+
+                  for (int i = 0; i < rawIndices.length; i++) {
+                     indices[i] = (short)rawIndices[i];
+                  }
+
+                  Mesh mesh = new Mesh(
+                     VertexDataType.VertexBufferObjectSubData,
+                     true,
+                     vertices.length / 6,
+                     indices.length,
+                     new VertexAttribute[]{VertexAttribute.Position(), VertexAttribute.Normal()}
+                  );
+                  allocatedMeshes.add(mesh);
+                  mesh.setVertices(vertices);
+                  mesh.setIndices(indices);
+                  Node node = builder.node();
+                  node.id = "part_" + n++;
+                  node.translation.set(pivot[0], pivot[1], pivot[2]);
+                  builder.part(node.id, mesh, 4, material);
+                  if (door != null) {
+                     for (int d = 0; d < DOORS.length; d++) {
+                        if (DOORS[d].equals(door)) {
+                           ("gap".equals(part.getString("role", "leaf")) ? result.gaps[d] : result.leaves[d]).add(node.id);
+                        }
                      }
                   }
+               } else {
+                  ColorAttribute diff = (ColorAttribute)material.get(ColorAttribute.Diffuse);
+                  float packed = (diff != null ? diff.color : Color.WHITE).toFloatBits();
+                  if (isWheel) {
+                     boolean front = part.getBoolean("front", false);
+                     String key = Math.round(pivot[0] * 1000.0F) + "," + Math.round(pivot[1] * 1000.0F) + "," + Math.round(pivot[2] * 1000.0F) + ":" + front;
+                     WheelGroup wg = wheelGroups.get(key);
+                     if (wg == null) {
+                        wg = new WheelGroup(pivot, front);
+                        wheelGroups.put(key, wg);
+                     }
+
+                     wg.bucket.append(vertices, rawIndices, pivot, false, packed);
+                  } else if ("glass".equals(matName) || "chrome".equals(matName)) {
+                     if (!glossBucket.isEmpty() && glossBucket.vertexCount() + vertices.length / 6 > 65000) {
+                        flushBucket(builder, allocatedMeshes, "body_gloss_" + glossBatchIdx++, glossBucket, glossMat, null);
+                     }
+
+                     glossBucket.append(vertices, rawIndices, pivot, true, packed);
+                  } else {
+                     if (!detailBucket.isEmpty() && detailBucket.vertexCount() + vertices.length / 6 > 65000) {
+                        flushBucket(builder, allocatedMeshes, "body_detail_" + detailBatchIdx++, detailBucket, detailMat, null);
+                     }
+
+                     detailBucket.append(vertices, rawIndices, pivot, true, packed);
+                  }
+               }
+            }
+
+            if (!detailBucket.isEmpty()) {
+               flushBucket(builder, allocatedMeshes, "body_detail_" + detailBatchIdx, detailBucket, detailMat, null);
+            }
+
+            if (!glossBucket.isEmpty()) {
+               flushBucket(builder, allocatedMeshes, "body_gloss_" + glossBatchIdx, glossBucket, glossMat, null);
+            }
+
+            int wheelIdx = 0;
+
+            for (WheelGroup wg : wheelGroups.values()) {
+               if (!wg.bucket.isEmpty()) {
+                  String wNodeId = "wheel_" + wheelIdx++;
+                  flushBucket(builder, allocatedMeshes, wNodeId, wg.bucket, wheelMat, wg.pivot);
+                  result.wheels.add(new VehicleModels.Wheel(wNodeId, wg.front));
                }
             }
 

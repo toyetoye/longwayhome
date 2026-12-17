@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
 import androidx.core.app.NotificationCompat;
+import com.sprocky.longwayhome.core.CityWeather;
 import com.sprocky.longwayhome.core.JourneyPlatform;
 import com.sprocky.longwayhome.core.PlateArt;
 import java.time.LocalDate;
@@ -201,7 +202,11 @@ final class AndroidJourneyPlatform implements JourneyPlatform {
             }
         }
         Calendar calendar = Calendar.getInstance();
-        this.current = new JourneyPlatform.Snapshot(z2, i3, z, this.preferences.getBoolean("follow_time", true) ? calendar.get(11) + (calendar.get(12) / 60.0f) : this.preferences.getFloat("time_hours", 16.0f), this.preferences.getInt("weather", 0), this.preferences.getBoolean("paused", false), (i == 0 && i2 == 0) ? false : true, this.preferences.getBoolean("cinematic", true), selectedCar(this.preferences), selectedColor(this.preferences), selectedPlate(this.preferences)).dated((int) LocalDate.now().toEpochDay(), calendar.get(2) + 1, calendar.get(5)).scenic(this.preferences.getBoolean("scenic", true)).fares(this.preferences.getBoolean("fares", true));
+        int weather = this.preferences.getInt("weather", 0);
+        if (this.preferences.getBoolean("weather_live", false)) {
+            weather = CityWeather.cachedOrFetch(this.city(), weather);
+        }
+        this.current = new JourneyPlatform.Snapshot(z2, i3, z, this.preferences.getBoolean("follow_time", true) ? calendar.get(11) + (calendar.get(12) / 60.0f) : this.preferences.getFloat("time_hours", 16.0f), weather, this.preferences.getBoolean("paused", false), (i == 0 && i2 == 0) ? false : true, this.preferences.getBoolean("cinematic", true), selectedCar(this.preferences), selectedColor(this.preferences), selectedPlate(this.preferences)).dated((int) LocalDate.now().toEpochDay(), calendar.get(2) + 1, calendar.get(5)).scenic(this.preferences.getBoolean("scenic", true)).fares(this.preferences.getBoolean("fares", true));
         this.sampledAt = elapsedRealtime;
         return this.current;
     }
