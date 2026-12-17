@@ -178,7 +178,6 @@ final class AndroidJourneyPlatform implements JourneyPlatform {
 
     @Override // com.sprocky.longwayhome.core.JourneyPlatform
     public JourneyPlatform.Snapshot snapshot() {
-        boolean z;
         long elapsedRealtime = SystemClock.elapsedRealtime();
         JourneyPlatform.Snapshot snapshot = this.current;
         if (snapshot != null && elapsedRealtime - this.sampledAt < 1000) {
@@ -188,14 +187,12 @@ final class AndroidJourneyPlatform implements JourneyPlatform {
         int i2 = this.preferences.getInt("media_mode", 0);
         boolean z2 = i == 0 ? this.plugged : i == 1;
         int i3 = i == 0 ? this.battery : this.preferences.getInt("test_battery", 55);
-        if (i2 != 0 || this.audio == null) {
-            if (i2 == 1) {
-                z = true;
-            }
-            z = false;
-        } else {
+        boolean mediaActive = false;
+        if (i2 == 1) {
+            mediaActive = true;
+        } else if (i2 == 0 && this.audio != null) {
             try {
-                z = this.audio.isMusicActive();
+                mediaActive = this.audio.isMusicActive();
             } catch (RuntimeException e) {
                 Log.w("LongWayHome", "Media activity unavailable", e);
             }
@@ -205,7 +202,7 @@ final class AndroidJourneyPlatform implements JourneyPlatform {
         if (this.preferences.getBoolean("weather_live", false)) {
             weather = CityWeather.cachedOrFetch(this.city(), weather);
         }
-        this.current = new JourneyPlatform.Snapshot(z2, i3, z, this.preferences.getBoolean("follow_time", true) ? calendar.get(11) + (calendar.get(12) / 60.0f) : this.preferences.getFloat("time_hours", 16.0f), weather, this.preferences.getBoolean("paused", false), (i == 0 && i2 == 0) ? false : true, this.preferences.getBoolean("cinematic", true), selectedCar(this.preferences), selectedColor(this.preferences), selectedPlate(this.preferences)).dated((int) LocalDate.now().toEpochDay(), calendar.get(2) + 1, calendar.get(5)).scenic(this.preferences.getBoolean("scenic", true)).fares(this.preferences.getBoolean("fares", true));
+        this.current = new JourneyPlatform.Snapshot(z2, i3, mediaActive, this.preferences.getBoolean("follow_time", true) ? calendar.get(11) + (calendar.get(12) / 60.0f) : this.preferences.getFloat("time_hours", 16.0f), weather, this.preferences.getBoolean("paused", false), (i == 0 && i2 == 0) ? false : true, this.preferences.getBoolean("cinematic", true), selectedCar(this.preferences), selectedColor(this.preferences), selectedPlate(this.preferences)).dated((int) LocalDate.now().toEpochDay(), calendar.get(2) + 1, calendar.get(5)).scenic(this.preferences.getBoolean("scenic", true)).fares(this.preferences.getBoolean("fares", true));
         this.sampledAt = elapsedRealtime;
         return this.current;
     }
