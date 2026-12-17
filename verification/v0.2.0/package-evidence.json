@@ -1,0 +1,157 @@
+{
+  "checkedAtUtc": "2026-11-26T07:52:24.982852+00:00",
+  "artifact": "/workspace/scratch/bc4aed1fbdf4/long-way-home/android/build/outputs/apk/debug/android-debug.apk",
+  "bytes": 4450724,
+  "sha256": "22367ef2f9b8761b097688fbfced352a30d40fdd76565290865cf00c0eb43956",
+  "package": "com.sprocky.longwayhome",
+  "versionCode": 3,
+  "versionName": "0.2.0",
+  "minimumSdk": "26",
+  "targetSdk": "36",
+  "manifestChecks": {
+    "wallpaperServiceDeclared": true,
+    "wallpaperBindingPermission": true,
+    "wallpaperIntentAction": true,
+    "wallpaperMetadata": true,
+    "settingsActivityDeclared": true,
+    "settingsActivityInWallpaperResource": true,
+    "launcherActivity": true,
+    "liveWallpaperFeature": true,
+    "gles2Required": true
+  },
+  "requestedPermissions": [
+    "com.sprocky.longwayhome.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+  ],
+  "nativeAbis": [
+    "arm64-v8a",
+    "x86_64"
+  ],
+  "nativeLibraries": [
+    {
+      "entry": "lib/arm64-v8a/libgdx.so",
+      "abi": "arm64-v8a",
+      "elfClass": 64,
+      "uncompressed": true,
+      "loadSegments": [
+        {
+          "offset": 0,
+          "virtualAddress": 0,
+          "alignment": 16384,
+          "compatibleWith16KiB": true
+        },
+        {
+          "offset": 161040,
+          "virtualAddress": 177424,
+          "alignment": 16384,
+          "compatibleWith16KiB": true
+        },
+        {
+          "offset": 161928,
+          "virtualAddress": 194696,
+          "alignment": 16384,
+          "compatibleWith16KiB": true
+        }
+      ],
+      "compatibleWith16KiB": true
+    },
+    {
+      "entry": "lib/x86_64/libgdx.so",
+      "abi": "x86_64",
+      "elfClass": 64,
+      "uncompressed": true,
+      "loadSegments": [
+        {
+          "offset": 0,
+          "virtualAddress": 0,
+          "alignment": 16384,
+          "compatibleWith16KiB": true
+        },
+        {
+          "offset": 190160,
+          "virtualAddress": 206544,
+          "alignment": 16384,
+          "compatibleWith16KiB": true
+        },
+        {
+          "offset": 191048,
+          "virtualAddress": 223816,
+          "alignment": 16384,
+          "compatibleWith16KiB": true
+        }
+      ],
+      "compatibleWith16KiB": true
+    }
+  ],
+  "signerCertificateSha256": "376a6233f63be56bff32ad553fed1c9539a971af018aa34872ac0313ece3de97",
+  "matchesPreviousProvidedSigner": true,
+  "apkSignatureVerified": true,
+  "zipAligned16KiB": true,
+  "commands": {
+    "badging": {
+      "argv": [
+        "/workspace/scratch/bc4aed1fbdf4/native-tools/android-sdk/build-tools/35.0.0/aapt",
+        "dump",
+        "badging",
+        "/workspace/scratch/bc4aed1fbdf4/long-way-home/android/build/outputs/apk/debug/android-debug.apk"
+      ],
+      "exitCode": 0
+    },
+    "permissions": {
+      "argv": [
+        "/workspace/scratch/bc4aed1fbdf4/native-tools/android-sdk/build-tools/35.0.0/aapt",
+        "dump",
+        "permissions",
+        "/workspace/scratch/bc4aed1fbdf4/long-way-home/android/build/outputs/apk/debug/android-debug.apk"
+      ],
+      "exitCode": 0
+    },
+    "manifest": {
+      "argv": [
+        "/workspace/scratch/bc4aed1fbdf4/native-tools/android-sdk/build-tools/35.0.0/aapt",
+        "dump",
+        "xmltree",
+        "/workspace/scratch/bc4aed1fbdf4/long-way-home/android/build/outputs/apk/debug/android-debug.apk",
+        "AndroidManifest.xml"
+      ],
+      "exitCode": 0
+    },
+    "wallpaper_settings": {
+      "argv": [
+        "/workspace/scratch/bc4aed1fbdf4/native-tools/android-sdk/build-tools/35.0.0/aapt",
+        "dump",
+        "xmltree",
+        "/workspace/scratch/bc4aed1fbdf4/long-way-home/android/build/outputs/apk/debug/android-debug.apk",
+        "res/xml/wallpaper.xml"
+      ],
+      "exitCode": 0
+    },
+    "signature": {
+      "argv": [
+        "/workspace/scratch/bc4aed1fbdf4/native-tools/android-sdk/build-tools/35.0.0/apksigner",
+        "verify",
+        "--verbose",
+        "--print-certs",
+        "/workspace/scratch/bc4aed1fbdf4/long-way-home/android/build/outputs/apk/debug/android-debug.apk"
+      ],
+      "exitCode": 0
+    },
+    "zip_alignment": {
+      "argv": [
+        "/workspace/scratch/bc4aed1fbdf4/native-tools/android-sdk/build-tools/35.0.0/zipalign",
+        "-c",
+        "-P",
+        "16",
+        "-v",
+        "4",
+        "/workspace/scratch/bc4aed1fbdf4/long-way-home/android/build/outputs/apk/debug/android-debug.apk"
+      ],
+      "exitCode": 0
+    }
+  },
+  "passed": true,
+  "errors": [],
+  "limitations": [
+    "Static APK verification; no installation, device launch, or Android GPU execution was performed."
+  ],
+  "debuggable": true
+}

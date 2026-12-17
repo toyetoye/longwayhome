@@ -1,0 +1,29 @@
+{
+  "name": "riverside-day-inner",
+  "settings": {
+    "width": 1224,
+    "height": 924,
+    "checkpoint": "/workspace/scratch/bc4aed1fbdf4/world-update/LongWayHome-0.3.0/verification/v0.3.0/render-checkpoints/riverside.json",
+    "paused": true,
+    "time": 15.5,
+    "capture": "/workspace/scratch/bc4aed1fbdf4/world-update/LongWayHome-0.3.0/previews/v0.3.0/riverside-day-inner.png"
+  },
+  "exitCode": 0,
+  "diagnostics": {
+    "depthBits": 24,
+    "loadedChunks": 4,
+    "maxLoadedChunks": 4,
+    "chunkBuilds": 4,
+    "trafficActors": 2,
+    "pedestrianActors": 0,
+    "visiblePeople": 0,
+    "animatedTrees": 13,
+    "region": "RIVERSIDE",
+    "carModel": 0
+  },
+  "capture": "previews/v0.3.0/riverside-day-inner.png",
+  "captureSha256": "06ea0e276ef1c90c97c0d9526eafc0f3c2fdfae8939eb0be35dc71c5b6753985",
+  "checkpointSha256": "bd460591446f41f8ddb44d9a35fc877bbe9b99797c0eed1af897a660866413a9",
+  "recovery": null,
+  "renderToolWallSeconds": 1.23
+}

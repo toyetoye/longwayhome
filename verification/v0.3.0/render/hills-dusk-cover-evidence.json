@@ -1,0 +1,30 @@
+{
+  "name": "hills-dusk-cover",
+  "settings": {
+    "width": 432,
+    "height": 960,
+    "checkpoint": "/workspace/scratch/bc4aed1fbdf4/world-update/LongWayHome-0.3.0/verification/v0.3.0/render-checkpoints/hills.json",
+    "paused": true,
+    "time": 17.7,
+    "car": 2,
+    "capture": "/workspace/scratch/bc4aed1fbdf4/world-update/LongWayHome-0.3.0/previews/v0.3.0/hills-dusk-cover.png"
+  },
+  "exitCode": 0,
+  "diagnostics": {
+    "depthBits": 24,
+    "loadedChunks": 6,
+    "maxLoadedChunks": 6,
+    "chunkBuilds": 6,
+    "trafficActors": 2,
+    "pedestrianActors": 0,
+    "visiblePeople": 0,
+    "animatedTrees": 16,
+    "region": "HILLS",
+    "carModel": 2
+  },
+  "capture": "previews/v0.3.0/hills-dusk-cover.png",
+  "captureSha256": "8042b19bc1a17fbabbdad086b3e8b395cbf26b92f55b3412e034c0d28e8037e0",
+  "checkpointSha256": "a6ae378f8e1ff1618e0d8c690d7aad41016a94eeb08008fa10052e4198d459b3",
+  "recovery": null,
+  "renderToolWallSeconds": 0.96
+}

@@ -1,0 +1,393 @@
+CHECK badging
+COMMAND ['/workspace/scratch/bc4aed1fbdf4/native-tools/android-sdk/build-tools/35.0.0/aapt', 'dump', 'badging', '/workspace/scratch/bc4aed1fbdf4/long-way-home/android/build/outputs/apk/debug/android-debug.apk']
+EXIT 0
+package: name='com.sprocky.longwayhome' versionCode='3' versionName='0.2.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+sdkVersion:'26'
+targetSdkVersion:'36'
+uses-permission: name='com.sprocky.longwayhome.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+application-label:'The Long Way Home'
+application-label-af:'The Long Way Home'
+application-label-am:'The Long Way Home'
+application-label-ar:'The Long Way Home'
+application-label-as:'The Long Way Home'
+application-label-az:'The Long Way Home'
+application-label-be:'The Long Way Home'
+application-label-bg:'The Long Way Home'
+application-label-bn:'The Long Way Home'
+application-label-bs:'The Long Way Home'
+application-label-ca:'The Long Way Home'
+application-label-cs:'The Long Way Home'
+application-label-da:'The Long Way Home'
+application-label-de:'The Long Way Home'
+application-label-el:'The Long Way Home'
+application-label-en-AU:'The Long Way Home'
+application-label-en-CA:'The Long Way Home'
+application-label-en-GB:'The Long Way Home'
+application-label-en-IN:'The Long Way Home'
+application-label-en-XC:'The Long Way Home'
+application-label-es:'The Long Way Home'
+application-label-es-US:'The Long Way Home'
+application-label-et:'The Long Way Home'
+application-label-eu:'The Long Way Home'
+application-label-fa:'The Long Way Home'
+application-label-fi:'The Long Way Home'
+application-label-fr:'The Long Way Home'
+application-label-fr-CA:'The Long Way Home'
+application-label-gl:'The Long Way Home'
+application-label-gu:'The Long Way Home'
+application-label-hi:'The Long Way Home'
+application-label-hr:'The Long Way Home'
+application-label-hu:'The Long Way Home'
+application-label-hy:'The Long Way Home'
+application-label-in:'The Long Way Home'
+application-label-is:'The Long Way Home'
+application-label-it:'The Long Way Home'
+application-label-iw:'The Long Way Home'
+application-label-ja:'The Long Way Home'
+application-label-ka:'The Long Way Home'
+application-label-kk:'The Long Way Home'
+application-label-km:'The Long Way Home'
+application-label-kn:'The Long Way Home'
+application-label-ko:'The Long Way Home'
+application-label-ky:'The Long Way Home'
+application-label-lo:'The Long Way Home'
+application-label-lt:'The Long Way Home'
+application-label-lv:'The Long Way Home'
+application-label-mk:'The Long Way Home'
+application-label-ml:'The Long Way Home'
+application-label-mn:'The Long Way Home'
+application-label-mr:'The Long Way Home'
+application-label-ms:'The Long Way Home'
+application-label-my:'The Long Way Home'
+application-label-nb:'The Long Way Home'
+application-label-ne:'The Long Way Home'
+application-label-nl:'The Long Way Home'
+application-label-or:'The Long Way Home'
+application-label-pa:'The Long Way Home'
+application-label-pl:'The Long Way Home'
+application-label-pt:'The Long Way Home'
+application-label-pt-BR:'The Long Way Home'
+application-label-pt-PT:'The Long Way Home'
+application-label-ro:'The Long Way Home'
+application-label-ru:'The Long Way Home'
+application-label-si:'The Long Way Home'
+application-label-sk:'The Long Way Home'
+application-label-sl:'The Long Way Home'
+application-label-sq:'The Long Way Home'
+application-label-sr:'The Long Way Home'
+application-label-sr-Latn:'The Long Way Home'
+application-label-sv:'The Long Way Home'
+application-label-sw:'The Long Way Home'
+application-label-ta:'The Long Way Home'
+application-label-te:'The Long Way Home'
+application-label-th:'The Long Way Home'
+application-label-tl:'The Long Way Home'
+application-label-tr:'The Long Way Home'
+application-label-uk:'The Long Way Home'
+application-label-ur:'The Long Way Home'
+application-label-uz:'The Long Way Home'
+application-label-vi:'The Long Way Home'
+application-label-zh-CN:'The Long Way Home'
+application-label-zh-HK:'The Long Way Home'
+application-label-zh-TW:'The Long Way Home'
+application-label-zu:'The Long Way Home'
+application-icon-160:'res/drawable/ic_journey.xml'
+application-icon-240:'res/drawable/ic_journey.xml'
+application-icon-320:'res/drawable/ic_journey.xml'
+application: label='The Long Way Home' icon='res/drawable/ic_journey.xml'
+application-debuggable
+launchable-activity: name='com.sprocky.longwayhome.MainActivity'  label='' icon=''
+feature-group: label=''
+  uses-gl-es: '0x20000'
+  uses-feature: name='android.software.live_wallpaper'
+  uses-feature: name='android.hardware.faketouch'
+  uses-implied-feature: name='android.hardware.faketouch' reason='default feature for all apps'
+provides-component:'wallpaper'
+main
+other-receivers
+supports-screens: 'small' 'normal' 'large' 'xlarge'
+supports-any-density: 'true'
+locales: '--_--' 'af' 'am' 'ar' 'as' 'az' 'be' 'bg' 'bn' 'bs' 'ca' 'cs' 'da' 'de' 'el' 'en-AU' 'en-CA' 'en-GB' 'en-IN' 'en-XC' 'es' 'es-US' 'et' 'eu' 'fa' 'fi' 'fr' 'fr-CA' 'gl' 'gu' 'hi' 'hr' 'hu' 'hy' 'in' 'is' 'it' 'iw' 'ja' 'ka' 'kk' 'km' 'kn' 'ko' 'ky' 'lo' 'lt' 'lv' 'mk' 'ml' 'mn' 'mr' 'ms' 'my' 'nb' 'ne' 'nl' 'or' 'pa' 'pl' 'pt' 'pt-BR' 'pt-PT' 'ro' 'ru' 'si' 'sk' 'sl' 'sq' 'sr' 'sr-Latn' 'sv' 'sw' 'ta' 'te' 'th' 'tl' 'tr' 'uk' 'ur' 'uz' 'vi' 'zh-CN' 'zh-HK' 'zh-TW' 'zu'
+densities: '160' '240' '320'
+native-code: 'arm64-v8a' 'x86_64'
+
+
+CHECK permissions
+COMMAND ['/workspace/scratch/bc4aed1fbdf4/native-tools/android-sdk/build-tools/35.0.0/aapt', 'dump', 'permissions', '/workspace/scratch/bc4aed1fbdf4/long-way-home/android/build/outputs/apk/debug/android-debug.apk']
+EXIT 0
+package: com.sprocky.longwayhome
+permission: com.sprocky.longwayhome.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='com.sprocky.longwayhome.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+
+
+CHECK manifest
+COMMAND ['/workspace/scratch/bc4aed1fbdf4/native-tools/android-sdk/build-tools/35.0.0/aapt', 'dump', 'xmltree', '/workspace/scratch/bc4aed1fbdf4/long-way-home/android/build/outputs/apk/debug/android-debug.apk', 'AndroidManifest.xml']
+EXIT 0
+N: android=http://schemas.android.com/apk/res/android
+  E: manifest (line=2)
+    A: android:versionCode(0x0101021b)=(type 0x10)0x3
+    A: android:versionName(0x0101021c)="0.2.0" (Raw: "0.2.0")
+    A: android:compileSdkVersion(0x01010572)=(type 0x10)0x24
+    A: android:compileSdkVersionCodename(0x01010573)="16" (Raw: "16")
+    A: package="com.sprocky.longwayhome" (Raw: "com.sprocky.longwayhome")
+    A: platformBuildVersionCode=(type 0x10)0x24
+    A: platformBuildVersionName=(type 0x10)0x10
+    E: uses-sdk (line=7)
+      A: android:minSdkVersion(0x0101020c)=(type 0x10)0x1a
+      A: android:targetSdkVersion(0x01010270)=(type 0x10)0x24
+    E: uses-feature (line=11)
+      A: android:name(0x01010003)="android.software.live_wallpaper" (Raw: "android.software.live_wallpaper")
+      A: android:required(0x0101028e)=(type 0x12)0xffffffff
+    E: uses-feature (line=14)
+      A: android:glEsVersion(0x01010281)=(type 0x11)0x20000
+      A: android:required(0x0101028e)=(type 0x12)0xffffffff
+    E: permission (line=18)
+      A: android:name(0x01010003)="com.sprocky.longwayhome.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" (Raw: "com.sprocky.longwayhome.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+      A: android:protectionLevel(0x01010009)=(type 0x11)0x2
+    E: uses-permission (line=22)
+      A: android:name(0x01010003)="com.sprocky.longwayhome.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" (Raw: "com.sprocky.longwayhome.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+    E: application (line=24)
+      A: android:theme(0x01010000)=@0x7f090000
+      A: android:label(0x01010001)=@0x7f080001
+      A: android:icon(0x01010002)=@0x7f040008
+      A: android:debuggable(0x0101000f)=(type 0x12)0xffffffff
+      A: android:allowBackup(0x01010280)=(type 0x12)0x0
+      A: android:supportsRtl(0x010103af)=(type 0x12)0xffffffff
+      A: android:extractNativeLibs(0x010104ea)=(type 0x12)0x0
+      A: android:roundIcon(0x0101052c)=@0x7f040008
+      A: android:appComponentFactory(0x0101057a)="androidx.core.app.CoreComponentFactory" (Raw: "androidx.core.app.CoreComponentFactory")
+      E: activity (line=34)
+        A: android:name(0x01010003)="com.sprocky.longwayhome.MainActivity" (Raw: "com.sprocky.longwayhome.MainActivity")
+        A: android:exported(0x01010010)=(type 0x12)0xffffffff
+        E: intent-filter (line=37)
+          E: action (line=38)
+            A: android:name(0x01010003)="android.intent.action.MAIN" (Raw: "android.intent.action.MAIN")
+          E: category (line=40)
+            A: android:name(0x01010003)="android.intent.category.LAUNCHER" (Raw: "android.intent.category.LAUNCHER")
+      E: service (line=44)
+        A: android:label(0x01010001)=@0x7f080001
+        A: android:name(0x01010003)="com.sprocky.longwayhome.JourneyWallpaperService" (Raw: "com.sprocky.longwayhome.JourneyWallpaperService")
+        A: android:permission(0x01010006)="android.permission.BIND_WALLPAPER" (Raw: "android.permission.BIND_WALLPAPER")
+        A: android:exported(0x01010010)=(type 0x12)0xffffffff
+        E: intent-filter (line=49)
+          E: action (line=50)
+            A: android:name(0x01010003)="android.service.wallpaper.WallpaperService" (Raw: "android.service.wallpaper.WallpaperService")
+        E: meta-data (line=53)
+          A: android:name(0x01010003)="android.service.wallpaper" (Raw: "android.service.wallpaper")
+          A: android:resource(0x01010025)=@0x7f0b0000
+      E: provider (line=58)
+        A: android:name(0x01010003)="androidx.startup.InitializationProvider" (Raw: "androidx.startup.InitializationProvider")
+        A: android:exported(0x01010010)=(type 0x12)0x0
+        A: android:authorities(0x01010018)="com.sprocky.longwayhome.androidx-startup" (Raw: "com.sprocky.longwayhome.androidx-startup")
+        E: meta-data (line=62)
+          A: android:name(0x01010003)="androidx.profileinstaller.ProfileInstallerInitializer" (Raw: "androidx.profileinstaller.ProfileInstallerInitializer")
+          A: android:value(0x01010024)="androidx.startup" (Raw: "androidx.startup")
+      E: receiver (line=67)
+        A: android:name(0x01010003)="androidx.profileinstaller.ProfileInstallReceiver" (Raw: "androidx.profileinstaller.ProfileInstallReceiver")
+        A: android:permission(0x01010006)="android.permission.DUMP" (Raw: "android.permission.DUMP")
+        A: android:enabled(0x0101000e)=(type 0x12)0xffffffff
+        A: android:exported(0x01010010)=(type 0x12)0xffffffff
+        A: android:directBootAware(0x01010505)=(type 0x12)0x0
+        E: intent-filter (line=73)
+          E: action (line=74)
+            A: android:name(0x01010003)="androidx.profileinstaller.action.INSTALL_PROFILE" (Raw: "androidx.profileinstaller.action.INSTALL_PROFILE")
+        E: intent-filter (line=76)
+          E: action (line=77)
+            A: android:name(0x01010003)="androidx.profileinstaller.action.SKIP_FILE" (Raw: "androidx.profileinstaller.action.SKIP_FILE")
+        E: intent-filter (line=79)
+          E: action (line=80)
+            A: android:name(0x01010003)="androidx.profileinstaller.action.SAVE_PROFILE" (Raw: "androidx.profileinstaller.action.SAVE_PROFILE")
+        E: intent-filter (line=82)
+          E: action (line=83)
+            A: android:name(0x01010003)="androidx.profileinstaller.action.BENCHMARK_OPERATION" (Raw: "androidx.profileinstaller.action.BENCHMARK_OPERATION")
+
+
+CHECK wallpaper_settings
+COMMAND ['/workspace/scratch/bc4aed1fbdf4/native-tools/android-sdk/build-tools/35.0.0/aapt', 'dump', 'xmltree', '/workspace/scratch/bc4aed1fbdf4/long-way-home/android/build/outputs/apk/debug/android-debug.apk', 'res/xml/wallpaper.xml']
+EXIT 0
+N: android=http://schemas.android.com/apk/res/android
+  E: wallpaper (line=5)
+    A: android:description(0x01010020)=@0x7f08000a
+    A: android:settingsActivity(0x01010225)="com.sprocky.longwayhome.MainActivity" (Raw: "com.sprocky.longwayhome.MainActivity")
+    A: android:thumbnail(0x010102a5)=@0x7f040008
+
+
+CHECK signature
+COMMAND ['/workspace/scratch/bc4aed1fbdf4/native-tools/android-sdk/build-tools/35.0.0/apksigner', 'verify', '--verbose', '--print-certs', '/workspace/scratch/bc4aed1fbdf4/long-way-home/android/build/outputs/apk/debug/android-debug.apk']
+EXIT 0
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: C=US, O=Android, CN=Android Debug
+Signer #1 certificate SHA-256 digest: 376a6233f63be56bff32ad553fed1c9539a971af018aa34872ac0313ece3de97
+Signer #1 certificate SHA-1 digest: 0f05a394816a8cb9920176a0fb2b3f0c2eccaa24
+Signer #1 certificate MD5 digest: cd676c672246bb180a601650f2035668
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: 6a491cbb13c5a12d3e096b493afb5e95dd2355a10621e87c0bae1648fc1b8291
+Signer #1 public key SHA-1 digest: 3f3a9de6d7e7fae74e306c59a3662d85824edf51
+Signer #1 public key MD5 digest: 0d685f7fcb2fb58445a3a010f9e27378
+
+
+CHECK zip_alignment
+COMMAND ['/workspace/scratch/bc4aed1fbdf4/native-tools/android-sdk/build-tools/35.0.0/zipalign', '-c', '-P', '16', '-v', '4', '/workspace/scratch/bc4aed1fbdf4/long-way-home/android/build/outputs/apk/debug/android-debug.apk']
+EXIT 0
+Verifying alignment of /workspace/scratch/bc4aed1fbdf4/long-way-home/android/build/outputs/apk/debug/android-debug.apk (4)...
+      87 META-INF/com/android/build/gradle/app-metadata.properties (OK - compressed)
+     181 classes.dex (OK - compressed)
+ 3389117 classes3.dex (OK - compressed)
+ 3395163 classes4.dex (OK - compressed)
+ 3424256 lib/arm64-v8a/libgdx.so (OK)
+ 3604480 lib/x86_64/libgdx.so (OK)
+ 3797694 assets/licenses/Apache-2.0.txt (OK - compressed)
+ 3801740 assets/licenses/THIRD_PARTY_NOTICES.md (OK - compressed)
+ 3803099 assets/vehicles/README.md (OK - compressed)
+ 3803954 assets/vehicles/compact.json (OK - compressed)
+ 3956913 assets/vehicles/manifest.json (OK - compressed)
+ 3957155 assets/vehicles/tourer.json (OK - compressed)
+ 4108570 assets/vehicles/trail.json (OK - compressed)
+ 4276903 AndroidManifest.xml (OK - compressed)
+ 4278708 res/drawable-hdpi-v4/notification_bg_low_normal.9.png (OK)
+ 4279004 res/drawable-hdpi-v4/notification_bg_low_pressed.9.png (OK)
+ 4279308 res/drawable-hdpi-v4/notification_bg_normal.9.png (OK)
+ 4279608 res/drawable-hdpi-v4/notification_bg_normal_pressed.9.png (OK)
+ 4279924 res/drawable-hdpi-v4/notification_oversize_large_icon_bg.png (OK)
+ 4280924 res/drawable-hdpi-v4/notify_panel_notification_icon_bg.png (OK)
+ 4281116 res/drawable-mdpi-v4/notification_bg_low_normal.9.png (OK)
+ 4281416 res/drawable-mdpi-v4/notification_bg_low_pressed.9.png (OK)
+ 4281720 res/drawable-mdpi-v4/notification_bg_normal.9.png (OK)
+ 4282024 res/drawable-mdpi-v4/notification_bg_normal_pressed.9.png (OK)
+ 4282336 res/drawable-mdpi-v4/notify_panel_notification_icon_bg.png (OK)
+ 4282515 res/drawable-v21/notification_action_background.xml (OK - compressed)
+ 4283068 res/drawable-xhdpi-v4/notification_bg_low_normal.9.png (OK)
+ 4283376 res/drawable-xhdpi-v4/notification_bg_low_pressed.9.png (OK)
+ 4283708 res/drawable-xhdpi-v4/notification_bg_normal.9.png (OK)
+ 4284020 res/drawable-xhdpi-v4/notification_bg_normal_pressed.9.png (OK)
+ 4284356 res/drawable-xhdpi-v4/notify_panel_notification_icon_bg.png (OK)
+ 4284561 res/drawable/design_ic_visibility.xml (OK - compressed)
+ 4285050 res/drawable/design_ic_visibility_off.xml (OK - compressed)
+ 4285734 res/drawable/ic_call_answer.xml (OK - compressed)
+ 4286462 res/drawable/ic_call_answer_low.xml (OK - compressed)
+ 4287173 res/drawable/ic_call_answer_video.xml (OK - compressed)
+ 4287665 res/drawable/ic_call_answer_video_low.xml (OK - compressed)
+ 4288128 res/drawable/ic_call_decline.xml (OK - compressed)
+ 4288928 res/drawable/ic_call_decline_low.xml (OK - compressed)
+ 4289697 res/drawable/ic_journey.xml (OK - compressed)
+ 4290388 res/drawable/notification_bg.xml (OK - compressed)
+ 4290706 res/drawable/notification_bg_low.xml (OK - compressed)
+ 4291033 res/drawable/notification_icon_background.xml (OK - compressed)
+ 4291284 res/drawable/notification_tile_bg.xml (OK - compressed)
+ 4291524 res/layout-v21/notification_action.xml (OK - compressed)
+ 4292087 res/layout-v21/notification_action_tombstone.xml (OK - compressed)
+ 4292704 res/layout-v21/notification_template_custom_big.xml (OK - compressed)
+ 4293571 res/layout-v21/notification_template_icon_group.xml (OK - compressed)
+ 4294047 res/layout/custom_dialog.xml (OK - compressed)
+ 4294429 res/layout/ime_base_split_test_activity.xml (OK - compressed)
+ 4294708 res/layout/ime_secondary_split_test_activity.xml (OK - compressed)
+ 4295206 res/layout/notification_template_part_chronometer.xml (OK - compressed)
+ 4295542 res/layout/notification_template_part_time.xml (OK - compressed)
+ 4295855 res/xml/wallpaper.xml (OK - compressed)
+ 4296152 resources.arsc (OK)
+ 4349427 DebugProbesKt.bin (OK - compressed)
+ 4350300 META-INF/androidx.annotation_annotation-experimental.version (OK)
+ 4350384 META-INF/androidx.arch.core_core-runtime.version (OK - compressed)
+ 4350520 META-INF/androidx.core_core-viewtree.version (OK)
+ 4350592 META-INF/androidx.core_core.version (OK)
+ 4350680 META-INF/androidx.interpolator_interpolator.version (OK)
+ 4350769 META-INF/androidx.lifecycle_lifecycle-runtime.version (OK - compressed)
+ 4350920 META-INF/androidx.profileinstaller_profileinstaller.version (OK)
+ 4351008 META-INF/androidx.startup_startup-runtime.version (OK)
+ 4351088 META-INF/androidx.tracing_tracing.version (OK)
+ 4351192 META-INF/androidx.versionedparcelable_versionedparcelable.version (OK)
+ 4351272 META-INF/kotlinx_coroutines_android.version (OK)
+ 4351348 META-INF/kotlinx_coroutines_core.version (OK)
+ 4351445 META-INF/services/kotlinx.coroutines.CoroutineExceptionHandler (OK - compressed)
+ 4351592 META-INF/services/kotlinx.coroutines.internal.MainDispatcherFactory (OK - compressed)
+ 4351695 com/badlogic/gdx.gwt.xml (OK - compressed)
+ 4355721 com/badlogic/gdx/graphics/g3d/particles/particles.fragment.glsl (OK - compressed)
+ 4356156 com/badlogic/gdx/graphics/g3d/particles/particles.vertex.glsl (OK - compressed)
+ 4357134 com/badlogic/gdx/graphics/g3d/shaders/default.fragment.glsl (OK - compressed)
+ 4358372 com/badlogic/gdx/graphics/g3d/shaders/default.vertex.glsl (OK - compressed)
+ 4360340 com/badlogic/gdx/graphics/g3d/shaders/depth.fragment.glsl (OK - compressed)
+ 4360816 com/badlogic/gdx/graphics/g3d/shaders/depth.vertex.glsl (OK - compressed)
+ 4361474 com/badlogic/gdx/utils/JsonReader.rl (OK - compressed)
+ 4364997 com/badlogic/gdx/utils/JsonSkimmer.rl (OK - compressed)
+ 4368515 com/badlogic/gdx/utils/PatternParser.rl (OK - compressed)
+ 4370293 com/badlogic/gdx/utils/XmlReader.rl (OK - compressed)
+ 4374465 com/badlogic/gdx/utils/lsans-15.fnt (OK - compressed)
+ 4376576 com/badlogic/gdx/utils/lsans-15.png (OK)
+ 4386920 kotlin/annotation/annotation.kotlin_builtins (OK - compressed)
+ 4387557 kotlin/collections/collections.kotlin_builtins (OK - compressed)
+ 4389152 kotlin/coroutines/coroutines.kotlin_builtins (OK - compressed)
+ 4389379 kotlin/internal/internal.kotlin_builtins (OK - compressed)
+ 4389832 kotlin/kotlin.kotlin_builtins (OK - compressed)
+ 4395155 kotlin/ranges/ranges.kotlin_builtins (OK - compressed)
+ 4396515 kotlin/reflect/reflect.kotlin_builtins (OK - compressed)
+ 4397843 classes2.dex (OK - compressed)
+ 3349087 assets/README.md (OK - compressed)
+Verification succesful
+
+
+ELF ALIGNMENT [
+  {
+    "entry": "lib/arm64-v8a/libgdx.so",
+    "abi": "arm64-v8a",
+    "elfClass": 64,
+    "uncompressed": true,
+    "loadSegments": [
+      {
+        "offset": 0,
+        "virtualAddress": 0,
+        "alignment": 16384,
+        "compatibleWith16KiB": true
+      },
+      {
+        "offset": 161040,
+        "virtualAddress": 177424,
+        "alignment": 16384,
+        "compatibleWith16KiB": true
+      },
+      {
+        "offset": 161928,
+        "virtualAddress": 194696,
+        "alignment": 16384,
+        "compatibleWith16KiB": true
+      }
+    ],
+    "compatibleWith16KiB": true
+  },
+  {
+    "entry": "lib/x86_64/libgdx.so",
+    "abi": "x86_64",
+    "elfClass": 64,
+    "uncompressed": true,
+    "loadSegments": [
+      {
+        "offset": 0,
+        "virtualAddress": 0,
+        "alignment": 16384,
+        "compatibleWith16KiB": true
+      },
+      {
+        "offset": 190160,
+        "virtualAddress": 206544,
+        "alignment": 16384,
+        "compatibleWith16KiB": true
+      },
+      {
+        "offset": 191048,
+        "virtualAddress": 223816,
+        "alignment": 16384,
+        "compatibleWith16KiB": true
+      }
+    ],
+    "compatibleWith16KiB": true
+  }
+]
+ERRORS []
+SHA256 22367ef2f9b8761b097688fbfced352a30d40fdd76565290865cf00c0eb43956

@@ -1,0 +1,47 @@
+{
+  "name": "crossing-continuous-cover",
+  "settings": {
+    "width": 432,
+    "height": 960,
+    "checkpoint": "/workspace/scratch/bc4aed1fbdf4/world-update/LongWayHome-0.3.0/verification/v0.3.0/render-checkpoints/crossing.json",
+    "paused": false,
+    "time": 15.5,
+    "capture": "/workspace/scratch/bc4aed1fbdf4/world-update/LongWayHome-0.3.0/previews/v0.3.0/crossing-continuous-cover.png",
+    "frames": 1080,
+    "frameDir": "/workspace/scratch/bc4aed1fbdf4/world-update/LongWayHome-0.3.0/desktop/build/review-video-v0.3.0/crossing-continuous-cover"
+  },
+  "exitCode": 0,
+  "diagnostics": {
+    "depthBits": 24,
+    "loadedChunks": 4,
+    "maxLoadedChunks": 4,
+    "chunkBuilds": 4,
+    "trafficActors": 9,
+    "pedestrianActors": 4,
+    "visiblePeople": 0,
+    "animatedTrees": 9,
+    "region": "SUBURB",
+    "carModel": 0
+  },
+  "capture": "previews/v0.3.0/crossing-continuous-cover.png",
+  "captureSha256": "5745313211bd44ca161555dd5dd9248713d93ce0ec345d284212ca7e5abbe8ff",
+  "checkpointSha256": "fda0061679e516cf314cdd1c8b539c32d422a71c3abf409db2f292fb1ca93f8d",
+  "recovery": null,
+  "renderToolWallSeconds": 97.89,
+  "video": {
+    "path": "previews/v0.3.0/crossing-continuous-cover.mp4",
+    "sha256": "415d979bedcb810bfab758e89e99b61bbca08e144c8619a614f1467ec79e0484",
+    "continuousSimulationSeconds": 36.0,
+    "editedCuts": 0,
+    "frames": 1080,
+    "encoding": {
+      "codec_name": "h264",
+      "width": 432,
+      "height": 960,
+      "pix_fmt": "yuv420p",
+      "r_frame_rate": "30/1",
+      "duration": "36.000000",
+      "nb_read_frames": "1080"
+    }
+  }
+}

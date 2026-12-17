@@ -1,0 +1,30 @@
+{
+  "name": "suburb-day-cover",
+  "settings": {
+    "width": 432,
+    "height": 960,
+    "checkpoint": "/workspace/scratch/bc4aed1fbdf4/world-update/LongWayHome-0.3.0/verification/v0.3.0/render-checkpoints/suburb.json",
+    "paused": true,
+    "time": 15.5,
+    "car": 1,
+    "capture": "/workspace/scratch/bc4aed1fbdf4/world-update/LongWayHome-0.3.0/previews/v0.3.0/suburb-day-cover.png"
+  },
+  "exitCode": 0,
+  "diagnostics": {
+    "depthBits": 24,
+    "loadedChunks": 4,
+    "maxLoadedChunks": 4,
+    "chunkBuilds": 4,
+    "trafficActors": 4,
+    "pedestrianActors": 4,
+    "visiblePeople": 0,
+    "animatedTrees": 11,
+    "region": "SUBURB",
+    "carModel": 1
+  },
+  "capture": "previews/v0.3.0/suburb-day-cover.png",
+  "captureSha256": "244c1572a9a42f1bf2653a4c87fd0cdafce575ab0a3ea1ce304e838fa78364d3",
+  "checkpointSha256": "710d0851332f36e5d6ea5aba5b65fbd1d0129c2dc05955d33e6780d728dcfe4c",
+  "recovery": null,
+  "renderToolWallSeconds": 1.11
+}

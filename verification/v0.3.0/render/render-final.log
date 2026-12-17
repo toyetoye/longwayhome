@@ -1,0 +1,19 @@
+RENDER town-day-cover 432x960
+PASS town-day-cover
+RENDER town-day-inner 1224x924
+PASS town-day-inner
+RENDER suburb-day-cover 432x960
+PASS suburb-day-cover
+RENDER country-day-cover 432x960
+PASS country-day-cover
+RENDER riverside-day-inner 1224x924
+PASS riverside-day-inner
+RENDER woodland-rain-cover 432x960
+PASS woodland-rain-cover
+RENDER hills-dusk-cover 432x960
+PASS hills-dusk-cover
+RENDER fold-context-recovery 432x960
+PASS fold-context-recovery
+RENDER crossing-continuous-cover 432x960
+PASS crossing-continuous-cover
+RENDER_REVIEW_OK /workspace/scratch/bc4aed1fbdf4/world-update/LongWayHome-0.3.0/verification/v0.3.0/render/render-evidence.json

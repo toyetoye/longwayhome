@@ -1,0 +1,34 @@
+import com.android.manifmerger.ManifestMerger2;
+import com.android.manifmerger.MergingReport;
+import com.android.manifmerger.ManifestSystemProperty;
+import com.android.utils.ILogger;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/** Uses the same open-source manifest merger resolved by the project's AGP. */
+public final class MergeManifest {
+    public static void main(String[] args) throws Exception {
+        ILogger logger = new ILogger() {
+            public void error(Throwable t, String message, Object... values) {
+                if (message != null) System.err.println(String.format(message, values));
+                if (t != null) t.printStackTrace();
+            }
+            public void warning(String message, Object... values) {
+                System.err.println(String.format(message, values));
+            }
+            public void info(String message, Object... values) { }
+            public void verbose(String message, Object... values) { }
+        };
+        ManifestMerger2.Invoker merger = ManifestMerger2.newMerger(
+                new File(args[0]), logger, ManifestMerger2.MergeType.APPLICATION)
+                .setNamespace(args[2]).setPlaceHolderValue("applicationId", args[2])
+                .setOverride(ManifestSystemProperty.UsesSdk.MIN_SDK_VERSION, args[3])
+                .setOverride(ManifestSystemProperty.UsesSdk.TARGET_SDK_VERSION, args[4]);
+        for (int i = 5; i < args.length; i++) merger.addLibraryManifest(new File(args[i]));
+        MergingReport report = merger.merge();
+        report.log(logger);
+        if (report.getResult().isError()) throw new IllegalStateException(report.getReportString());
+        Files.writeString(Path.of(args[1]), report.getMergedDocument(MergingReport.MergedManifestKind.MERGED));
+    }
+}

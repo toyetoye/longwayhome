@@ -1,0 +1,15 @@
+{
+  "source_file": "core/src/main/java/com/sprocky/longwayhome/core/TrafficSimulation.java",
+  "source_sha256": "a9993e322cdab78027531c0f38a8db7e6800f7a3a00c90035200d387411bd081",
+  "fixture_seconds": 35.3,
+  "patterns": {
+    "vehicle": {
+      "java_expression": "Pattern.quote(\"{\\\"vId\\\":\") + \"[^{}]+\" + Pattern.quote(\"}\")",
+      "runtime": "\\Q{\"vId\":\\E[^{}]+\\Q}\\E"
+    },
+    "junction": {
+      "java_expression": "Pattern.quote(\"{\\\"jId\\\":\") + \"[^{}]+\" + Pattern.quote(\"}\")",
+      "runtime": "\\Q{\"jId\":\\E[^{}]+\\Q}\\E"
+    }
+  }
+}

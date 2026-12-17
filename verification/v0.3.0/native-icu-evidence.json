@@ -1,0 +1,99 @@
+{
+  "scope": "Native ICU C API; not Android instrumentation or physical phone validation",
+  "library": "libicui18n.so.76",
+  "icu_version": "76.1.0.0",
+  "flags": 512,
+  "source_sha256": "a9993e322cdab78027531c0f38a8db7e6800f7a3a00c90035200d387411bd081",
+  "checkpoint_sha256": "e618bf8cf1717901e0e225c10d0c4823319f29f98b08337810c4c52e18f2bf99",
+  "checkpoint_provenance": "Production JourneySimulation advanced 35.3 seconds at 1/60-second steps",
+  "legacy_negative_controls": {
+    "vehicle": {
+      "pattern": "\\{\\\"vId\\\":[^{}]+}",
+      "status": 66305,
+      "error": "U_REGEX_RULE_SYNTAX",
+      "compiled": false
+    },
+    "junction": {
+      "pattern": "\\{\\\"jId\\\":[^{}]+}",
+      "status": 66305,
+      "error": "U_REGEX_RULE_SYNTAX",
+      "compiled": false
+    }
+  },
+  "production_patterns": {
+    "vehicle": {
+      "pattern": "\\Q{\"vId\":\\E[^{}]+\\Q}\\E",
+      "status": 0,
+      "error": "U_ZERO_ERROR",
+      "compiled": true,
+      "match_count": 8,
+      "matched_complete_objects_in_order": true,
+      "ids": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    "junction": {
+      "pattern": "\\Q{\"jId\":\\E[^{}]+\\Q}\\E",
+      "status": 0,
+      "error": "U_ZERO_ERROR",
+      "compiled": true,
+      "match_count": 1,
+      "matched_complete_objects_in_order": true,
+      "ids": [
+        0
+      ]
+    },
+    "number": {
+      "pattern": "\\\"vZ\\\"\\s*:\\s*(-?[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)",
+      "status": 0,
+      "error": "U_ZERO_ERROR",
+      "compiled": true,
+      "cases": {
+        "fixture_vehicle_positions": 8,
+        "signed_exponent": true
+      }
+    },
+    "profile_id": {
+      "pattern": "[a-z0-9_]+",
+      "status": 0,
+      "error": "U_ZERO_ERROR",
+      "compiled": true,
+      "cases": {
+        "riverside": true,
+        "city_2": true,
+        "City!": false,
+        "": false
+      }
+    },
+    "rgb_color": {
+      "pattern": "[0-9a-fA-F]{6}",
+      "status": 0,
+      "error": "U_ZERO_ERROR",
+      "compiled": true,
+      "cases": {
+        "8c9d70": true,
+        "ABCDEF": true,
+        "12345": false,
+        "GGGGGG": false
+      }
+    },
+    "pedestrian_numeric_key": {
+      "pattern": "\\\"pZ\\\"\\s*:\\s*(-?[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)",
+      "status": 0,
+      "error": "U_ZERO_ERROR",
+      "compiled": true,
+      "matched_pedestrian_positions": 4
+    }
+  },
+  "checks_passed": 21,
+  "street_life_source_sha256": "c9ec6801ebc07a2a1340b5719b770a8afce9c8ab9a764db594af88ced4d8d40d",
+  "street_life_parser": "Bounded literal delimiters; shared numeric parser, no new regular expressions",
+  "result": "PASS"
+}

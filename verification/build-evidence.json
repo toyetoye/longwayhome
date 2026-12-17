@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "status": "0.1.1_build_verified_device_test_pending",
+  "build_date": "2026-11-26",
+  "toolchain": {
+    "jdk": "21.0.13.1",
+    "java_source_target": 17,
+    "gradle": "8.14.8",
+    "agp": "8.13.2",
+    "android_compile_sdk": 36,
+    "android_build_tools": "35.0.0",
+    "libgdx": "1.14.2"
+  },
+  "last_verified_apk": {
+    "path": "android/build/outputs/apk/debug/android-debug.apk",
+    "bytes": 3915220,
+    "sha256": "6b7c4ecb6bf9d054943098c46bee19b99df93f99f478307210cfce97642ba3bd",
+    "package": "com.sprocky.longwayhome",
+    "version_name": "0.1.1",
+    "version_code": 2,
+    "minimum_sdk": 26,
+    "target_sdk": 36,
+    "abis": [
+      "arm64-v8a",
+      "x86_64"
+    ],
+    "debug_build": true,
+    "signing_certificate_sha256": "376a6233f63be56bff32ad553fed1c9539a971af018aa34872ac0313ece3de97",
+    "update_identity_matches_0_1_0": true
+  },
+  "commands": {
+    "build": "./gradlew :android:assembleDebug :core:verifySimulation :android:verifyWallpaperStartup :android:lintDebug",
+    "simulation": "./gradlew :core:verifySimulation",
+    "signature": "apksigner verify --verbose android/build/outputs/apk/debug/android-debug.apk",
+    "zip_alignment": "zipalign -c -P 16 4 android/build/outputs/apk/debug/android-debug.apk",
+    "native_alignment": [
+      "readelf -lW lib/arm64-v8a/libgdx.so",
+      "readelf -lW lib/x86_64/libgdx.so"
+    ],
+    "startup_regression": "./gradlew :android:verifyWallpaperStartup"
+  },
+  "checks": {
+    "apk_build": "passed",
+    "desktop_distribution": "previous_build_passed_renderer_unchanged_in_0.1.1",
+    "simulation": {
+      "passed": 6,
+      "checks": [
+        "Red-line safety, bounded acceleration, green restart and zoom",
+        "Save/restore continues identical world and motion",
+        "Frame-rate independence",
+        "Charging, full battery, saved station and unplug departure",
+        "Charging waits for safe land and preserves the surrounding terrain",
+        "Route chunks persist and vary beyond a fixed four-scene cycle"
+      ]
+    },
+    "signature_v2": "passed",
+    "zip_alignment_16kb": "passed",
+    "elf_load_alignment_bytes": {
+      "lib/arm64-v8a/libgdx.so": [
+        16384,
+        16384,
+        16384
+      ],
+      "lib/x86_64/libgdx.so": [
+        16384,
+        16384,
+        16384
+      ]
+    },
+    "lint": {
+      "errors": 0,
+      "warnings": [
+        {
+          "id": "ApplySharedPref",
+          "severity": "Warning",
+          "message": "Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+        },
+        {
+          "id": "DataExtractionRules",
+          "severity": "Warning",
+          "message": "The attribute `android:allowBackup` is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute `android:dataExtractionRules` specifying an `@xml` resource which configures cloud backups and device transfers on Android 12 and higher."
+        },
+        {
+          "id": "SetTextI18n",
+          "severity": "Warning",
+          "message": "String literal in `setText` can not be translated. Use Android resources instead."
+        },
+        {
+          "id": "SetTextI18n",
+          "severity": "Warning",
+          "message": "Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        }
+      ]
+    },
+    "merged_manifest": {
+      "uses_permissions": [
+        "com.sprocky.longwayhome.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+      ],
+      "declared_permissions": [
+        {
+          "name": "com.sprocky.longwayhome.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+          "protectionLevel": "signature"
+        }
+      ],
+      "wallpaper_service_permission": "android.permission.BIND_WALLPAPER",
+      "internet_permission": false,
+      "runtime_permissions": false
+    },
+    "startup_regression": {
+      "result": "passed",
+      "task": ":android:verifyWallpaperStartup",
+      "assertions": [
+        "real wallpaper app begins without graphics",
+        "original early redraw NullPointerException reproduced",
+        "early redraw safely waits for graphics initialization",
+        "post-initialization redraw is requested",
+        "later battery/settings redraws still work"
+      ],
+      "scope": "Plain-JVM test of the actual AGP-compiled service guard with the real libGDX AndroidLiveWallpaper backend; not an Android surface, receiver or GPU runtime test."
+    }
+  },
+  "hardware_tested": false,
+  "android_install_and_lifecycle_tested": false,
+  "android_runtime_limitation": "No hardware accelerator is available; the installed Android emulator declined unsupported software CPU emulation. The startup guard was tested on the JVM against actual backend and service classes.",
+  "battery_performance_measured": false,
+  "sources_at_last_verified_build": {
+    "core/src/main/java/com/sprocky/longwayhome/core/JourneyApplication.java": {
+      "compiled_current": true,
+      "source_sha256": "5f3b61ca51db4132671e903152de40f8b3c12b928aff183d11a83707c166d945"
+    },
+    "core/src/main/java/com/sprocky/longwayhome/core/JourneyPlatform.java": {
+      "compiled_current": true,
+      "source_sha256": "faeff6989c9a113d2625afaa55669b6a6b1f3fc2b8f925478176dce7404c3849"
+    },
+    "core/src/main/java/com/sprocky/longwayhome/core/JourneySimulation.java": {
+      "compiled_current": true,
+      "source_sha256": "2b45cdbc3ee32d11d6339124dc0b0f9dd79199408208fbc4c851e02275607ff0"
+    },
+    "core/src/main/java/com/sprocky/longwayhome/core/RecoverableShadowLight.java": {
+      "compiled_current": true,
+      "source_sha256": "8fdf08d627cf90d1eeee61213dfb7454fd1fb37b157f065beed1f8cf58e43caa"
+    },
+    "android/src/main/java/com/sprocky/longwayhome/AndroidJourneyPlatform.java": {
+      "compiled_current": true,
+      "source_sha256": "fec15dc908b5e49af9b02b61e86e1ee8465c252b8297af965512b48f0d26787a"
+    },
+    "android/src/main/java/com/sprocky/longwayhome/JourneyWallpaperService.java": {
+      "compiled_current": true,
+      "source_sha256": "7e4a415ef5ce54a6c442b99c41fe0bf2ecb1bd8c4e534f6765424b295869ef1f"
+    },
+    "android/src/main/java/com/sprocky/longwayhome/MainActivity.java": {
+      "compiled_current": true,
+      "source_sha256": "b2e5ac0815286d016a8e17e9bc070e4754ca4a58ae4356d1226ba2671666a98f"
+    },
+    "desktop/src/main/java/com/badlogic/gdx/backends/lwjgl3/OffscreenGL20.java": {
+      "compiled_current": true,
+      "source_sha256": "04223f7accaf4a2427a2023275cdb41ffe36c704beb095405091be13e0835e1c"
+    },
+    "desktop/src/main/java/com/sprocky/longwayhome/desktop/DesktopLauncher.java": {
+      "compiled_current": true,
+      "source_sha256": "fd40e00820c79847557967ca3d2f5d0b2faaee0e8344d155f4376d3ad7a49a31"
+    },
+    "desktop/src/main/java/com/sprocky/longwayhome/desktop/OffscreenCapture.java": {
+      "compiled_current": true,
+      "source_sha256": "8c6b124b3991af0616fe9726425a00e85bd4f0a599b010da7be86c056b84356f"
+    }
+  },
+  "build_result": {
+    "successful": true,
+    "duration_seconds": 16,
+    "tasks_actionable": 55,
+    "tasks_executed": 17,
+    "tasks_from_cache": 1,
+    "tasks_up_to_date": 37
+  },
+  "reported_device_history": [
+    {
+      "version_name": "0.1.0",
+      "version_code": 1,
+      "source": "user_report",
+      "installation": "succeeded",
+      "wallpaper_preview": "black_with_loading_spinner",
+      "reproduced_startup_defect": "The initial sticky battery redraw accessed app graphics before initialize() created them.",
+      "on_device_log_available": false
+    }
+  ],
+  "current_release_device_status": "0.1.1 has not yet been verified on the user device."
+}

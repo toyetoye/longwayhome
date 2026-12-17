@@ -1,0 +1,26 @@
+pluginManagement {
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories { google(); mavenCentral() }
+}
+rootProject.name = 'LongWayHome'
+include 'core', 'desktop'
+
+def hasAndroidSdk = {
+    def envHome = System.getenv('ANDROID_HOME') ?: System.getenv('ANDROID_SDK_ROOT')
+    if (envHome && new File(envHome).isDirectory()) return true
+    def localProps = new File(rootDir, 'local.properties')
+    if (localProps.isFile()) {
+        def props = new Properties()
+        localProps.withInputStream { props.load(it) }
+        def sdkDir = props.getProperty('sdk.dir')
+        if (sdkDir && new File(sdkDir).isDirectory()) return true
+    }
+    return providers.gradleProperty('includeAndroid').orNull == 'true'
+}()
+
+if (hasAndroidSdk) {
+    include 'android'
+}

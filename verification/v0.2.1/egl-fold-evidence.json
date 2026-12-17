@@ -1,0 +1,45 @@
+{
+  "scope": "Actual shared renderer on desktop Mesa EGL; not Android engine or Samsung hardware verification",
+  "case": "SUV daylight paused at junction",
+  "initialSize": [
+    432,
+    960
+  ],
+  "alternateSize": [
+    900,
+    1000
+  ],
+  "roundTrips": 3,
+  "contextRecreations": 3,
+  "pixelExactAfterRecovery": true,
+  "glError": "GL_NO_ERROR at each transition, context recreation and final capture",
+  "additionalUnsafeMeshBytes": 0,
+  "files": {
+    "egl-fold-rotated.png": {
+      "bytes": 72766,
+      "sha256": "7ea92d82223fb9d51a2ac1a2170da63b8e140de815af0edc82b0ed8713712758"
+    },
+    "egl-fold-before-recovery.png": {
+      "bytes": 42736,
+      "sha256": "3b363bb9b719d3c7bde7c3ac25be6190c67fe0f6fe5dd5413a8ec7517238388a"
+    },
+    "egl-fold.png": {
+      "bytes": 42736,
+      "sha256": "3b363bb9b719d3c7bde7c3ac25be6190c67fe0f6fe5dd5413a8ec7517238388a"
+    }
+  },
+  "comparison": "All four RGBA channel difference bounds are empty; PNG bytes also identical",
+  "properties": {
+    "journey.width": 432,
+    "journey.height": 960,
+    "journey.transitionWidth": 900,
+    "journey.transitionHeight": 1000,
+    "journey.transitionCycles": 3,
+    "journey.contextLossCount": 3,
+    "journey.frames": 6,
+    "journey.paused": true,
+    "journey.car": 2,
+    "journey.time": 15.5,
+    "journey.advance": 11
+  }
+}

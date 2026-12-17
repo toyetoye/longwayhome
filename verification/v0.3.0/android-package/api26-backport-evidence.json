@@ -1,0 +1,33 @@
+{
+  "result": "PASS",
+  "scope": "Narrow static inspection of final DEX method-ID/prototype tables; not Android API26 runtime execution",
+  "signedApk": "LongWayHome-0.3.0.apk",
+  "sha256": "c6eebe19c84eb33962f2e8c4f02abd95775d874d851b9f02f312be00b96cc76d",
+  "buildTool": "D8 8.13.17 --min-api 26",
+  "platformMathFloorModLongIntReferencePresent": false,
+  "d8GeneratedLongIntBackportPresent": true,
+  "relevantMethodReferences": [
+    {
+      "dex": "classes.dex",
+      "methodIndex": 30372,
+      "owner": "Lcom/sprocky/longwayhome/core/JourneyApplication$$ExternalSyntheticBackport0;",
+      "name": "m",
+      "descriptor": "(JI)I"
+    },
+    {
+      "dex": "classes.dex",
+      "methodIndex": 31085,
+      "owner": "Ljava/lang/Math;",
+      "name": "floorMod",
+      "descriptor": "(II)I"
+    },
+    {
+      "dex": "classes.dex",
+      "methodIndex": 31086,
+      "owner": "Ljava/lang/Math;",
+      "name": "floorMod",
+      "descriptor": "(JJ)J"
+    }
+  ],
+  "conclusion": "The final DEX does not reference java.lang.Math.floorMod(long,int). It contains the D8-generated JourneyApplication backport with the same (JI)I descriptor; remaining platform floorMod references use (II)I and (JJ)J."
+}

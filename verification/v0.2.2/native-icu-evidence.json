@@ -1,0 +1,95 @@
+{
+  "scope": "Native ICU C API; not Android instrumentation or physical phone validation",
+  "library": "libicui18n.so.76",
+  "icu_version": "76.1.0.0",
+  "flags": 512,
+  "source_sha256": "8d5660b5ae17e035f19003842b655f38d4cea4a93b1c7e06de16f3630522c605",
+  "checkpoint_sha256": "40209ecad595fd70bed582ab375dd1c4ab4facda6a370d0062f7f6fa3c642935",
+  "checkpoint_provenance": "Production JourneySimulation advanced 85.3 seconds at 1/60-second steps",
+  "legacy_negative_controls": {
+    "vehicle": {
+      "pattern": "\\{\\\"vId\\\":[^{}]+}",
+      "status": 66305,
+      "error": "U_REGEX_RULE_SYNTAX",
+      "compiled": false
+    },
+    "junction": {
+      "pattern": "\\{\\\"jId\\\":[^{}]+}",
+      "status": 66305,
+      "error": "U_REGEX_RULE_SYNTAX",
+      "compiled": false
+    }
+  },
+  "production_patterns": {
+    "vehicle": {
+      "pattern": "\\Q{\"vId\":\\E[^{}]+\\Q}\\E",
+      "status": 0,
+      "error": "U_ZERO_ERROR",
+      "compiled": true,
+      "match_count": 12,
+      "matched_complete_objects_in_order": true,
+      "ids": [
+        6,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    "junction": {
+      "pattern": "\\Q{\"jId\":\\E[^{}]+\\Q}\\E",
+      "status": 0,
+      "error": "U_ZERO_ERROR",
+      "compiled": true,
+      "match_count": 2,
+      "matched_complete_objects_in_order": true,
+      "ids": [
+        0,
+        3
+      ]
+    },
+    "number": {
+      "pattern": "\\\"vZ\\\"\\s*:\\s*(-?[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)",
+      "status": 0,
+      "error": "U_ZERO_ERROR",
+      "compiled": true,
+      "cases": {
+        "fixture_vehicle_positions": 12,
+        "signed_exponent": true
+      }
+    },
+    "profile_id": {
+      "pattern": "[a-z0-9_]+",
+      "status": 0,
+      "error": "U_ZERO_ERROR",
+      "compiled": true,
+      "cases": {
+        "riverside": true,
+        "city_2": true,
+        "City!": false,
+        "": false
+      }
+    },
+    "rgb_color": {
+      "pattern": "[0-9a-fA-F]{6}",
+      "status": 0,
+      "error": "U_ZERO_ERROR",
+      "compiled": true,
+      "cases": {
+        "8c9d70": true,
+        "ABCDEF": true,
+        "12345": false,
+        "GGGGGG": false
+      }
+    }
+  },
+  "checks_passed": 19,
+  "result": "PASS"
+}

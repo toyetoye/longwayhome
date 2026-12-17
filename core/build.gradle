@@ -1,0 +1,33 @@
+plugins { id 'java-library' }
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+dependencies {
+    api "com.badlogicgames.gdx:gdx:${rootProject.gdxVersion}"
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+sourceSets {
+    verification {
+        java.srcDir '../verification'
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+tasks.register('verifySimulation', JavaExec) {
+    group = 'verification'
+    description = 'Checks driving, traffic, persistence and charging invariants.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.JourneySimulationVerification'
+}
+tasks.named('check').configure { dependsOn 'verifySimulation' }
+
+tasks.register('verifyStreetLife', JavaExec) {
+    group = 'verification'
+    description = 'Checks pedestrian crossings, vehicle clearance, bounded streaming and saved state.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.StreetLifeSimulationVerification'
+}
+tasks.named('check').configure { dependsOn 'verifyStreetLife' }

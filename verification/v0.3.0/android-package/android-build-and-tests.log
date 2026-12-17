@@ -1,0 +1,76 @@
+[0.001s][warning][perf,memops] Cannot use file /tmp/hsperfdata_agent/6 because it is locked by another process (errno = 11)
+warning: [options] system modules path not set in conjunction with -source 17
+1 warning
+warning: [options] system modules path not set in conjunction with -source 17
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+1 warning
+warning: [options] system modules path not set in conjunction with -source 17
+1 warning
+PASS real wallpaper app begins without graphics
+PASS original early redraw NullPointerException reproduced
+PASS early redraw safely waits for graphics initialization
+PASS post-initialization redraw is requested
+PASS later battery/settings redraws still work
+PASS upgrading an existing installation defaults to Tourer
+PASS vehicle choice 0 survives a fresh preferences read
+PASS vehicle choice 1 survives a fresh preferences read
+PASS vehicle choice 2 survives a fresh preferences read
+PASS unknown stored vehicle identifier safely selects Tourer
+PASS old platform constructor remains compatible
+PASS vehicle selection preserves the device and atmosphere signals
+PASS negative vehicle identifier is safe at the renderer boundary
+PASS depth probe reuses an existing display without terminating its owner
+PASS supported depth24 probe balances its own display initialization
+PASS missing depth24 keeps the depth16 initialization path
+PASS failed EGL initialization does not terminate or inspect a foreign display
+PASS driver exception falls back and releases only our initialization
+PASS driver exception never tears down an existing display
+Wallpaper startup verification passed
+PASS legacy resume reached its frame wait
+PASS legacy frame wait blocks the queued callback that supplies the new surface
+PASS legacy simulation leaves no waiting thread
+PASS first activation preserves the create-before-resume contract
+PASS replacement resume returns so the queued surface callback can run
+PASS listener resume waits for a rendered frame instead of running on the main thread
+PASS listener resume has an available surface in the harness
+PASS listener resumes exactly once on the render thread after the surface is ready
+PASS initial and later activations request frames; audio resumes on later activation
+PASS replacement simulation leaves no waiting threads
+PASS locking or hiding the wallpaper cancels a queued resume
+PASS listener resume has an available surface in the harness
+PASS a superseded resume cannot duplicate the latest resume notification
+PASS loss of the linked surface cancels queued resume without a blocking pause
+PASS teardown cancels queued resumes and ignores late activation
+PASS backend teardown remains idempotent
+Wallpaper resume scheduling verification passed
+PASS event retention has a hard count bound
+PASS retained events preserve oldest-to-newest order
+PASS history has a hard character bound
+PASS unterminated historical record cannot merge with new event
+PASS one event cannot inject extra records or controls
+PASS oversized persisted history and event are bounded
+PASS failure reports keep useful code locations and omit exception messages
+PASS deep or lengthy failure reports have a hard bound
+PASS delegate receives original thread and throwable
+PASS recording with no context cannot swallow or duplicate original crash handling
+Wallpaper diagnostics verification passed
+ANDROID_COMPILE_AND_TESTS_OK
+Info: Stripped invalid locals information from 2 methods.
+Info in /workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/kotlinx-coroutines-core-jvm-1.8.1.jar:kotlinx/coroutines/flow/FlowKt__BuildersKt$asFlow$$inlined$unsafeFlow$10.class:
+Methods with invalid locals information:
+  java.lang.Object kotlinx.coroutines.flow.FlowKt__BuildersKt$asFlow$$inlined$unsafeFlow$10.collect(kotlinx.coroutines.flow.FlowCollector, kotlin.coroutines.Continuation)
+  Attempt to define local of type long as element$iv:java.lang.Object
+Info in /workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/kotlinx-coroutines-core-jvm-1.8.1.jar:kotlinx/coroutines/flow/FlowKt__BuildersKt$asFlow$$inlined$unsafeFlow$9.class:
+Methods with invalid locals information:
+  java.lang.Object kotlinx.coroutines.flow.FlowKt__BuildersKt$asFlow$$inlined$unsafeFlow$9.collect(kotlinx.coroutines.flow.FlowCollector, kotlin.coroutines.Continuation)
+  Attempt to define local of type int as element$iv:java.lang.Object
+Info: Some warnings are typically a sign of using an outdated Java toolchain. To fix, recompile the source with an updated toolchain.
+{
+  "package": "com.sprocky.longwayhome",
+  "version_name": "0.3.0",
+  "version_code": 6,
+  "unsigned_apk": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/manual-build-0.3.0/LongWayHome-0.3.0-unsigned.apk",
+  "bytes": 3936943,
+  "sha256": "479310513381319644ae0db9cc32723c2c923d9e1c285af661a999d6052d4372"
+}

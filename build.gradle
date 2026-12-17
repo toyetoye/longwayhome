@@ -1,0 +1,8 @@
+plugins {
+    id 'com.android.application' version '8.13.2' apply false
+}
+allprojects {
+    group = 'com.sprocky.longwayhome'
+    version = '0.3.0'
+}
+ext.gdxVersion = '1.14.2'

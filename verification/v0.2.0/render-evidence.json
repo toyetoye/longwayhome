@@ -1,0 +1,175 @@
+{
+  "version": "0.2.0",
+  "backend": "Mesa desktop OpenGL through surfaceless EGL",
+  "limitations": "Not Android GLES device, lifecycle, thermal, frame-time or battery validation. Elapsed tool time is not a phone benchmark.",
+  "cases": [
+    {
+      "name": "tourer-portrait",
+      "settings": {
+        "width": 720,
+        "height": 1280,
+        "advance": 11,
+        "car": 0,
+        "paused": true,
+        "capture": "/workspace/scratch/bc4aed1fbdf4/long-way-home/previews/v0.2.0/tourer-portrait.png"
+      },
+      "exitCode": 0,
+      "diagnostics": {
+        "depthBits": 24,
+        "loadedChunks": 3,
+        "maxLoadedChunks": 3,
+        "chunkBuilds": 3,
+        "trafficActors": 5,
+        "carModel": 0
+      },
+      "elapsedSeconds": 1.03,
+      "sha256": "79821978c829c61f75bbb5dc49c9a01635a759b627d8963312e6a6bef9d59af4",
+      "capture": "previews/v0.2.0/tourer-portrait.png"
+    },
+    {
+      "name": "compact-refuelling",
+      "settings": {
+        "width": 720,
+        "height": 1280,
+        "advance": 30,
+        "car": 1,
+        "charging": true,
+        "media": true,
+        "paused": true,
+        "capture": "/workspace/scratch/bc4aed1fbdf4/long-way-home/previews/v0.2.0/compact-refuelling.png"
+      },
+      "exitCode": 0,
+      "diagnostics": {
+        "depthBits": 24,
+        "loadedChunks": 4,
+        "maxLoadedChunks": 4,
+        "chunkBuilds": 4,
+        "trafficActors": 8,
+        "carModel": 1
+      },
+      "elapsedSeconds": 1.01,
+      "sha256": "dd376deef90df026a73c8252da82a49288b0095f2e17093dfce92bb36981bec7",
+      "capture": "previews/v0.2.0/compact-refuelling.png"
+    },
+    {
+      "name": "trail-bridge-landscape",
+      "settings": {
+        "width": 1280,
+        "height": 720,
+        "advance": 65,
+        "car": 2,
+        "paused": true,
+        "capture": "/workspace/scratch/bc4aed1fbdf4/long-way-home/previews/v0.2.0/trail-bridge-landscape.png"
+      },
+      "exitCode": 0,
+      "diagnostics": {
+        "depthBits": 24,
+        "loadedChunks": 6,
+        "maxLoadedChunks": 6,
+        "chunkBuilds": 6,
+        "trafficActors": 13,
+        "carModel": 2
+      },
+      "elapsedSeconds": 0.9,
+      "sha256": "225b2dec7e2148e5c88ced56766da8d638542081345c69f31336154c73d613e1",
+      "capture": "previews/v0.2.0/trail-bridge-landscape.png"
+    },
+    {
+      "name": "trail-night-rain",
+      "settings": {
+        "width": 720,
+        "height": 1280,
+        "advance": 135,
+        "car": 2,
+        "time": 22,
+        "weather": 2,
+        "paused": true,
+        "capture": "/workspace/scratch/bc4aed1fbdf4/long-way-home/previews/v0.2.0/trail-night-rain.png"
+      },
+      "exitCode": 0,
+      "diagnostics": {
+        "depthBits": 24,
+        "loadedChunks": 5,
+        "maxLoadedChunks": 5,
+        "chunkBuilds": 5,
+        "trafficActors": 13,
+        "carModel": 2
+      },
+      "elapsedSeconds": 0.76,
+      "sha256": "22bb5cb5fce8293623e3ae9b29cbe9287f992688c49ddb8e8cd628cd47c51e39",
+      "capture": "previews/v0.2.0/trail-night-rain.png"
+    },
+    {
+      "name": "depth16-portrait",
+      "settings": {
+        "width": 720,
+        "height": 1280,
+        "advance": 11,
+        "car": 0,
+        "depth": 16,
+        "paused": true,
+        "capture": "/workspace/scratch/bc4aed1fbdf4/long-way-home/previews/v0.2.0/depth16-portrait.png"
+      },
+      "exitCode": 0,
+      "diagnostics": {
+        "depthBits": 16,
+        "loadedChunks": 3,
+        "maxLoadedChunks": 3,
+        "chunkBuilds": 3,
+        "trafficActors": 5,
+        "carModel": 0
+      },
+      "elapsedSeconds": 0.71,
+      "sha256": "5c619ab6667d4a25ca8e71a7de568aebb66dec9a11a69534ad617e580785d638",
+      "capture": "previews/v0.2.0/depth16-portrait.png"
+    },
+    {
+      "name": "recovery-and-rotation",
+      "settings": {
+        "width": 720,
+        "height": 1280,
+        "advance": 44,
+        "car": 2,
+        "paused": true,
+        "contextLossCount": 3,
+        "rotate": true,
+        "capture": "/workspace/scratch/bc4aed1fbdf4/long-way-home/previews/v0.2.0/recovery-and-rotation.png"
+      },
+      "exitCode": 0,
+      "diagnostics": {
+        "depthBits": 24,
+        "loadedChunks": 5,
+        "maxLoadedChunks": 5,
+        "chunkBuilds": 5,
+        "trafficActors": 11,
+        "carModel": 2
+      },
+      "elapsedSeconds": 1.25,
+      "sha256": "b83d7db7613d4245f2de3dddac9bed63daa865344c9dabf2dbe9c9f090adbadc",
+      "capture": "previews/v0.2.0/recovery-and-rotation.png"
+    },
+    {
+      "name": "streaming-ten-minutes",
+      "settings": {
+        "width": 480,
+        "height": 854,
+        "car": 0,
+        "paused": true,
+        "sweepSeconds": 600,
+        "capture": "/workspace/scratch/bc4aed1fbdf4/long-way-home/previews/v0.2.0/streaming-ten-minutes.png"
+      },
+      "exitCode": 0,
+      "diagnostics": {
+        "depthBits": 24,
+        "loadedChunks": 6,
+        "maxLoadedChunks": 7,
+        "chunkBuilds": 29,
+        "trafficActors": 15,
+        "carModel": 0
+      },
+      "elapsedSeconds": 2.66,
+      "sha256": "b6b6f01c154a2339a8c72f385d2184119e2dabbb542232b608baf7fb8c58affc",
+      "capture": "previews/v0.2.0/streaming-ten-minutes.png"
+    }
+  ]
+}

@@ -1,0 +1,381 @@
+{
+  "package": "com.sprocky.longwayhome",
+  "version_name": "0.2.1",
+  "version_code": 4,
+  "unsigned_apk": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/manual-build/LongWayHome-0.2.1-unsigned.apk",
+  "bytes": 4315547,
+  "sha256": "5eacb4833c6d88849fb73fa3b607af5cdee9503771647f6f6a0be589f3ff3c66",
+  "alignment": [
+    {
+      "entry": "lib/arm64-v8a/libgdx.so",
+      "offset": 3833856,
+      "alignment": 16384
+    },
+    {
+      "entry": "lib/x86_64/libgdx.so",
+      "offset": 4014080,
+      "alignment": 16384
+    },
+    {
+      "entry": "res/drawable-hdpi-v4/notification_bg_low_normal.9.png",
+      "offset": 4207180,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-hdpi-v4/notification_bg_low_pressed.9.png",
+      "offset": 4207476,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-hdpi-v4/notification_bg_normal.9.png",
+      "offset": 4207780,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-hdpi-v4/notification_bg_normal_pressed.9.png",
+      "offset": 4208088,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-hdpi-v4/notification_oversize_large_icon_bg.png",
+      "offset": 4208412,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-hdpi-v4/notify_panel_notification_icon_bg.png",
+      "offset": 4209416,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-mdpi-v4/notification_bg_low_normal.9.png",
+      "offset": 4209612,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-mdpi-v4/notification_bg_low_pressed.9.png",
+      "offset": 4209920,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-mdpi-v4/notification_bg_normal.9.png",
+      "offset": 4210228,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-mdpi-v4/notification_bg_normal_pressed.9.png",
+      "offset": 4210536,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-mdpi-v4/notify_panel_notification_icon_bg.png",
+      "offset": 4210856,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-xhdpi-v4/notification_bg_low_normal.9.png",
+      "offset": 4211584,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-xhdpi-v4/notification_bg_low_pressed.9.png",
+      "offset": 4211896,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-xhdpi-v4/notification_bg_normal.9.png",
+      "offset": 4212228,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-xhdpi-v4/notification_bg_normal_pressed.9.png",
+      "offset": 4212544,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-xhdpi-v4/notify_panel_notification_icon_bg.png",
+      "offset": 4212880,
+      "alignment": 4
+    },
+    {
+      "entry": "resources.arsc",
+      "offset": 4224708,
+      "alignment": 4
+    }
+  ],
+  "framework_sha256": "ead18e465e8a4c2b93a59d7d7a68c1830f3cd8f1b6bcdfd96f45d658ba979ce3",
+  "compiled_classes_sha256": "8a9cec40fb4961dd85c6078b16256a8547821513a681324c522db00b4f6b7a02",
+  "source_sha256": {
+    "android/build.gradle": "c2f9b2e85d2330ba20193e50618c57fbc9969e69ab353c3ddd1a3b89917b577e",
+    "android/src/main/AndroidManifest.xml": "e27d84e0a797ebda58db45c6d5602dd9a55b95eca20606508b0ecb8282c0be36",
+    "android/src/main/java/com/sprocky/longwayhome/AndroidJourneyPlatform.java": "9b19986282bb2ac038c124f794743589197c7a7d720759854091d3b957490e88",
+    "android/src/main/java/com/sprocky/longwayhome/JourneyLiveWallpaper.java": "b76f5d09f418774ad8729438ea352b3fb6502074f814145065cf4384e1a50aaa",
+    "android/src/main/java/com/sprocky/longwayhome/JourneyWallpaperService.java": "3f3f753be2b4073fe0ba09054cbe4c85edeb582c1ce67f81f030071e3a40b44d",
+    "android/src/main/java/com/sprocky/longwayhome/MainActivity.java": "2e19d9b4d7dbbb208ec72e3f362e42e2cea0e9c9f02e662e4391e56a078d4c2f",
+    "android/src/main/java/com/sprocky/longwayhome/WallpaperDepthSupport.java": "cd71a9840a1251385ff571e58e4b5734b8610e3b04196a9e3c4294d3626f0fce",
+    "android/src/main/java/com/sprocky/longwayhome/WallpaperDiagnostics.java": "568dd61a1c6fc3aaba454ed18d8ba8e54c74c012f6b693fed180b7f25b4e2b6b",
+    "android/src/main/res/drawable/ic_journey.xml": "5f3daeda7939fdd3e4ee3bdab653bef02a412aadaef3a7f054ac25f56538e4c3",
+    "android/src/main/res/values/strings.xml": "c5ff6cc5a73d5f6caf3876b6b334da70a31ace59269b2c5d761fbec027b91805",
+    "android/src/main/res/values/styles.xml": "905a923a442eedb7727c618efc2fbce05fed0b1c70aea477526948db37c3e636",
+    "android/src/main/res/xml/wallpaper.xml": "b2557a2983eb4a410ffc1a5a53400388cc56d99864c8501dc47d718b3bc4b06b",
+    "android/src/test/java/com/sprocky/longwayhome/WallpaperDiagnosticsVerification.java": "67acce194d9593ac37084333d5b37259ff396a17f95f766bd44cf34d4fe97a91",
+    "android/src/test/java/com/sprocky/longwayhome/WallpaperResumeVerification.java": "3d3e47c995f3606b00efd660ee2726b80488b36110793fe29ef2958bb9471fed",
+    "android/src/test/java/com/sprocky/longwayhome/WallpaperStartupVerification.java": "d5731a336ba215490cdb578a8ec8f8cc49345298ecffbfef9dbf9b06631e767e",
+    "assets/.lwjgl/3.3.3+5/x64/libjemalloc.so": "26cfa8fa9bef2d5eb6812472d6b3d55776b5f4fcd13fd0aef93c9579f57f1031",
+    "assets/.lwjgl/3.3.3+5/x64/liblwjgl.so": "4b1bd42c05e0c11c01b9ef24272523e278f6a5a9464747a5dfdb12f990798291",
+    "assets/.lwjgl/3.3.3+5/x64/liblwjgl_opengl.so": "db299a8336fadb6c9be27a55d3ff17d9c2c2f683b7947f0cb988185db1ca1298",
+    "assets/README.md": "35443bb821b17d8561441f20250e3f70ea3a1e6c67dbe2e85ab7a4803f72a7e2",
+    "assets/licenses/Apache-2.0.txt": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "assets/licenses/THIRD_PARTY_NOTICES.md": "5b7a280b0b1e2a1b350ca2ac7c82c498a7c6f7c6fbfbb4315cedfc8493049718",
+    "assets/vehicles/README.md": "2969d912895b1fd22cd774ed15ebfcc72fd94d26f7f1775b5e99c34a942c5fb6",
+    "assets/vehicles/compact.json": "441b139329d9872f9fe9688308160b202fee45951fe417aa20a4910333763f99",
+    "assets/vehicles/manifest.json": "5bf5820b84bcaca0f2e277b60ee765250b6bc04ee9419bb32f66cdf52b3fa7f0",
+    "assets/vehicles/tourer.json": "869ef59a508a83a714c95a5eeb82efb8576fa4de1415f2ec49a336eff34cebfb",
+    "assets/vehicles/trail.json": "b1bf2f490fef1a8072d284e7e761038572b173a6727e37b65155b98a1167691e",
+    "core/src/main/java/com/sprocky/longwayhome/core/JourneyApplication.java": "56f3e53ddcfd271e51991131ece959c4cafd5c8feb2ef3a955730494940494be",
+    "core/src/main/java/com/sprocky/longwayhome/core/JourneyPlatform.java": "9cf73f006c96fd62f8f0e999333b880ea1a51ecad1c680895ea9b40e68e9a0f3",
+    "core/src/main/java/com/sprocky/longwayhome/core/JourneySimulation.java": "fa26a372aa388145b6cde695ec93143c75eca87b3129fddb3c5487990350ca77",
+    "core/src/main/java/com/sprocky/longwayhome/core/RecoverableShadowLight.java": "8fdf08d627cf90d1eeee61213dfb7454fd1fb37b157f065beed1f8cf58e43caa",
+    "core/src/main/java/com/sprocky/longwayhome/core/TrafficSimulation.java": "0a01abfe6e06f43e3e3ebd00262030b83f235658c6667305e2ce1ac8d78d8708",
+    "core/src/main/java/com/sprocky/longwayhome/core/VehicleModels.java": "20d0a1023e1b947f90c1a261d3fd5eed8011531ee1ce645e0088161a4d2b5cc2",
+    "core/src/main/java/com/sprocky/longwayhome/core/WorldProfile.java": "343650aebc7113023e56eb627fc4ae77780efeac4bea62df4e45077b233f798a"
+  },
+  "dependencies": [
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "com.badlogicgames.gdx:gdx-backend-android:1.14.2",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/gdx-backend-android-1.14.2.aar",
+      "type": "aar",
+      "classifier": null,
+      "sha256": "a87d9cb6458580cc97c9e3c4ba45b7c09524315205999d3dadea6d1fac6eab1d"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "com.badlogicgames.gdx:gdx:1.14.2",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/gdx-1.14.2.jar",
+      "type": "jar",
+      "classifier": null,
+      "sha256": "a835710bb135c2c687723b9474d5620f8158af90a96e07ce492f6169d7eee8cc"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "androidx.core:core:1.17.0",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/core-1.17.0.aar",
+      "type": "aar",
+      "classifier": null,
+      "sha256": "e1bd22bbcf5cee3a992dedb7d2d3c3b31c9f761c01e56d00ea443c8aaa981182"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "com.badlogicgames.gdx:gdx-jnigen-loader:2.5.2",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/gdx-jnigen-loader-2.5.2.jar",
+      "type": "jar",
+      "classifier": null,
+      "sha256": "df81f23cfd6785c52d35e108eeaa3930f559d4d2770a6102e75ca7bfa6f9f27a"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "androidx.interpolator:interpolator:1.0.0",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/interpolator-1.0.0.aar",
+      "type": "aar",
+      "classifier": null,
+      "sha256": "33193135a64fe21fa2c35eec6688f1a76e512606c0fc83dc1b689e37add7732a"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "androidx.lifecycle:lifecycle-runtime:2.6.2",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/lifecycle-runtime-2.6.2.aar",
+      "type": "aar",
+      "classifier": null,
+      "sha256": "4867fd5279742fba8388821930cb2affe06d81a52814e7e41e70392ea0ef887c"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "androidx.lifecycle:lifecycle-common:2.6.2",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/lifecycle-common-2.6.2.jar",
+      "type": "jar",
+      "classifier": null,
+      "sha256": "f34831b6c71cd844e1d35d1be49d5e79447c5ab856346531b1e8676fda7374b1"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "androidx.profileinstaller:profileinstaller:1.3.0",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/profileinstaller-1.3.0.aar",
+      "type": "aar",
+      "classifier": null,
+      "sha256": "34e8b2bfc74e23c1525e3da903ae449b7f1b440aef45e18159ee470e91997f48"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "androidx.startup:startup-runtime:1.1.1",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/startup-runtime-1.1.1.aar",
+      "type": "aar",
+      "classifier": null,
+      "sha256": "e0a6329a371262fe4c450372b70fdaf33b769ef6917094723787cfce896b1dd3"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "androidx.tracing:tracing:1.2.0",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/tracing-1.2.0.aar",
+      "type": "aar",
+      "classifier": null,
+      "sha256": "6faa90390d1fdbf0adb9a99bf99de67b94c6c6f35aea9510593a9d17973736a2"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "androidx.versionedparcelable:versionedparcelable:1.1.1",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/versionedparcelable-1.1.1.aar",
+      "type": "aar",
+      "classifier": null,
+      "sha256": "57e8d93260d18d5b9007c9eed3c64ad159de90c8609ebfc74a347cbd514535a4"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "androidx.collection:collection-jvm:1.4.2",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/collection-jvm-1.4.2.jar",
+      "type": "jar",
+      "classifier": null,
+      "sha256": "984ce9bd780055eafb8a105aca3f514686bf7b1b6272ec7c645a98ce40fc7db4"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "androidx.arch.core:core-runtime:2.2.0",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/core-runtime-2.2.0.aar",
+      "type": "aar",
+      "classifier": null,
+      "sha256": "a1be5e0caa2b07623862af6ae21b3ab0718123245184d0e30dea81b53f990a47"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "androidx.arch.core:core-common:2.2.0",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/core-common-2.2.0.jar",
+      "type": "jar",
+      "classifier": null,
+      "sha256": "65308a06b1c00ee186cb9e19321383f043b993813f1522c47f4a3e3303bdba41"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "androidx.concurrent:concurrent-futures:1.1.0",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/concurrent-futures-1.1.0.jar",
+      "type": "jar",
+      "classifier": null,
+      "sha256": "0ce067c514a0d1049d1bebdf709e344ed3266fe9744275682937cdcb13334e9e"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "androidx.annotation:annotation-experimental:1.4.1",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/annotation-experimental-1.4.1.aar",
+      "type": "aar",
+      "classifier": null,
+      "sha256": "6bd4c7c7476f8260cd3bdbb81183583e93fc9f790c27dea7dc314181cbf87aa0"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "androidx.core:core-viewtree:1.0.0",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/core-viewtree-1.0.0.aar",
+      "type": "aar",
+      "classifier": null,
+      "sha256": "dc1b678d58ebcf2bfa1587be68ff826694ce3d221251b9ef30d4d4b36297e6de"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "com.google.guava:listenablefuture:1.0",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/listenablefuture-1.0.jar",
+      "type": "jar",
+      "classifier": null,
+      "sha256": "e4ad7607e5c0477c6f890ef26a49cb8d1bb4dffb650bab4502afee64644e3069"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "androidx.annotation:annotation-jvm:1.8.1",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/annotation-jvm-1.8.1.jar",
+      "type": "jar",
+      "classifier": null,
+      "sha256": "9aab326d9492800991854360ac248f493ce7f7c3183519309b78ace9e240f6f6"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/kotlinx-coroutines-android-1.8.1.jar",
+      "type": "jar",
+      "classifier": null,
+      "sha256": "a134dacf4e6578b29b32e97aa50548d09cb45e3cb3551ce77ac27e55e265d8f5"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.1",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/kotlinx-coroutines-core-jvm-1.8.1.jar",
+      "type": "jar",
+      "classifier": null,
+      "sha256": "f3d4f5de1c391bbcc20f3b3435ccbac013521e76b6902d7d59635ec15c1f797e"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "org.jetbrains.kotlin:kotlin-stdlib:2.0.21",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/kotlin-stdlib-2.0.21.jar",
+      "type": "jar",
+      "classifier": null,
+      "sha256": "f31cc53f105a7e48c093683bbd5437561d1233920513774b470805641bedbc09"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "org.jspecify:jspecify:1.0.0",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/jspecify-1.0.0.jar",
+      "type": "jar",
+      "classifier": null,
+      "sha256": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab"
+    },
+    {
+      "configuration": "debugRuntimeClasspath",
+      "coordinate": "org.jetbrains:annotations:23.0.0",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/annotations-23.0.0.jar",
+      "type": "jar",
+      "classifier": null,
+      "sha256": "7b0f19724082cbfcbc66e5abea2b9bc92cf08a1ea11e191933ed43801eb3cd05"
+    },
+    {
+      "configuration": "natives",
+      "coordinate": "com.badlogicgames.gdx:gdx-platform:1.14.2",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/gdx-platform-1.14.2-natives-arm64-v8a.jar",
+      "type": "jar",
+      "classifier": "natives-arm64-v8a",
+      "sha256": "222cabc63ba717d1f8937c4e2236eea48a6b5b66d98a40487f2065aea398dc5a"
+    },
+    {
+      "configuration": "natives",
+      "coordinate": "com.badlogicgames.gdx:gdx-platform:1.14.2",
+      "file": "/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs/gdx-platform-1.14.2-natives-x86_64.jar",
+      "type": "jar",
+      "classifier": "natives-x86_64",
+      "sha256": "d8a573ef6350008ac44e1231d0499b848d64cf3b468f663189ad94f0d51fc3fe"
+    }
+  ],
+  "build_tool_artifacts": [
+    {
+      "name": "aapt2-linux.jar",
+      "url": "https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2/8.13.2-14304508/aapt2-8.13.2-14304508-linux.jar",
+      "bytes": 2815427,
+      "published_sha1": "2285a625f089775f58866eccfe3e70cc3c2c7495",
+      "sha256": "839609d6d776d6dd60a02aa577d97193ce3e650cf1deaabf062321e23bbd6bf6"
+    },
+    {
+      "name": "r8.jar",
+      "url": "https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.13.17/r8-8.13.17.jar",
+      "bytes": 18279079,
+      "published_sha1": "7465bbf108030a46f1dd0c25faf14e5b3953fe8b",
+      "sha256": "d31fd0dc751d48740009cdd9a485126acb1d0d14c59b9f05579479940f4adf74"
+    },
+    {
+      "name": "android-all-16.jar",
+      "url": "https://repo.maven.apache.org/maven2/org/robolectric/android-all/16-robolectric-13921718-2/android-all-16-robolectric-13921718-2.jar",
+      "bytes": 203450935,
+      "published_sha1": "3dfbe85d3b4f62d5304efb59dfb740efc8bb07f9",
+      "sha256": "ead18e465e8a4c2b93a59d7d7a68c1830f3cd8f1b6bcdfd96f45d658ba979ce3"
+    }
+  ],
+  "test_framework": {
+    "kind": "API-only local JVM fixture; methods throw and static initialization is empty",
+    "sha256": "deed859b6faf6dcc64a9a14f16b61e26b64fed96bb7e808c40279f676f0c2686",
+    "generator_sha256": "6d251dce7f1cc1dfa078d3ee6e5116cf6b3129b5659988e8ed6963bf7141ffa3",
+    "packaged": false
+  }
+}

@@ -1,0 +1,24 @@
+EGL 1.5
+GL Type: OpenGL
+Version: 4:5:0
+Vendor: Mesa
+Renderer: llvmpipe (LLVM 19.1.7, 256 bits)
+LongWayHome: Depth bits=24, camera near=3 far=240
+3D journey ready
+Open countryside
+Open countryside
+River crossing
+River crossing
+River crossing
+River crossing
+River crossing
+River crossing
+River crossing
+River crossing
+River crossing
+River crossing
+River crossing
+CAPTURE /workspace/scratch/bc4aed1fbdf4/long-way-home/previews/v0.2.0/video-trail.png
+STATE {"version":2,"seed":927341,"position":475.30580883495713,"speed":8.0,"time":67.00000067800298,"lateral":2.6,"station":-1.0,"startPosition":0.0,"startLateral":2.6,"zoom":1.0000000000000089,"service":0,"charging":0,"committed":-1,"legacyStation":-1.0,"trafficVersion":1,"trafficNextId":18,"trafficNextRoad":81.65643965319613,"trafficLastSync":66.80000066583352,"trafficVehicles":[{"vId":4,"vKind":2,"vChunk":0,"vModel":1,"vCruise":6.5,"vX":-204.07923243846054,"vZ":64.6,"vSpeed":6.5,"vDistance":282.07923243847745,"vCommitted":0},{"vId":5,"vKind":0,"vChunk":-1,"vModel":1,"vCruise":9.42074243781019,"vX":-2.6,"vZ":74.36126051197732,"vSpeed":0.0,"vDistance":474.27787623231455,"vCommitted":-1},{"vId":6,"vKind":1,"vChunk":0,"vModel":0,"vCruise":6.5,"vX":-21.270828926296076,"vZ":59.4,"vSpeed":6.5,"vDistance":298.7291710737065,"vCommitted":-1},{"vId":7,"vKind":0,"vChunk":-1,"vModel":0,"vCruise":8.422153881119945,"vX":-2.6,"vZ":223.78522174145084,"vSpeed":8.422153881119945,"vDistance":385.4539150028354,"vCommitted":-1},{"vId":8,"vKind":2,"vChunk":0,"vModel":2,"vCruise":6.5,"vX":51.27916225962985,"vZ":64.6,"vSpeed":6.5,"vDistance":268.72083774036497,"vCommitted":-1},{"vId":9,"vKind":1,"vChunk":3,"vModel":0,"vCruise":6.5,"vX":-72.24166225962895,"vZ":664.4,"vSpeed":6.5,"vDistance":247.7583377403604,"vCommitted":-1},{"vId":10,"vKind":2,"vChunk":3,"vModel":1,"vCruise":6.5,"vX":72.24166225962895,"vZ":669.6,"vSpeed":6.5,"vDistance":247.7583377403604,"vCommitted":-1},{"vId":11,"vKind":0,"vChunk":-1,"vModel":1,"vCruise":8.22865332891669,"vX":-2.6,"vZ":467.62170507214626,"vSpeed":8.22865332891669,"vDistance":256.4840983386992,"vCommitted":3},{"vId":12,"vKind":0,"vChunk":-1,"vModel":2,"vCruise":8.900244959128104,"vX":-2.6,"vZ":719.3337529124426,"vSpeed":8.900244959128104,"vDistance":134.8387171651852,"vCommitted":-1},{"vId":13,"vKind":1,"vChunk":3,"vModel":1,"vCruise":6.5,"vX":-223.52916225962866,"vZ":664.4,"vSpeed":6.5,"vDistance":96.47083774034779,"vCommitted":-1},{"vId":14,"vKind":1,"vChunk":0,"vModel":2,"vCruise":6.5,"vX":-255.97499665516924,"vZ":59.4,"vSpeed":6.5,"vDistance":64.02500334481427,"vCommitted":-1},{"vId":15,"vKind":2,"vChunk":3,"vModel":0,"vCruise":6.5,"vX":261.44583027100515,"vZ":669.6,"vSpeed":6.5,"vDistance":58.55416972897976,"vCommitted":-1},{"vId":16,"vKind":2,"vChunk":0,"vModel":1,"vCruise":6.5,"vX":297.1958321355223,"vZ":64.6,"vSpeed":6.5,"vDistance":22.804167864471818,"vCommitted":-1},{"vId":17,"vKind":0,"vChunk":-1,"vModel":1,"vCruise":8.159132893072652,"vX":-2.6,"vZ":971.7366704040383,"vSpeed":8.159132893072652,"vDistance":1.8358050002321336,"vCommitted":-1}],"trafficJunctions":[{"jId":0,"jZ":0.0,"jEast":93.20153409366812,"jWest":104.17179607764479},{"jId":3,"jZ":605.0,"jEast":90.95119824008586,"jWest":97.59615238437712}]}
+RENDER_DIAGNOSTICS {"depthBits":24,"loadedChunks":6,"maxLoadedChunks":6,"chunkBuilds":6,"trafficActors":14,"carModel":2}
+UNSAFE_MESH_BYTES 0

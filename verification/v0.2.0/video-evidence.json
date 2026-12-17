@@ -1,0 +1,81 @@
+{
+  "version": "0.2.0",
+  "backend": "Mesa desktop OpenGL through surfaceless EGL",
+  "limitations": "Not Android GLES device, lifecycle, thermal, frame-time or battery validation. Elapsed tool time is not a phone benchmark.",
+  "cases": [
+    {
+      "name": "video-tourer",
+      "settings": {
+        "width": 540,
+        "height": 960,
+        "advance": 5,
+        "car": 0,
+        "frames": 300,
+        "frameDir": "/workspace/scratch/bc4aed1fbdf4/long-way-home/desktop/build/review-video/video-tourer",
+        "capture": "/workspace/scratch/bc4aed1fbdf4/long-way-home/previews/v0.2.0/video-tourer.png"
+      },
+      "exitCode": 0,
+      "diagnostics": {
+        "depthBits": 24,
+        "loadedChunks": 3,
+        "maxLoadedChunks": 3,
+        "chunkBuilds": 3,
+        "trafficActors": 5,
+        "carModel": 0
+      },
+      "elapsedSeconds": 9.59,
+      "sha256": "626e96c454adfe756f20c2d60195a67efb78faf78e7509ee0466410ec94fd2da",
+      "capture": "previews/v0.2.0/video-tourer.png"
+    },
+    {
+      "name": "video-compact",
+      "settings": {
+        "width": 540,
+        "height": 960,
+        "advance": 18,
+        "car": 1,
+        "charging": true,
+        "media": true,
+        "frames": 330,
+        "frameDir": "/workspace/scratch/bc4aed1fbdf4/long-way-home/desktop/build/review-video/video-compact",
+        "capture": "/workspace/scratch/bc4aed1fbdf4/long-way-home/previews/v0.2.0/video-compact.png"
+      },
+      "exitCode": 0,
+      "diagnostics": {
+        "depthBits": 24,
+        "loadedChunks": 4,
+        "maxLoadedChunks": 4,
+        "chunkBuilds": 4,
+        "trafficActors": 8,
+        "carModel": 1
+      },
+      "elapsedSeconds": 10.41,
+      "sha256": "392e6aced4df250aafed2bff824cf9b53e916e7ab0078cbe68bc7e3df53b56ef",
+      "capture": "previews/v0.2.0/video-compact.png"
+    },
+    {
+      "name": "video-trail",
+      "settings": {
+        "width": 540,
+        "height": 960,
+        "advance": 54,
+        "car": 2,
+        "frames": 390,
+        "frameDir": "/workspace/scratch/bc4aed1fbdf4/long-way-home/desktop/build/review-video/video-trail",
+        "capture": "/workspace/scratch/bc4aed1fbdf4/long-way-home/previews/v0.2.0/video-trail.png"
+      },
+      "exitCode": 0,
+      "diagnostics": {
+        "depthBits": 24,
+        "loadedChunks": 6,
+        "maxLoadedChunks": 6,
+        "chunkBuilds": 6,
+        "trafficActors": 14,
+        "carModel": 2
+      },
+      "elapsedSeconds": 10.31,
+      "sha256": "bdf91d681b538d0810c4ffbfe96469cf6a859fefbc698a11048a9c40b8f8b5c3",
+      "capture": "previews/v0.2.0/video-trail.png"
+    }
+  ]
+}

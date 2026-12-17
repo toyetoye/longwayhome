@@ -1,0 +1,23 @@
+[
+  {
+    "name": "aapt2-linux.jar",
+    "url": "https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2/8.13.2-14304508/aapt2-8.13.2-14304508-linux.jar",
+    "bytes": 2815427,
+    "published_sha1": "2285a625f089775f58866eccfe3e70cc3c2c7495",
+    "sha256": "839609d6d776d6dd60a02aa577d97193ce3e650cf1deaabf062321e23bbd6bf6"
+  },
+  {
+    "name": "r8.jar",
+    "url": "https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.13.17/r8-8.13.17.jar",
+    "bytes": 18279079,
+    "published_sha1": "7465bbf108030a46f1dd0c25faf14e5b3953fe8b",
+    "sha256": "d31fd0dc751d48740009cdd9a485126acb1d0d14c59b9f05579479940f4adf74"
+  },
+  {
+    "name": "android-all-16.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/robolectric/android-all/16-robolectric-13921718-2/android-all-16-robolectric-13921718-2.jar",
+    "bytes": 203450935,
+    "published_sha1": "3dfbe85d3b4f62d5304efb59dfb740efc8bb07f9",
+    "sha256": "ead18e465e8a4c2b93a59d7d7a68c1830f3cd8f1b6bcdfd96f45d658ba979ce3"
+  }
+]

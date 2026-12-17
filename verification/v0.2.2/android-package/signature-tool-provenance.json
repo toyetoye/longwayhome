@@ -1,0 +1,15 @@
+{
+  "artifact": "com.android.tools.build:apksig:9.5.3",
+  "url": "https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/9.5.3/apksig-9.5.3.jar",
+  "published_sha1": "4b5fb2950c949258167c18b868e66d7a6f49ec3a",
+  "sha256": "7ae2e5980c77d853e3513074ee7c822bbdcdcde1668889d17faa7fe8bc8aa821",
+  "bytes": 506609,
+  "classfile_major": 52,
+  "licenses": [
+    {
+      "name": "The Apache Software License, Version 2.0",
+      "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+    }
+  ],
+  "use": "Read-only final signature verification, not app runtime or signing"
+}

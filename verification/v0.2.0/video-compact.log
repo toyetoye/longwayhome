@@ -1,0 +1,22 @@
+EGL 1.5
+GL Type: OpenGL
+Version: 4:5:0
+Vendor: Mesa
+Renderer: llvmpipe (LLVM 19.1.7, 256 bits)
+LongWayHome: Depth bits=24, camera near=3 far=240
+3D journey ready
+Pulling into the petrol station
+Pulling into the petrol station
+Pulling into the petrol station
+Pulling into the petrol station
+Pulling into the petrol station
+Pulling into the petrol station
+Pulling into the petrol station
+Pulling into the petrol station
+Refuelling at the roadside station
+Refuelling at the roadside station
+Refuelling at the roadside station
+CAPTURE /workspace/scratch/bc4aed1fbdf4/long-way-home/previews/v0.2.0/video-compact.png
+STATE {"version":2,"seed":927341,"position":113.98857084406097,"speed":0.0,"time":29.000000573693153,"lateral":15.5,"station":114.0,"startPosition":72.03913674428476,"startLateral":2.6,"zoom":1.2249817608374258,"service":3,"charging":1,"committed":-1,"legacyStation":-1.0,"trafficVersion":1,"trafficNextId":9,"trafficNextRoad":35.597855723055076,"trafficLastSync":28.7083338913803,"trafficVehicles":[{"vId":1,"vKind":0,"vChunk":-1,"vModel":0,"vCruise":8.215930047169314,"vX":-2.6,"vZ":-49.2377660556651,"vSpeed":8.215930047169314,"vDistance":192.23776605565897,"vCommitted":-1},{"vId":2,"vKind":0,"vChunk":-1,"vModel":1,"vCruise":8.838341307235188,"vX":-2.6,"vZ":76.15114182331156,"vSpeed":3.437493082685686,"vDistance":251.84885817669308,"vCommitted":-1},{"vId":3,"vKind":1,"vChunk":0,"vModel":0,"vCruise":6.5,"vX":143.43561502776305,"vZ":59.4,"vSpeed":6.5,"vDistance":188.43561502776907,"vCommitted":0},{"vId":4,"vKind":2,"vChunk":0,"vModel":1,"vCruise":6.5,"vX":13.361230301893773,"vZ":64.6,"vSpeed":0.0,"vDistance":64.63876969810788,"vCommitted":-1},{"vId":5,"vKind":0,"vChunk":-1,"vModel":1,"vCruise":9.42074243781019,"vX":-2.6,"vZ":350.7250339586398,"vSpeed":9.42074243781019,"vDistance":197.91410278561906,"vCommitted":-1},{"vId":6,"vKind":1,"vChunk":0,"vModel":0,"vCruise":6.5,"vX":-268.27083063260847,"vZ":59.4,"vSpeed":6.5,"vDistance":51.72916936737825,"vCommitted":-1},{"vId":7,"vKind":0,"vChunk":-1,"vModel":0,"vCruise":8.422153881119945,"vX":-2.6,"vZ":528.7370722647344,"vSpeed":8.422153881119945,"vDistance":65.41206522153558,"vCommitted":-1},{"vId":8,"vKind":2,"vChunk":0,"vModel":2,"vCruise":6.5,"vX":298.2791655253562,"vZ":64.6,"vSpeed":6.5,"vDistance":21.72083447463823,"vCommitted":-1}],"trafficJunctions":[{"jId":0,"jZ":0.0,"jEast":57.15544222847917,"jWest":63.49381443620941}]}
+RENDER_DIAGNOSTICS {"depthBits":24,"loadedChunks":4,"maxLoadedChunks":4,"chunkBuilds":4,"trafficActors":8,"carModel":1}
+UNSAFE_MESH_BYTES 0

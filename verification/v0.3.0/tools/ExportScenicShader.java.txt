@@ -1,0 +1,16 @@
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Files;
+import com.sprocky.longwayhome.core.ScenicShaderProvider;
+import java.nio.file.Files;
+import java.nio.file.Path;
+public final class ExportScenicShader {
+    public static void main(String[] args) throws Exception {
+        Gdx.files = new Lwjgl3Files();
+        ScenicShaderProvider provider = new ScenicShaderProvider();
+        Path output = Path.of(args[0]);
+        Files.createDirectories(output);
+        Files.writeString(output.resolve("scenic.vert"), provider.config.vertexShader);
+        Files.writeString(output.resolve("scenic.frag"), provider.config.fragmentShader);
+        System.out.println("Exported actual ScenicShaderProvider shader sources");
+    }
+}

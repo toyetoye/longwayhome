@@ -1,0 +1,31 @@
+{
+  "name": "woodland-rain-cover",
+  "settings": {
+    "width": 432,
+    "height": 960,
+    "checkpoint": "/workspace/scratch/bc4aed1fbdf4/world-update/LongWayHome-0.3.0/verification/v0.3.0/render-checkpoints/woodland.json",
+    "paused": true,
+    "time": 15.5,
+    "weather": 2,
+    "car": 2,
+    "capture": "/workspace/scratch/bc4aed1fbdf4/world-update/LongWayHome-0.3.0/previews/v0.3.0/woodland-rain-cover.png"
+  },
+  "exitCode": 0,
+  "diagnostics": {
+    "depthBits": 24,
+    "loadedChunks": 6,
+    "maxLoadedChunks": 6,
+    "chunkBuilds": 6,
+    "trafficActors": 2,
+    "pedestrianActors": 0,
+    "visiblePeople": 0,
+    "animatedTrees": 24,
+    "region": "WOODLAND",
+    "carModel": 2
+  },
+  "capture": "previews/v0.3.0/woodland-rain-cover.png",
+  "captureSha256": "ccbbdc54327dc27b8346ee13587d76ff2503b91e9b2f1e2eaeacff27e9df269e",
+  "checkpointSha256": "3e39904aae8c7b2af53827b8a857eec45ddc842c8b868a9de1cef68769c86690",
+  "recovery": null,
+  "renderToolWallSeconds": 1.01
+}

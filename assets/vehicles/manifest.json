@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "originalArt": true,
+  "models": [
+    {
+      "file": "tourer.json",
+      "parts": 41,
+      "vertices": 9471,
+      "triangles": 14662,
+      "bytes": 555580
+    },
+    {
+      "file": "compact.json",
+      "parts": 41,
+      "vertices": 9252,
+      "triangles": 14210,
+      "bytes": 541693
+    },
+    {
+      "file": "trail.json",
+      "parts": 41,
+      "vertices": 10143,
+      "triangles": 15418,
+      "bytes": 592175
+    },
+    {
+      "file": "danfo.json",
+      "parts": 19,
+      "vertices": 5886,
+      "triangles": 9290,
+      "bytes": 337338
+    },
+    {
+      "file": "minibus.json",
+      "parts": 17,
+      "vertices": 4917,
+      "triangles": 7642,
+      "bytes": 280232
+    },
+    {
+      "file": "citybus.json",
+      "parts": 19,
+      "vertices": 6869,
+      "triangles": 10786,
+      "bytes": 393421
+    },
+    {
+      "file": "lorry.json",
+      "parts": 23,
+      "vertices": 5586,
+      "triangles": 8856,
+      "bytes": 312526
+    },
+    {
+      "file": "keke.json",
+      "parts": 22,
+      "vertices": 4366,
+      "triangles": 7596,
+      "bytes": 255052
+    },
+    {
+      "file": "okada.json",
+      "parts": 18,
+      "vertices": 1792,
+      "triangles": 3244,
+      "bytes": 104134
+    },
+    {
+      "file": "boxtruck.json",
+      "parts": 19,
+      "vertices": 4321,
+      "triangles": 6320,
+      "bytes": 232903
+    }
+  ]
+}

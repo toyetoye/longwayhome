@@ -1,0 +1,48 @@
+{
+  "id": "nyc",
+  "atlas": "facades.png",
+  "size": 2048,
+  "cell": 256,
+  "pad": 16,
+  "bayWidth": 4.0,
+  "floorHeight": 3.2,
+  "groundHeight": 3.6,
+  "parapetHeight": 0.8,
+  "schemes": [
+    "red_brick",
+    "brown_brick",
+    "brownstone",
+    "tan_brick",
+    "limestone",
+    "glazed_white"
+  ],
+  "schemeColumns": [
+    "window_lit",
+    "window_dark",
+    "balcony",
+    "aircon",
+    "blank",
+    "ground_wall",
+    "ground_door",
+    "parapet"
+  ],
+  "shopRow": 6,
+  "shops": 8,
+  "miscRow": 7,
+  "misc": [
+    "roof_tar",
+    "roof_gravel",
+    "roof_concrete",
+    "party_wall",
+    "billboard_show",
+    "board",
+    "billboard_jazz",
+    "billboard_bagels"
+  ],
+  "alpha": {
+    "litWindow": 0,
+    "darkWindow": 128,
+    "wall": 255
+  },
+  "source": "art/build_city_nyc.py (drawn by script; invented shop names)"
+}

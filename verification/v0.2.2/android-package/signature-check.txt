@@ -1,0 +1,4 @@
+Signature rules checked with requested Android API range 26..37; no device runtime test
+v2=true, v3=true
+signer SHA-256=376a6233f63be56bff32ad553fed1c9539a971af018aa34872ac0313ece3de97
+warnings=[]

@@ -1,0 +1,29 @@
+{
+  "name": "country-day-cover",
+  "settings": {
+    "width": 432,
+    "height": 960,
+    "checkpoint": "/workspace/scratch/bc4aed1fbdf4/world-update/LongWayHome-0.3.0/verification/v0.3.0/render-checkpoints/country.json",
+    "paused": true,
+    "time": 15.5,
+    "capture": "/workspace/scratch/bc4aed1fbdf4/world-update/LongWayHome-0.3.0/previews/v0.3.0/country-day-cover.png"
+  },
+  "exitCode": 0,
+  "diagnostics": {
+    "depthBits": 24,
+    "loadedChunks": 5,
+    "maxLoadedChunks": 5,
+    "chunkBuilds": 5,
+    "trafficActors": 2,
+    "pedestrianActors": 0,
+    "visiblePeople": 0,
+    "animatedTrees": 5,
+    "region": "COUNTRY",
+    "carModel": 0
+  },
+  "capture": "previews/v0.3.0/country-day-cover.png",
+  "captureSha256": "4dd0e15d44fc7c53f7267375d9a52778e6e0f2a4ec2a4d38c174f5a2efaea6b2",
+  "checkpointSha256": "f9677283c321e5308a92045ef4970709c5ff8eedc02def6c9c8370c5623012c0",
+  "recovery": null,
+  "renderToolWallSeconds": 0.95
+}

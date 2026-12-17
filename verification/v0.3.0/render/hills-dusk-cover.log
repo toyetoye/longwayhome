@@ -1,0 +1,12 @@
+EGL 1.5
+GL Type: OpenGL
+Version: 4:5:0
+Vendor: Mesa
+Renderer: llvmpipe (LLVM 19.1.7, 256 bits)
+LongWayHome: Depth bits=24, camera near=3 far=240
+3D journey ready
+FINAL_GL_NO_ERROR
+CAPTURE /workspace/scratch/bc4aed1fbdf4/world-update/LongWayHome-0.3.0/previews/v0.3.0/hills-dusk-cover.png
+STATE {"version":3,"seed":927341,"directorVersion":1,"directorFrontier":0.0,"position":3192.7999999999997,"speed":6.199999999999974,"time":60.49999999999997,"lateral":2.6,"station":-1.0,"startPosition":3190.0,"startLateral":2.6,"zoom":1.0,"service":0,"charging":0,"committed":-1,"legacyStation":-1.0,"trafficVersion":1,"trafficNextId":3,"trafficNextRoad":68.0,"trafficLastSync":60.0,"trafficVehicles":[{"vId":1,"vKind":0,"vChunk":-1,"vModel":0,"vCruise":8.215930047169314,"vX":-2.6,"vZ":3310.892034976414,"vSpeed":8.215930047169314,"vDistance":4.1079650235846605,"vCommitted":-1},{"vId":2,"vKind":0,"vChunk":-1,"vModel":1,"vCruise":8.838341307235188,"vX":-2.6,"vZ":3495.5808293463724,"vSpeed":8.838341307235188,"vDistance":4.419170653617594,"vCommitted":-1}],"trafficJunctions":[],"streetVersion":1,"streetNextId":1,"streetLastSync":60.0,"streetZones":[],"streetPeople":[]}
+RENDER_DIAGNOSTICS {"depthBits":24,"loadedChunks":6,"maxLoadedChunks":6,"chunkBuilds":6,"trafficActors":2,"pedestrianActors":0,"visiblePeople":0,"animatedTrees":16,"region":"HILLS","carModel":2}
+UNSAFE_MESH_BYTES 0

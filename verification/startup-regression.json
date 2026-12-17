@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "tested_at": "2026-11-26T05:43:39.795297+00:00",
+  "affected_version": "0.1.0",
+  "fixed_version": "0.1.1",
+  "cause": "Constructor-time sticky battery invalidation dereferenced a not-yet-initialized graphics backend.",
+  "verified_order": [
+    "libGDX AndroidWallpaperEngine.onSurfaceCreated creates AndroidLiveWallpaper and assigns app.",
+    "The backend invokes service.onCreateApplication before graphics initialization.",
+    "AndroidJourneyPlatform constructor accepts the sticky ACTION_BATTERY_CHANGED value and synchronously calls requestFrame.",
+    "In 0.1.0 the callback checked app != null but immediately dereferenced app.getGraphics(), which is null before initialize."
+  ],
+  "fix": [
+    "All invalidation callbacks invoke the actual requestFrameIfReady helper, capturing app and graphics and skipping redraw until graphics exists.",
+    "Service explicitly requests a redraw after initialize finishes.",
+    "A Preparing 3D wallpaper breadcrumb and startup exception class are stored in local status preferences; initialization errors also retain their Android log stack trace.",
+    "Existing deep-pause registry retention and shutdown cleanup remain unchanged.",
+    "Shutdown captures the previous graphics reference and clears caches only for an initialized AndroidGraphics instance, avoiding a secondary null dereference after partial initialization failure."
+  ],
+  "test_source": "android/src/test/java/com/sprocky/longwayhome/WallpaperStartupVerification.java",
+  "test_backend": "Actual libGDX 1.14.2 AndroidLiveWallpaper class from the published Android backend AAR.",
+  "method": "Plain JVM test uses new AndroidLiveWallpaper(null) to reproduce real pre-initialization null graphics, then calls the actual service helper. A ready Graphics interface test double counts redraw requests after readiness.",
+  "checks": [
+    "Real backend constructor starts without graphics",
+    "Original 0.1.0 callback throws NullPointerException",
+    "Fixed helper accepts null application and real uninitialized application without throwing",
+    "Post-initialization request reaches ready graphics exactly once",
+    "Later invalidation reaches ready graphics"
+  ],
+  "result_log": "PASS real wallpaper app begins without graphics\nPASS original early redraw NullPointerException reproduced\nPASS early redraw safely waits for graphics initialization\nPASS post-initialization redraw is requested\nPASS later battery/settings redraws still work\nWallpaper startup verification passed\n",
+  "source_sha256": {
+    "android/src/main/java/com/sprocky/longwayhome/JourneyWallpaperService.java": "7e4a415ef5ce54a6c442b99c41fe0bf2ecb1bd8c4e534f6765424b295869ef1f",
+    "android/src/test/java/com/sprocky/longwayhome/WallpaperStartupVerification.java": "3b67b954931db8f52c84be1724b93c05e069f342465206e057655360186448bf"
+  },
+  "java_source_target": 17,
+  "compiler": "JDK 21 javac --release 17",
+  "runtime_classpath_components": [
+    "android/build/startup-verification",
+    "core/build/classes/java/main",
+    "gdx-1.14.2.jar",
+    "gdx-backend-android-1.14.2 AAR classes.jar",
+    "Android SDK platform android-36/android.jar"
+  ],
+  "test_main": "com.sprocky.longwayhome.WallpaperStartupVerification",
+  "limitations": [
+    "This is a focused constructor-order regression, not an emulator or instrumented Android test.",
+    "The fix still requires a repeat installation/preview test on the user device.",
+    "No core rendering or graphics-quality changes were made for this fix."
+  ],
+  "device_retest_after_fix": false,
+  "source_reference": "https://repo.maven.apache.org/maven2/com/badlogicgames/gdx/gdx-backend-android/1.14.2/gdx-backend-android-1.14.2-sources.jar",
+  "portable_regression_command": "./gradlew :android:verifyWallpaperStartup",
+  "portable_regression_result": "Passed independently against the final AGP-compiled service class included in APK 0.1.1.",
+  "portable_classpath": "AGP debug main/unit-test compilation outputs and transformed unit-test JavaCompile classpath, plus Android bootClasspath; no developer-specific cache paths or additional dependencies."
+}

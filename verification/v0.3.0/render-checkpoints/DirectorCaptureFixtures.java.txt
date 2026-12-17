@@ -1,0 +1,33 @@
+import com.sprocky.longwayhome.core.JourneyDirector;
+import com.sprocky.longwayhome.core.JourneySimulation;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+public final class DirectorCaptureFixtures {
+ public static void main(String[] args) throws Exception {
+  Path output=Path.of(args[0]); Files.createDirectories(output);
+  JourneySimulation initial=new JourneySimulation();
+  for(int i=0;i<240;i++) initial.advance(1.0/60,false,50);
+  Files.writeString(output.resolve("crossing.json"),initial.toJson());
+  JourneySimulation planner=new JourneySimulation();
+  List<JourneySimulation.Chunk> route=planner.chunksNear(0,60000);
+  StringBuilder index=new StringBuilder("{\"crossing\":{\"file\":\"crossing.json\",\"time\":"+initial.time()+",\"position\":"+initial.position()+"},\"regions\":[");
+  boolean comma=false;
+  for(JourneyDirector.Region region:JourneyDirector.Region.values()) {
+   JourneySimulation.Chunk selected=null;
+   for(JourneySimulation.Chunk c:route) if(c.region==region && c.terrain!=JourneySimulation.Terrain.TUNNEL) {selected=c;break;}
+   if(selected==null) throw new AssertionError("No fixture region "+region);
+   JourneySimulation world=new JourneySimulation();
+   double at=selected.start+(region==JourneyDirector.Region.TOWN?25:70);
+   String fixture="{\"version\":3,\"directorVersion\":1,\"directorFrontier\":0,\"position\":"+at+",\"time\":60,\"speed\":5}";
+   if(!world.restore(fixture)) throw new AssertionError("Fixture rejected");
+   for(int i=0;i<30;i++) world.advance(1.0/60,false,50);
+   String filename=region.name().toLowerCase()+".json";
+   Files.writeString(output.resolve(filename),world.toJson());
+   if(comma)index.append(',');comma=true;
+   index.append("{\"region\":\"").append(region).append("\",\"file\":\"").append(filename).append("\",\"chunkId\":").append(selected.id).append(",\"terrain\":\"").append(selected.terrain).append("\",\"position\":").append(world.position()).append('}');
+  }
+  Files.writeString(output.resolve("index.json"),index.append("]}").toString());
+  System.out.println(index);
+ }
+}

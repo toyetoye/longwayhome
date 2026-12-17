@@ -1,0 +1,186 @@
+{
+  "package": "com.sprocky.longwayhome",
+  "version_name": "0.2.2",
+  "version_code": 5,
+  "apk_filename": "LongWayHome-0.2.2.apk",
+  "bytes": 4334369,
+  "sha256": "fb4cd0188f0871fc35d024e0c8b5657e4b9ea23b6dc405981e9dd755cec0381e",
+  "signer_sha256": "376a6233f63be56bff32ad553fed1c9539a971af018aa34872ac0313ece3de97",
+  "signature_verifier": "com.android.tools.build:apksig:9.5.3",
+  "signature_rule_check_requested_api_range": [
+    26,
+    37
+  ],
+  "signature_v2_verified": true,
+  "signature_v3_verified": true,
+  "signature_warnings": [],
+  "android_17_device_execution_tested": false,
+  "source_inputs_match_build": true,
+  "unchanged_unsigned_payload_entries": 111,
+  "zip_crc_check": true,
+  "zip_alignment": [
+    {
+      "entry": "lib/arm64-v8a/libgdx.so",
+      "offset": 3833856,
+      "alignment": 16384
+    },
+    {
+      "entry": "lib/x86_64/libgdx.so",
+      "offset": 4014080,
+      "alignment": 16384
+    },
+    {
+      "entry": "res/drawable-hdpi-v4/notification_bg_low_normal.9.png",
+      "offset": 4207180,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-hdpi-v4/notification_bg_low_pressed.9.png",
+      "offset": 4207476,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-hdpi-v4/notification_bg_normal.9.png",
+      "offset": 4207780,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-hdpi-v4/notification_bg_normal_pressed.9.png",
+      "offset": 4208088,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-hdpi-v4/notification_oversize_large_icon_bg.png",
+      "offset": 4208412,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-hdpi-v4/notify_panel_notification_icon_bg.png",
+      "offset": 4209416,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-mdpi-v4/notification_bg_low_normal.9.png",
+      "offset": 4209612,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-mdpi-v4/notification_bg_low_pressed.9.png",
+      "offset": 4209920,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-mdpi-v4/notification_bg_normal.9.png",
+      "offset": 4210228,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-mdpi-v4/notification_bg_normal_pressed.9.png",
+      "offset": 4210536,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-mdpi-v4/notify_panel_notification_icon_bg.png",
+      "offset": 4210856,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-xhdpi-v4/notification_bg_low_normal.9.png",
+      "offset": 4211584,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-xhdpi-v4/notification_bg_low_pressed.9.png",
+      "offset": 4211896,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-xhdpi-v4/notification_bg_normal.9.png",
+      "offset": 4212228,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-xhdpi-v4/notification_bg_normal_pressed.9.png",
+      "offset": 4212544,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-xhdpi-v4/notify_panel_notification_icon_bg.png",
+      "offset": 4212880,
+      "alignment": 4
+    },
+    {
+      "entry": "resources.arsc",
+      "offset": 4224708,
+      "alignment": 4
+    }
+  ],
+  "class_count": 4924,
+  "required_classes_present": [
+    "Lcom/sprocky/longwayhome/JourneyWallpaperService;",
+    "Lcom/sprocky/longwayhome/JourneyLiveWallpaper;",
+    "Lcom/sprocky/longwayhome/WallpaperDiagnostics;",
+    "Lcom/sprocky/longwayhome/core/TrafficSimulation;",
+    "Landroidx/core/app/CoreComponentFactory;",
+    "Landroidx/startup/InitializationProvider;"
+  ],
+  "framework_and_test_classes_absent": true,
+  "native": [
+    {
+      "file": "lib/arm64-v8a/libgdx.so",
+      "sha256": "7f81e8c16e222b7795715c83d7944e225ef9d80116f079a9e985956d4bc193fb",
+      "elf_load_segments": [
+        {
+          "offset": 0,
+          "vaddr": 0,
+          "alignment": 16384
+        },
+        {
+          "offset": 161040,
+          "vaddr": 177424,
+          "alignment": 16384
+        },
+        {
+          "offset": 161928,
+          "vaddr": 194696,
+          "alignment": 16384
+        }
+      ]
+    },
+    {
+      "file": "lib/x86_64/libgdx.so",
+      "sha256": "6b8527a3c338cbf9515462ca5fd3ba1a14ef1f92ad94161e1442eb94270653ca",
+      "elf_load_segments": [
+        {
+          "offset": 0,
+          "vaddr": 0,
+          "alignment": 16384
+        },
+        {
+          "offset": 190160,
+          "vaddr": 206544,
+          "alignment": 16384
+        },
+        {
+          "offset": 191048,
+          "vaddr": 223816,
+          "alignment": 16384
+        }
+      ]
+    }
+  ],
+  "vehicle_asset_paths": [
+    "assets/vehicles/README.md",
+    "assets/vehicles/compact.json",
+    "assets/vehicles/manifest.json",
+    "assets/vehicles/tourer.json",
+    "assets/vehicles/trail.json"
+  ],
+  "core_simulation_groups_passed": 13,
+  "android_jvm_checks": {
+    "startup": 19,
+    "resume": 16,
+    "diagnostics": 10,
+    "scope": "Real app/libGDX code against throwing Android API stubs; no Android device lifecycle or driver emulation."
+  }
+}

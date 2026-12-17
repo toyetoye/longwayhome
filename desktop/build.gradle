@@ -1,0 +1,28 @@
+plugins { id 'application' }
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+application { mainClass = 'com.sprocky.longwayhome.desktop.DesktopLauncher' }
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:${rootProject.gdxVersion}"
+    implementation "org.lwjgl:lwjgl-egl:3.3.3"
+    runtimeOnly "com.badlogicgames.gdx:gdx-platform:${rootProject.gdxVersion}:natives-desktop"
+}
+tasks.withType(JavaExec).configureEach {
+    systemProperty 'org.lwjgl.system.SharedLibraryExtractPath',
+            layout.buildDirectory.dir('native-cache').get().asFile.absolutePath
+}
+tasks.named('run') {
+    workingDir rootProject.file('assets')
+    systemProperties System.properties.findAll { key, value -> key.toString().startsWith('journey.') }
+}
+tasks.register('captureOffscreen', JavaExec) {
+    description = 'Render a deterministic scene PNG through a surfaceless Mesa EGL pbuffer.'
+    group = 'verification'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.sprocky.longwayhome.desktop.OffscreenCapture'
+    workingDir rootProject.file('assets')
+    systemProperties System.properties.findAll { key, value -> key.toString().startsWith('journey.') }
+}

@@ -1,0 +1,287 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "tested_at": "2026-11-26T04:16:36.043096+00:00",
+  "scope": "Actual shared JourneyApplication rendered through a native EGL OpenGL pbuffer; no canvas substitute or generated artwork.",
+  "backend": {
+    "egl": "1.5",
+    "platform": "EGL_MESA_platform_surfaceless",
+    "gl": "OpenGL 4.5 compatibility profile",
+    "vendor": "Mesa",
+    "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "libgdx": "1.14.2",
+    "lwjgl": "3.3.3",
+    "depth_bits": 24,
+    "window_server": false,
+    "sockets": false
+  },
+  "execution": {
+    "working_directory": "/workspace/scratch/bc4aed1fbdf4/long-way-home/assets",
+    "java": "/workspace/scratch/bc4aed1fbdf4/native-tools/jdk21/bin/java",
+    "classpath": "/workspace/scratch/bc4aed1fbdf4/long-way-home/desktop/build/offscreen-classes:/workspace/scratch/bc4aed1fbdf4/long-way-home/desktop/build/install/desktop/lib/*:/workspace/scratch/bc4aed1fbdf4/native-tools/lwjgl-egl-3.3.3.jar",
+    "main_class": "com.sprocky.longwayhome.desktop.OffscreenCapture",
+    "compilation": "javac --release 17 against the actual 1.14.2 core/backend and LWJGL 3.3.3 jars",
+    "gradle_reproduction_task": ":desktop:captureOffscreen",
+    "default_properties": {
+      "frames": 6,
+      "time": 15.5,
+      "weather": 0,
+      "battery": 55,
+      "charging": false,
+      "media": false,
+      "paused": false
+    }
+  },
+  "captures": [
+    {
+      "name": "landscape",
+      "artifact": "previews/landscape.png",
+      "properties": {
+        "width": 1280,
+        "height": 720
+      },
+      "args": [
+        "-Djourney.width=1280",
+        "-Djourney.height=720",
+        "-Djourney.capture=/workspace/scratch/bc4aed1fbdf4/long-way-home/previews/landscape.png"
+      ],
+      "exit_code": 0,
+      "gl_errors": 0,
+      "unsafe_mesh_allocation_delta_bytes": 0
+    },
+    {
+      "name": "portrait",
+      "artifact": "previews/portrait.png",
+      "properties": {
+        "width": 720,
+        "height": 1280,
+        "advance": 10,
+        "paused": true
+      },
+      "args": [
+        "-Djourney.width=720",
+        "-Djourney.height=1280",
+        "-Djourney.advance=10",
+        "-Djourney.paused=true",
+        "-Djourney.capture=/workspace/scratch/bc4aed1fbdf4/long-way-home/previews/portrait.png"
+      ],
+      "exit_code": 0,
+      "gl_errors": 0,
+      "unsafe_mesh_allocation_delta_bytes": 0,
+      "stdout": "EGL 1.5\nGL Type: OpenGL\nVersion: 4:5:0\nVendor: Mesa\nRenderer: llvmpipe (LLVM 19.1.7, 256 bits)\n3D journey ready\nCAPTURE /workspace/scratch/bc4aed1fbdf4/long-way-home/previews/portrait.png\nSTATE {\"version\":1,\"seed\":927341,\"position\":48.63913674,\"speed\":0.00000000,\"time\":10.00000000,\"lateral\":2.60000000,\"station\":-1.00000000,\"startPosition\":0.00000000,\"startLateral\":2.60000000,\"zoom\":1.22983869,\"service\":0,\"charging\":0,\"committed\":-1}\nUNSAFE_MESH_BYTES 0\n"
+    },
+    {
+      "name": "station",
+      "artifact": "previews/station.png",
+      "properties": {
+        "width": 1280,
+        "height": 720,
+        "advance": 30,
+        "charging": true
+      },
+      "args": [
+        "-Djourney.width=1280",
+        "-Djourney.height=720",
+        "-Djourney.advance=30",
+        "-Djourney.charging=true",
+        "-Djourney.capture=/workspace/scratch/bc4aed1fbdf4/long-way-home/previews/station.png"
+      ],
+      "exit_code": 0,
+      "gl_errors": 0,
+      "unsafe_mesh_allocation_delta_bytes": 0
+    },
+    {
+      "name": "night",
+      "artifact": "previews/night.png",
+      "properties": {
+        "width": 720,
+        "height": 1280,
+        "advance": 60,
+        "time": 22,
+        "weather": 2,
+        "media": true
+      },
+      "args": [
+        "-Djourney.width=720",
+        "-Djourney.height=1280",
+        "-Djourney.advance=60",
+        "-Djourney.time=22",
+        "-Djourney.weather=2",
+        "-Djourney.media=true",
+        "-Djourney.capture=/workspace/scratch/bc4aed1fbdf4/long-way-home/previews/night.png"
+      ],
+      "exit_code": 0,
+      "gl_errors": 0,
+      "unsafe_mesh_allocation_delta_bytes": 0,
+      "stdout": "EGL 1.5\nGL Type: OpenGL\nVersion: 4:5:0\nVendor: Mesa\nRenderer: llvmpipe (LLVM 19.1.7, 256 bits)\n3D journey ready\nCAPTURE /workspace/scratch/bc4aed1fbdf4/long-way-home/previews/night.png\nSTATE {\"version\":1,\"seed\":927341,\"position\":420.90580349,\"speed\":8.00000000,\"time\":60.20000001,\"lateral\":2.60000000,\"station\":-1.00000000,\"startPosition\":0.00000000,\"startLateral\":2.60000000,\"zoom\":1.00000000,\"service\":0,\"charging\":0,\"committed\":-1}\nUNSAFE_MESH_BYTES 0\n"
+    },
+    {
+      "name": "context-restored",
+      "artifact": "previews/context-restored.png",
+      "properties": {
+        "width": 720,
+        "height": 1280,
+        "advance": 10,
+        "paused": true,
+        "contextLossCount": 3
+      },
+      "args": [
+        "-Djourney.width=720",
+        "-Djourney.height=1280",
+        "-Djourney.advance=10",
+        "-Djourney.paused=true",
+        "-Djourney.contextLossCount=3",
+        "-Djourney.capture=/workspace/scratch/bc4aed1fbdf4/long-way-home/previews/context-restored.png"
+      ],
+      "exit_code": 0,
+      "gl_errors": 0,
+      "unsafe_mesh_allocation_delta_bytes": 0,
+      "stdout": "EGL 1.5\nGL Type: OpenGL\nVersion: 4:5:0\nVendor: Mesa\nRenderer: llvmpipe (LLVM 19.1.7, 256 bits)\n3D journey ready\nCONTEXT_RECREATED 1\nCONTEXT_RECREATED 2\nCONTEXT_RECREATED 3\nCAPTURE /workspace/scratch/bc4aed1fbdf4/long-way-home/previews/context-restored.png\nSTATE {\"version\":1,\"seed\":927341,\"position\":48.63913674,\"speed\":0.00000000,\"time\":10.00000000,\"lateral\":2.60000000,\"station\":-1.00000000,\"startPosition\":0.00000000,\"startLateral\":2.60000000,\"zoom\":1.22983869,\"service\":0,\"charging\":0,\"committed\":-1}\nUNSAFE_MESH_BYTES 0\n"
+    }
+  ],
+  "context_recovery": {
+    "count": 3,
+    "performed": "Destroyed each EGL context, created a replacement, and ran the same public managed mesh/texture/shader/framebuffer invalidation sequence used by AndroidGraphics.onSurfaceCreated.",
+    "same_paused_state": true,
+    "pixel_identical_to_baseline": true,
+    "baseline": "previews/portrait.png",
+    "result": "previews/context-restored.png",
+    "gl_error_checked_after_each_recreation": true,
+    "unsafe_mesh_allocation_delta_bytes": 0
+  },
+  "resource_policy": {
+    "mesh": "Every scene primitive and ModelCache mesh uses VertexBufferObjectSubData, whose CPU vertex and index buffers are Java-managed direct buffers.",
+    "measurement": "BufferUtils.getAllocatedBytesUnsafe() delta remained zero after each scene. This checks libGDX unsafe-buffer allocations, not total process, GPU, or Java-direct memory.",
+    "framebuffer_invariant": "Exactly one framebuffer exists in this renderer: the shadow map. RecoverableShadowLight clears the old FBO registry and obsolete attachment references before rebuilding. Adding postprocessing or another FBO requires replacing this policy.",
+    "pinned_library_issue": "In libGDX 1.14.2 GLFrameBuffer.invalidateAllFrameBuffers iterates a live array while build() appends to it. An unpatched actual context-recreation test was killed (exit 137); source inspection confirmed unbounded registration. The helper prevents that growth, and the final three-cycle test passed.",
+    "service_policy": "The wallpaper service retains managed resource registries during deep pause, and clears them after its GL thread stops during actual service destruction."
+  },
+  "video": {
+    "artifact": "previews/journey-preview.mp4",
+    "width": 720,
+    "height": 1280,
+    "codec": "H.264",
+    "fps": 30,
+    "frames": 810,
+    "duration_seconds": 27,
+    "silent": true,
+    "decode_verification": "ffmpeg decoded the full final MP4 with no errors.",
+    "timing": "Offline deterministic scene simulation at 1/30 second per rendered frame; this is not a device frame-rate benchmark.",
+    "segments": [
+      {
+        "name": "town",
+        "start_seconds": 0,
+        "duration_seconds": 13,
+        "properties": {
+          "width": 720,
+          "height": 1280,
+          "frames": 390
+        },
+        "args": [
+          "-Djourney.width=720",
+          "-Djourney.height=1280",
+          "-Djourney.frames=390",
+          "-Djourney.frameDir=/workspace/scratch/bc4aed1fbdf4/long-way-home/desktop/build/frame-sequences/town",
+          "-Djourney.capture=/workspace/scratch/bc4aed1fbdf4/long-way-home/desktop/build/frame-sequences/town-last.png"
+        ],
+        "gl_errors": 0,
+        "unsafe_mesh_allocation_delta_bytes": 0
+      },
+      {
+        "name": "charging",
+        "start_seconds": 13,
+        "duration_seconds": 9,
+        "properties": {
+          "width": 720,
+          "height": 1280,
+          "frames": 270,
+          "advance": 20,
+          "charging": true
+        },
+        "args": [
+          "-Djourney.width=720",
+          "-Djourney.height=1280",
+          "-Djourney.frames=270",
+          "-Djourney.advance=20",
+          "-Djourney.charging=true",
+          "-Djourney.frameDir=/workspace/scratch/bc4aed1fbdf4/long-way-home/desktop/build/frame-sequences/charging",
+          "-Djourney.capture=/workspace/scratch/bc4aed1fbdf4/long-way-home/desktop/build/frame-sequences/charging-last.png"
+        ],
+        "gl_errors": 0,
+        "unsafe_mesh_allocation_delta_bytes": 0
+      },
+      {
+        "name": "rain",
+        "start_seconds": 22,
+        "duration_seconds": 5,
+        "properties": {
+          "width": 720,
+          "height": 1280,
+          "frames": 150,
+          "advance": 60,
+          "time": 22,
+          "weather": 2,
+          "media": true
+        },
+        "args": [
+          "-Djourney.width=720",
+          "-Djourney.height=1280",
+          "-Djourney.frames=150",
+          "-Djourney.advance=60",
+          "-Djourney.time=22",
+          "-Djourney.weather=2",
+          "-Djourney.media=true",
+          "-Djourney.frameDir=/workspace/scratch/bc4aed1fbdf4/long-way-home/desktop/build/frame-sequences/rain",
+          "-Djourney.capture=/workspace/scratch/bc4aed1fbdf4/long-way-home/desktop/build/frame-sequences/rain-last.png"
+        ],
+        "gl_errors": 0,
+        "unsafe_mesh_allocation_delta_bytes": 0
+      }
+    ],
+    "encoding": "Each PNG sequence: ffmpeg -framerate 30 -i frame-%05d.png -an -c:v libx264 -threads 2 -preset medium -crf 20 -pix_fmt yuv420p -movflags +faststart; identical streams concatenated with -c copy."
+  },
+  "limitations": [
+    "This does not test Android installation, WallpaperService preview/applied surface ordering, charger/music broadcasts on a real device, launcher rotation behavior, or screen-off lifecycle.",
+    "Rendering used Mesa desktop OpenGL; Android OpenGL ES drivers, depth precision, battery consumption and hardware performance still require device testing.",
+    "The current scene is a first native graphics milestone. The cutaway station canopy intentionally exposes the car and pump; visual polish and asset detailing remain iterative.",
+    "The MP4 contains three separately initialized review scenarios and hard cuts between them, not one uninterrupted recorded Android journey."
+  ],
+  "source_sha256": {
+    "core/src/main/java/com/sprocky/longwayhome/core/JourneyApplication.java": "5f3b61ca51db4132671e903152de40f8b3c12b928aff183d11a83707c166d945",
+    "core/src/main/java/com/sprocky/longwayhome/core/JourneySimulation.java": "2b45cdbc3ee32d11d6339124dc0b0f9dd79199408208fbc4c851e02275607ff0",
+    "core/src/main/java/com/sprocky/longwayhome/core/RecoverableShadowLight.java": "8fdf08d627cf90d1eeee61213dfb7454fd1fb37b157f065beed1f8cf58e43caa",
+    "desktop/src/main/java/com/sprocky/longwayhome/desktop/OffscreenCapture.java": "8c6b124b3991af0616fe9726425a00e85bd4f0a599b010da7be86c056b84356f"
+  },
+  "artifacts": {
+    "previews/landscape.png": {
+      "bytes": 104118,
+      "sha256": "7bd98e49b045069b87caa34d5b59f88956f14f0d357b7e0ee5768b9682dc6e19"
+    },
+    "previews/portrait.png": {
+      "bytes": 87581,
+      "sha256": "647d9059318228a0cb0396787a5b7702fe44f60c0f2686d747c8318a1ea5cbe4"
+    },
+    "previews/station.png": {
+      "bytes": 97008,
+      "sha256": "bfe03466992c7d77e5c216df145dbb4da672640f06c126f189e753d21f4a9dad"
+    },
+    "previews/night.png": {
+      "bytes": 79001,
+      "sha256": "bd1f3c6e9f843e8095d5beb639541c64d39948c4acaa9347ca3cd6dc4865a99a"
+    },
+    "previews/context-restored.png": {
+      "bytes": 87581,
+      "sha256": "647d9059318228a0cb0396787a5b7702fe44f60c0f2686d747c8318a1ea5cbe4"
+    },
+    "previews/journey-preview.mp4": {
+      "bytes": 6169880,
+      "sha256": "43267766b16aabd37a9997c29f84d50a22453b54d1b27007092f0418fd929d60"
+    }
+  },
+  "primary_references": [
+    "https://repo.maven.apache.org/maven2/com/badlogicgames/gdx/gdx/1.14.2/gdx-1.14.2-sources.jar",
+    "https://repo.maven.apache.org/maven2/com/badlogicgames/gdx/gdx-backend-android/1.14.2/gdx-backend-android-1.14.2-sources.jar",
+    "https://registry.khronos.org/EGL/extensions/MESA/EGL_MESA_platform_surfaceless.txt",
+    "https://docs.mesa3d.org/egl.html"
+  ]
+}

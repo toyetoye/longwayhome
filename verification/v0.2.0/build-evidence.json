@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "apk_sha256": "22367ef2f9b8761b097688fbfced352a30d40fdd76565290865cf00c0eb43956",
+  "apk_bytes": 4450724,
+  "build": "successful",
+  "simulation_groups_passed": 12,
+  "startup_settings_depth_assertions_passed": 19,
+  "android_lint": {
+    "Warning:ApplySharedPref": 1,
+    "Warning:DataExtractionRules": 1,
+    "Warning:SetTextI18n": 2
+  },
+  "packaged_vehicle_asset_sha256": {
+    "tourer.json": "869ef59a508a83a714c95a5eeb82efb8576fa4de1415f2ec49a336eff34cebfb",
+    "compact.json": "441b139329d9872f9fe9688308160b202fee45951fe417aa20a4910333763f99",
+    "trail.json": "b1bf2f490fef1a8072d284e7e761038572b173a6727e37b65155b98a1167691e"
+  },
+  "renderer_cases": 7,
+  "physical_phone_validation": "pending user installation of this exact APK",
+  "runtime_source_and_assets_changed_after_final_build": false
+}

@@ -1,0 +1,11 @@
+EGL 1.5
+GL Type: OpenGL
+Version: 4:5:0
+Vendor: Mesa
+Renderer: llvmpipe (LLVM 19.1.7, 256 bits)
+LongWayHome: Depth bits=24, camera near=3 far=240
+3D journey ready
+CAPTURE /workspace/scratch/bc4aed1fbdf4/long-way-home/previews/v0.2.0/tourer-portrait.png
+STATE {"version":2,"seed":927341,"position":48.63913674428519,"speed":0.0,"time":11.0,"lateral":2.6,"station":-1.0,"startPosition":0.0,"startLateral":2.6,"zoom":1.2299640066360087,"service":0,"charging":0,"committed":-1,"legacyStation":-1.0,"trafficVersion":1,"trafficNextId":6,"trafficNextRoad":21.241464720250754,"trafficLastSync":10.591666666666706,"trafficVehicles":[{"vId":1,"vKind":0,"vChunk":-1,"vModel":0,"vCruise":8.215930047169314,"vX":-2.6,"vZ":74.36124398343333,"vSpeed":0.0,"vDistance":68.63875601657135,"vCommitted":-1},{"vId":2,"vKind":0,"vChunk":-1,"vModel":1,"vCruise":8.838341307235188,"vX":-2.6,"vZ":230.7782456204183,"vSpeed":8.838341307235188,"vDistance":97.22175437958636,"vCommitted":-1},{"vId":3,"vKind":1,"vChunk":0,"vModel":0,"vCruise":6.5,"vX":26.435611298753344,"vZ":59.4,"vSpeed":6.5,"vDistance":71.43561129875248,"vCommitted":0},{"vId":4,"vKind":2,"vChunk":0,"vModel":1,"vCruise":6.5,"vX":13.361230301893773,"vZ":64.6,"vSpeed":0.0,"vDistance":64.63876969810788,"vCommitted":-1},{"vId":5,"vKind":0,"vChunk":-1,"vModel":1,"vCruise":9.42074243781019,"vX":-2.6,"vZ":520.298403243887,"vSpeed":9.42074243781019,"vDistance":28.340733500412238,"vCommitted":-1}],"trafficJunctions":[{"jId":0,"jZ":0.0,"jEast":21.047259563215825,"jWest":25.662457412396087}]}
+RENDER_DIAGNOSTICS {"depthBits":24,"loadedChunks":3,"maxLoadedChunks":3,"chunkBuilds":3,"trafficActors":5,"carModel":0}
+UNSAFE_MESH_BYTES 0

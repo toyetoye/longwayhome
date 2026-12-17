@@ -1,0 +1,6 @@
+PASS real wallpaper app begins without graphics
+PASS original early redraw NullPointerException reproduced
+PASS early redraw safely waits for graphics initialization
+PASS post-initialization redraw is requested
+PASS later battery/settings redraws still work
+Wallpaper startup verification passed

@@ -1,0 +1,109 @@
+Picked up JAVA_TOOL_OPTIONS: -XX:-UsePerfData -Djavax.net.ssl.trustStore=/workspace/scratch/bc4aed1fbdf4/native-tools/java-cacerts -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=43305 -Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=43305
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.8/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :core:compileJava UP-TO-DATE
+> Task :android:copyAndroidNatives UP-TO-DATE
+> Task :android:preBuild UP-TO-DATE
+> Task :android:preDebugBuild UP-TO-DATE
+> Task :android:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :core:processResources NO-SOURCE
+> Task :core:classes UP-TO-DATE
+> Task :android:javaPreCompileDebug UP-TO-DATE
+> Task :core:jar UP-TO-DATE
+> Task :core:compileVerificationJava UP-TO-DATE
+> Task :core:processVerificationResources NO-SOURCE
+> Task :core:verificationClasses UP-TO-DATE
+> Task :android:checkDebugAarMetadata UP-TO-DATE
+> Task :android:processDebugNavigationResources UP-TO-DATE
+> Task :android:compileDebugNavigationResources UP-TO-DATE
+> Task :android:generateDebugResValues UP-TO-DATE
+> Task :android:mapDebugSourceSetPaths UP-TO-DATE
+> Task :android:generateDebugResources UP-TO-DATE
+> Task :android:mergeDebugResources UP-TO-DATE
+> Task :android:packageDebugResources UP-TO-DATE
+> Task :android:parseDebugLocalResources UP-TO-DATE
+> Task :android:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :android:extractDeepLinksDebug UP-TO-DATE
+> Task :android:processDebugMainManifest UP-TO-DATE
+> Task :android:processDebugManifest UP-TO-DATE
+> Task :android:processDebugManifestForPackage UP-TO-DATE
+> Task :android:processDebugResources UP-TO-DATE
+> Task :android:compileDebugJavaWithJavac UP-TO-DATE
+> Task :android:mergeDebugShaders UP-TO-DATE
+> Task :android:compileDebugShaders NO-SOURCE
+> Task :android:generateDebugAssets UP-TO-DATE
+> Task :android:mergeDebugAssets
+> Task :android:desugarDebugFileDependencies UP-TO-DATE
+> Task :android:dexBuilderDebug UP-TO-DATE
+> Task :android:compressDebugAssets
+> Task :android:mergeDebugGlobalSynthetics UP-TO-DATE
+> Task :android:processDebugJavaRes NO-SOURCE
+> Task :android:mergeDebugJavaResource UP-TO-DATE
+> Task :android:checkDebugDuplicateClasses UP-TO-DATE
+> Task :android:mergeExtDexDebug UP-TO-DATE
+> Task :android:mergeLibDexDebug UP-TO-DATE
+> Task :android:mergeProjectDexDebug UP-TO-DATE
+> Task :android:mergeDebugJniLibFolders UP-TO-DATE
+> Task :android:mergeDebugNativeLibs UP-TO-DATE
+> Task :android:stripDebugDebugSymbols UP-TO-DATE
+> Task :android:validateSigningDebug UP-TO-DATE
+> Task :android:writeDebugAppMetadata UP-TO-DATE
+> Task :android:writeDebugSigningConfigVersions UP-TO-DATE
+> Task :android:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :android:preDebugUnitTestBuild UP-TO-DATE
+> Task :android:javaPreCompileDebugUnitTest UP-TO-DATE
+> Task :android:compileDebugUnitTestJavaWithJavac UP-TO-DATE
+
+> Task :android:verifyWallpaperStartup
+Picked up JAVA_TOOL_OPTIONS: -XX:-UsePerfData -Djavax.net.ssl.trustStore=/workspace/scratch/bc4aed1fbdf4/native-tools/java-cacerts -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=43305 -Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=43305
+PASS real wallpaper app begins without graphics
+PASS original early redraw NullPointerException reproduced
+PASS early redraw safely waits for graphics initialization
+PASS post-initialization redraw is requested
+PASS later battery/settings redraws still work
+PASS upgrading an existing installation defaults to Tourer
+PASS vehicle choice 0 survives a fresh preferences read
+PASS vehicle choice 1 survives a fresh preferences read
+PASS vehicle choice 2 survives a fresh preferences read
+PASS unknown stored vehicle identifier safely selects Tourer
+PASS old platform constructor remains compatible
+PASS vehicle selection preserves the device and atmosphere signals
+PASS negative vehicle identifier is safe at the renderer boundary
+PASS depth probe reuses an existing display without terminating its owner
+PASS supported depth24 probe balances its own display initialization
+PASS missing depth24 keeps the depth16 initialization path
+PASS failed EGL initialization does not terminate or inspect a foreign display
+PASS driver exception falls back and releases only our initialization
+PASS driver exception never tears down an existing display
+Wallpaper startup verification passed
+
+> Task :android:preDebugAndroidTestBuild SKIPPED
+> Task :android:generateDebugAndroidTestResValues UP-TO-DATE
+> Task :android:generateDebugAndroidTestLintModel UP-TO-DATE
+> Task :android:extractProguardFiles UP-TO-DATE
+> Task :android:generateDebugLintReportModel
+> Task :android:generateDebugUnitTestLintModel UP-TO-DATE
+
+> Task :core:verifySimulation
+Picked up JAVA_TOOL_OPTIONS: -XX:-UsePerfData -Djavax.net.ssl.trustStore=/workspace/scratch/bc4aed1fbdf4/native-tools/java-cacerts -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=43305 -Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=43305
+{"passed":12,"checks":["Red-line safety, bounded acceleration, green restart and zoom","Save/restore continues identical world and motion","Frame-rate independence","Charging, full battery, saved station and unplug departure","Charging waits for safe land and preserves the surrounding terrain","Route chunks persist and vary beyond a fixed four-scene cycle","Permanent stations do not change when charging is toggled","Legacy refuelling checkpoints keep the saved forecourt until out of view","Ten-minute traffic journey: continuous identities, offscreen arrival and safe crossings","Parked hero does not freeze traffic, wheels or junction clearance","Traffic state and future arrivals survive checkpoint restore","Distant checkpoint keeps bounded active chunks and stable profile identity"]}
+
+> Task :android:lintAnalyzeDebugAndroidTest UP-TO-DATE
+> Task :android:lintAnalyzeDebugUnitTest UP-TO-DATE
+> Task :android:packageDebug
+> Task :android:createDebugApkListingFileRedirect UP-TO-DATE
+> Task :android:assembleDebug
+> Task :android:lintAnalyzeDebug
+> Task :android:lintReportDebug UP-TO-DATE
+> Task :android:lintDebug
+
+[Incubating] Problems report is available at: file:///workspace/scratch/bc4aed1fbdf4/long-way-home/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14.8/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 15s
+55 actionable tasks: 8 executed, 47 up-to-date

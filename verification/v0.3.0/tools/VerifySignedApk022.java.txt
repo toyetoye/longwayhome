@@ -1,0 +1,23 @@
+import com.android.apksig.ApkVerifier;
+import java.io.File;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+
+/** Read-only certificate and APK-signature verification; no key material. */
+public final class VerifySignedApk022 {
+    public static void main(String[] args) throws Exception {
+        ApkVerifier.Result result = new ApkVerifier.Builder(new File(args[0]))
+                .setMinCheckedPlatformVersion(26).setMaxCheckedPlatformVersion(37).build().verify();
+        if (!result.isVerified() || !result.getErrors().isEmpty())
+            throw new AssertionError("APK signature errors: "+result.getErrors());
+        if (result.getSignerCertificates().size() != 1) throw new AssertionError("Unexpected signer count");
+        String fingerprint = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(result.getSignerCertificates().get(0).getEncoded()));
+        if (!fingerprint.equals(args[1])) throw new AssertionError("Signing identity differs from previous app");
+        System.out.println("Signature rules checked with requested Android API range 26..37; no device runtime test");
+        System.out.println("v2="+result.isVerifiedUsingV2Scheme()+", v3="+result.isVerifiedUsingV3Scheme());
+        System.out.println("signer SHA-256="+fingerprint);
+        System.out.println("warnings="+result.getWarnings());
+        if (!result.getWarnings().isEmpty()) throw new AssertionError("Unexpected signature warnings");
+    }
+}

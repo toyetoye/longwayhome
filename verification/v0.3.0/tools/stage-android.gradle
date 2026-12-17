@@ -1,0 +1,22 @@
+gradle.projectsEvaluated {
+    def appProject = gradle.rootProject.project(':android')
+    appProject.tasks.register('stageOpenSourceBuildInputs') {
+        doLast {
+            def destination = new File('/workspace/scratch/bc4aed1fbdf4/fold-toolchain/android-inputs')
+            destination.mkdirs()
+            def manifests = []
+            ['debugRuntimeClasspath', 'natives'].each { name ->
+                def artifacts = appProject.configurations.getByName(name).resolvedConfiguration.resolvedArtifacts
+                artifacts.each { artifact ->
+                    def coordinate = artifact.moduleVersion.id.toString()
+                    def target = new File(destination, artifact.file.name)
+                    appProject.copy { from artifact.file; into destination }
+                    manifests << [configuration:name,coordinate:coordinate,file:target.absolutePath,type:artifact.type,classifier:artifact.classifier]
+                }
+            }
+            new File(destination, 'dependencies.json').text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(manifests))
+            new File(destination, 'tool-classpath.txt').text = gradle.rootProject.buildscript.configurations.classpath.files.collect { it.absolutePath }.join(File.pathSeparator)
+            println('Staged ' + manifests.size() + ' resolved dependency artifacts')
+        }
+    }
+}

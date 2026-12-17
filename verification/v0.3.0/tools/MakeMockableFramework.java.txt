@@ -1,0 +1,70 @@
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
+
+/**
+ * API-only Android fixture for plain-JVM boundary tests. All framework method
+ * bodies throw; class initializers are empty. Application and libGDX code remain
+ * real. This fixture never supplies framework behaviour and is never packaged.
+ * The source is the independently distributed Apache android-all framework.
+ */
+public final class MakeMockableFramework {
+    public static void main(String[] args) throws Exception {
+        Path output = Path.of(args[1]);
+        Path temporary = output.resolveSibling(output.getFileName()+".partial");
+        try (ZipFile input = new ZipFile(args[0]);
+             ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(temporary))) {
+            var entries = input.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry entry = entries.nextElement();
+                if (!entry.getName().endsWith(".class")) continue;
+                byte[] bytes;
+                try (InputStream stream = input.getInputStream(entry)) { bytes = stream.readAllBytes(); }
+                ClassReader reader = new ClassReader(bytes);
+                ClassWriter writer = new ClassWriter(0);
+                reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
+                    @Override public MethodVisitor visitMethod(int access, String name, String descriptor,
+                                                               String signature, String[] exceptions) {
+                        int outputAccess = access & ~Opcodes.ACC_NATIVE;
+                        MethodVisitor delegate = super.visitMethod(outputAccess, name, descriptor, signature, exceptions);
+                        if ((access & Opcodes.ACC_ABSTRACT) != 0) return delegate;
+                        return new MethodVisitor(Opcodes.ASM9, delegate) {
+                            @Override public void visitEnd() {
+                                visitCode();
+                                int locals = (access & Opcodes.ACC_STATIC) == 0 ? 1 : 0;
+                                for (Type argument : Type.getArgumentTypes(descriptor)) locals += argument.getSize();
+                                if (name.equals("<clinit>")) {
+                                    visitInsn(Opcodes.RETURN);
+                                    visitMaxs(0, locals);
+                                } else {
+                                    visitTypeInsn(Opcodes.NEW, "java/lang/RuntimeException");
+                                    visitInsn(Opcodes.DUP);
+                                    visitLdcInsn("Android framework method is unavailable in this local JVM test");
+                                    visitMethodInsn(Opcodes.INVOKESPECIAL, "java/lang/RuntimeException", "<init>",
+                                            "(Ljava/lang/String;)V", false);
+                                    visitInsn(Opcodes.ATHROW);
+                                    visitMaxs(3, locals);
+                                }
+                                super.visitEnd();
+                            }
+                        };
+                    }
+                }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                out.putNextEntry(new ZipEntry(entry.getName()));
+                out.write(writer.toByteArray());
+                out.closeEntry();
+            }
+        }
+        Files.move(temporary, output, StandardCopyOption.REPLACE_EXISTING);
+    }
+}

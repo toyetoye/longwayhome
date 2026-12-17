@@ -1,0 +1,29 @@
+{
+  "name": "town-day-cover",
+  "settings": {
+    "width": 432,
+    "height": 960,
+    "checkpoint": "/workspace/scratch/bc4aed1fbdf4/world-update/LongWayHome-0.3.0/verification/v0.3.0/render-checkpoints/crossing.json",
+    "paused": true,
+    "time": 15.5,
+    "capture": "/workspace/scratch/bc4aed1fbdf4/world-update/LongWayHome-0.3.0/previews/v0.3.0/town-day-cover.png"
+  },
+  "exitCode": 0,
+  "diagnostics": {
+    "depthBits": 24,
+    "loadedChunks": 4,
+    "maxLoadedChunks": 4,
+    "chunkBuilds": 4,
+    "trafficActors": 4,
+    "pedestrianActors": 4,
+    "visiblePeople": 3,
+    "animatedTrees": 2,
+    "region": "TOWN",
+    "carModel": 0
+  },
+  "capture": "previews/v0.3.0/town-day-cover.png",
+  "captureSha256": "48f6830954f581c5bf0b6f514ba7f75bc352d3d18a33a75deb58541f47c960b7",
+  "checkpointSha256": "fda0061679e516cf314cdd1c8b539c32d422a71c3abf409db2f292fb1ca93f8d",
+  "recovery": null,
+  "renderToolWallSeconds": 1.3
+}

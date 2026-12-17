@@ -1,0 +1,174 @@
+{
+  "package": "com.sprocky.longwayhome",
+  "versionName": "0.3.0",
+  "versionCode": 6,
+  "minSdk": 26,
+  "targetSdk": 36,
+  "signedApk": "LongWayHome-0.3.0.apk",
+  "bytes": 3955908,
+  "sha256": "c6eebe19c84eb33962f2e8c4f02abd95775d874d851b9f02f312be00b96cc76d",
+  "certificateSha256": "376a6233f63be56bff32ad553fed1c9539a971af018aa34872ac0313ece3de97",
+  "signatureScope": "apksig 9.5.3 requested Android API 26..37 rules; no device runtime test",
+  "v2": true,
+  "v3": true,
+  "signatureWarnings": [],
+  "unchangedUnsignedPayloadEntries": 108,
+  "storedEntryAlignment": [
+    {
+      "entry": "lib/arm64-v8a/libgdx.so",
+      "offset": 3457024,
+      "alignment": 16384
+    },
+    {
+      "entry": "lib/x86_64/libgdx.so",
+      "offset": 3637248,
+      "alignment": 16384
+    },
+    {
+      "entry": "res/drawable-hdpi-v4/notification_bg_low_normal.9.png",
+      "offset": 3830348,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-hdpi-v4/notification_bg_low_pressed.9.png",
+      "offset": 3830644,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-hdpi-v4/notification_bg_normal.9.png",
+      "offset": 3830948,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-hdpi-v4/notification_bg_normal_pressed.9.png",
+      "offset": 3831256,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-hdpi-v4/notification_oversize_large_icon_bg.png",
+      "offset": 3831580,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-hdpi-v4/notify_panel_notification_icon_bg.png",
+      "offset": 3832584,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-mdpi-v4/notification_bg_low_normal.9.png",
+      "offset": 3832780,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-mdpi-v4/notification_bg_low_pressed.9.png",
+      "offset": 3833088,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-mdpi-v4/notification_bg_normal.9.png",
+      "offset": 3833396,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-mdpi-v4/notification_bg_normal_pressed.9.png",
+      "offset": 3833704,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-mdpi-v4/notify_panel_notification_icon_bg.png",
+      "offset": 3834024,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-xhdpi-v4/notification_bg_low_normal.9.png",
+      "offset": 3834752,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-xhdpi-v4/notification_bg_low_pressed.9.png",
+      "offset": 3835064,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-xhdpi-v4/notification_bg_normal.9.png",
+      "offset": 3835396,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-xhdpi-v4/notification_bg_normal_pressed.9.png",
+      "offset": 3835712,
+      "alignment": 4
+    },
+    {
+      "entry": "res/drawable-xhdpi-v4/notify_panel_notification_icon_bg.png",
+      "offset": 3836048,
+      "alignment": 4
+    },
+    {
+      "entry": "resources.arsc",
+      "offset": 3847876,
+      "alignment": 4
+    }
+  ],
+  "nativeLibraries": [
+    {
+      "entry": "lib/arm64-v8a/libgdx.so",
+      "sha256": "7f81e8c16e222b7795715c83d7944e225ef9d80116f079a9e985956d4bc193fb",
+      "loadSegments": [
+        {
+          "offset": 0,
+          "virtualAddress": 0,
+          "alignment": 16384
+        },
+        {
+          "offset": 161040,
+          "virtualAddress": 177424,
+          "alignment": 16384
+        },
+        {
+          "offset": 161928,
+          "virtualAddress": 194696,
+          "alignment": 16384
+        }
+      ]
+    },
+    {
+      "entry": "lib/x86_64/libgdx.so",
+      "sha256": "6b8527a3c338cbf9515462ca5fd3ba1a14ef1f92ad94161e1442eb94270653ca",
+      "loadSegments": [
+        {
+          "offset": 0,
+          "virtualAddress": 0,
+          "alignment": 16384
+        },
+        {
+          "offset": 190160,
+          "virtualAddress": 206544,
+          "alignment": 16384
+        },
+        {
+          "offset": 191048,
+          "virtualAddress": 223816,
+          "alignment": 16384
+        }
+      ]
+    }
+  ],
+  "dexClassCount": 4940,
+  "requiredClasses": [
+    "Landroidx/core/app/CoreComponentFactory;",
+    "Landroidx/startup/InitializationProvider;",
+    "Lcom/sprocky/longwayhome/JourneyLiveWallpaper;",
+    "Lcom/sprocky/longwayhome/JourneyWallpaperService;",
+    "Lcom/sprocky/longwayhome/WallpaperDiagnostics;",
+    "Lcom/sprocky/longwayhome/core/JourneyApplication;",
+    "Lcom/sprocky/longwayhome/core/JourneyDirector;",
+    "Lcom/sprocky/longwayhome/core/JourneySimulation;",
+    "Lcom/sprocky/longwayhome/core/ScenicShaderProvider;",
+    "Lcom/sprocky/longwayhome/core/StreetLifeSimulation;",
+    "Lcom/sprocky/longwayhome/core/TrafficSimulation;"
+  ],
+  "frameworkOrTestClassesPackaged": false,
+  "frozenSourceHashCount": 38,
+  "allFrozenSourceHashesMatched": true
+}

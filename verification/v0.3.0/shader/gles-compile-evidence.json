@@ -1,0 +1,63 @@
+{
+  "scope": "Actual shader compile/link with desktop Mesa EGL GLES driver; not Android instrumentation or phone testing",
+  "eglVersion": "1.5",
+  "glVersion": "OpenGL ES 3.2 Mesa 25.0.7-2+deb13u1",
+  "glRenderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "shaderSha256": {
+    "scenic.vert": "c09445fa933ac2fdb850134eab6575f48a4b8e4a13b00901ad54f5a5d540b52c",
+    "scenic.frag": "8c6633737c87e4ab5ceb95cd92efaea0ba1c4bb9b5433fc027665c5d2ff08689"
+  },
+  "cases": [
+    {
+      "name": "scenery-shadow",
+      "compiled": true,
+      "linked": true,
+      "vertexLog": "",
+      "fragmentLog": "",
+      "linkLog": ""
+    },
+    {
+      "name": "scenery-no-shadow",
+      "compiled": true,
+      "linked": true,
+      "vertexLog": "",
+      "fragmentLog": "",
+      "linkLog": ""
+    },
+    {
+      "name": "scenery-unlit",
+      "compiled": true,
+      "linked": true,
+      "vertexLog": "",
+      "fragmentLog": "",
+      "linkLog": ""
+    },
+    {
+      "name": "untagged-shadow",
+      "compiled": true,
+      "linked": true,
+      "vertexLog": "",
+      "fragmentLog": "",
+      "linkLog": ""
+    },
+    {
+      "name": "untagged-emissive",
+      "compiled": true,
+      "linked": true,
+      "vertexLog": "",
+      "fragmentLog": "",
+      "linkLog": ""
+    },
+    {
+      "name": "untagged-blended",
+      "compiled": true,
+      "linked": true,
+      "vertexLog": "",
+      "fragmentLog": "",
+      "linkLog": ""
+    }
+  ],
+  "result": "PASS",
+  "providerSourceSha256": "0bd5bd05fe79e5d30729205ed249f4b49c004bd44509ca2a1af5e33648a2952e",
+  "exporterSourceSha256": "42662d70b84caa249a767c6b42357409dd5c4a7c8812b02503ff80f2ebb5d9ae"
+}

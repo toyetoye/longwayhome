@@ -1,0 +1,11 @@
+EGL 1.5
+GL Type: OpenGL
+Version: 4:5:0
+Vendor: Mesa
+Renderer: llvmpipe (LLVM 19.1.7, 256 bits)
+LongWayHome: Depth bits=24, camera near=3 far=240
+3D journey ready
+CAPTURE /workspace/scratch/bc4aed1fbdf4/long-way-home/previews/v0.2.0/compact-refuelling.png
+STATE {"version":2,"seed":927341,"position":113.9885708452534,"speed":0.0,"time":29.999999999998938,"lateral":15.5,"station":114.0,"startPosition":72.03913674428476,"startLateral":2.6,"zoom":1.2288802792671598,"service":3,"charging":1,"committed":-1,"legacyStation":-1.0,"trafficVersion":1,"trafficNextId":9,"trafficNextRoad":35.59785555442377,"trafficLastSync":29.908333333332276,"trafficVehicles":[{"vId":1,"vKind":0,"vChunk":-1,"vModel":0,"vCruise":8.215930047169314,"vX":-2.6,"vZ":-57.453691389399076,"vSpeed":8.215930047169314,"vDistance":200.45369138939444,"vCommitted":-1},{"vId":2,"vKind":0,"vChunk":-1,"vModel":1,"vCruise":8.838341307235188,"vX":-2.6,"vZ":74.36232694972956,"vSpeed":0.09195733893490665,"vDistance":253.63767305027517,"vCommitted":-1},{"vId":3,"vKind":1,"vChunk":0,"vModel":0,"vCruise":6.5,"vX":149.935611298749,"vZ":59.4,"vSpeed":6.5,"vDistance":194.93561129875502,"vCommitted":0},{"vId":4,"vKind":2,"vChunk":0,"vModel":1,"vCruise":6.5,"vX":13.361230301893773,"vZ":64.6,"vSpeed":0.0,"vDistance":64.63876969810788,"vCommitted":-1},{"vId":5,"vKind":0,"vChunk":-1,"vModel":1,"vCruise":9.42074243781019,"vX":-2.6,"vZ":341.30429692545823,"vSpeed":9.42074243781019,"vDistance":207.33483981879724,"vCommitted":-1},{"vId":6,"vKind":1,"vChunk":0,"vModel":0,"vCruise":6.5,"vX":-261.7708333333252,"vZ":59.4,"vSpeed":6.5,"vDistance":58.229166666667076,"vCommitted":-1},{"vId":7,"vKind":0,"vChunk":-1,"vModel":0,"vCruise":8.422153881119945,"vX":-2.6,"vZ":520.3149210531321,"vSpeed":8.422153881119945,"vDistance":73.83421569115066,"vCommitted":-1},{"vId":8,"vKind":2,"vChunk":0,"vModel":2,"vCruise":6.5,"vX":291.7791666666627,"vZ":64.6,"vSpeed":6.5,"vDistance":28.22083333333348,"vCommitted":-1}],"trafficJunctions":[{"jId":0,"jZ":0.0,"jEast":57.15544207027865,"jWest":63.49381403810043}]}
+RENDER_DIAGNOSTICS {"depthBits":24,"loadedChunks":4,"maxLoadedChunks":4,"chunkBuilds":4,"trafficActors":8,"carModel":1}
+UNSAFE_MESH_BYTES 0

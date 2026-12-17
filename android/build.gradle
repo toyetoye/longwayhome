@@ -1,0 +1,87 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.sprocky.longwayhome'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.sprocky.longwayhome'
+        minSdk 26
+        targetSdk 36
+        versionCode 6
+        versionName '0.3.0'
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildTypes {
+        debug { debuggable true }
+        release { minifyEnabled false }
+    }
+    sourceSets {
+        main {
+            assets.srcDirs = ['../assets']
+            // Desktop review extracts native libraries outside shipped assets.
+            assets.exclude '.lwjgl/**'
+            jniLibs.srcDir layout.buildDirectory.dir('generated/jniLibs')
+        }
+    }
+    packaging {
+        resources { excludes += ['META-INF/DEPENDENCIES', 'META-INF/INDEX.LIST'] }
+    }
+}
+
+configurations { natives }
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-android:${rootProject.gdxVersion}"
+    natives "com.badlogicgames.gdx:gdx-platform:${rootProject.gdxVersion}:natives-arm64-v8a"
+    natives "com.badlogicgames.gdx:gdx-platform:${rootProject.gdxVersion}:natives-x86_64"
+}
+
+def nativeOutput = layout.buildDirectory.dir('generated/jniLibs')
+tasks.register('copyAndroidNatives') {
+    inputs.files(configurations.natives)
+    outputs.dir(nativeOutput)
+    doLast {
+        configurations.natives.files.each { archive ->
+            def abi = archive.name.contains('arm64-v8a') ? 'arm64-v8a' : 'x86_64'
+            copy {
+                from zipTree(archive)
+                include '*.so'
+                into nativeOutput.get().dir(abi)
+            }
+        }
+    }
+}
+tasks.named('preBuild').configure { dependsOn 'copyAndroidNatives' }
+
+tasks.register('verifyWallpaperStartup', JavaExec) {
+    group = 'verification'
+    description = 'Checks sticky-battery startup, persisted vehicle IDs and optional depth-probe ownership.'
+    dependsOn 'compileDebugJavaWithJavac', 'compileDebugUnitTestJavaWithJavac'
+    mainClass = 'com.sprocky.longwayhome.WallpaperStartupVerification'
+    // Use AGP's transformed dependency JARs and compiled service, not a copied
+    // implementation or developer-specific Gradle-cache paths.
+    classpath = files(
+            { tasks.named('compileDebugJavaWithJavac').get().destinationDirectory },
+            { tasks.named('compileDebugUnitTestJavaWithJavac').get().destinationDirectory },
+            { tasks.named('compileDebugUnitTestJavaWithJavac').get().classpath },
+            { android.bootClasspath })
+}
+
+['verifyWallpaperResume': 'WallpaperResumeVerification',
+ 'verifyWallpaperDiagnostics': 'WallpaperDiagnosticsVerification'].each { taskName, verificationClass ->
+    tasks.register(taskName, JavaExec) {
+        group = 'verification'
+        description = 'Checks wallpaper handoff scheduling and bounded local diagnostic behaviour.'
+        dependsOn 'compileDebugJavaWithJavac', 'compileDebugUnitTestJavaWithJavac'
+        mainClass = "com.sprocky.longwayhome.${verificationClass}"
+        classpath = files(
+                { tasks.named('compileDebugJavaWithJavac').get().destinationDirectory },
+                { tasks.named('compileDebugUnitTestJavaWithJavac').get().destinationDirectory },
+                { tasks.named('compileDebugUnitTestJavaWithJavac').get().classpath },
+                { android.bootClasspath })
+    }
+}

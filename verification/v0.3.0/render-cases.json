@@ -1,0 +1,101 @@
+[
+  {
+    "name": "town-day-cover",
+    "settings": {
+      "width": 432,
+      "height": 960,
+      "checkpoint": "verification/v0.3.0/render-checkpoints/crossing.json",
+      "paused": true,
+      "time": 15.5
+    }
+  },
+  {
+    "name": "town-day-inner",
+    "settings": {
+      "width": 1224,
+      "height": 924,
+      "checkpoint": "verification/v0.3.0/render-checkpoints/crossing.json",
+      "paused": true,
+      "time": 15.5
+    }
+  },
+  {
+    "name": "suburb-day-cover",
+    "settings": {
+      "width": 432,
+      "height": 960,
+      "checkpoint": "verification/v0.3.0/render-checkpoints/suburb.json",
+      "paused": true,
+      "time": 15.5,
+      "car": 1
+    }
+  },
+  {
+    "name": "country-day-cover",
+    "settings": {
+      "width": 432,
+      "height": 960,
+      "checkpoint": "verification/v0.3.0/render-checkpoints/country.json",
+      "paused": true,
+      "time": 15.5
+    }
+  },
+  {
+    "name": "riverside-day-inner",
+    "settings": {
+      "width": 1224,
+      "height": 924,
+      "checkpoint": "verification/v0.3.0/render-checkpoints/riverside.json",
+      "paused": true,
+      "time": 15.5
+    }
+  },
+  {
+    "name": "woodland-rain-cover",
+    "settings": {
+      "width": 432,
+      "height": 960,
+      "checkpoint": "verification/v0.3.0/render-checkpoints/woodland.json",
+      "paused": true,
+      "time": 15.5,
+      "weather": 2,
+      "car": 2
+    }
+  },
+  {
+    "name": "hills-dusk-cover",
+    "settings": {
+      "width": 432,
+      "height": 960,
+      "checkpoint": "verification/v0.3.0/render-checkpoints/hills.json",
+      "paused": true,
+      "time": 17.7,
+      "car": 2
+    }
+  },
+  {
+    "name": "fold-context-recovery",
+    "settings": {
+      "width": 432,
+      "height": 960,
+      "checkpoint": "verification/v0.3.0/render-checkpoints/crossing.json",
+      "paused": true,
+      "time": 15.5,
+      "transitionWidth": 1224,
+      "transitionHeight": 924,
+      "transitionCycles": 3,
+      "contextLossCount": 3
+    }
+  },
+  {
+    "name": "crossing-continuous-cover",
+    "settings": {
+      "width": 432,
+      "height": 960,
+      "checkpoint": "verification/v0.3.0/render-checkpoints/crossing.json",
+      "paused": false,
+      "time": 15.5
+    },
+    "videoSeconds": 36
+  }
+]

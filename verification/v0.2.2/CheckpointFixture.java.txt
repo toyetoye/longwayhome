@@ -1,0 +1,17 @@
+import com.sprocky.longwayhome.core.JourneySimulation;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.regex.Pattern;
+public final class CheckpointFixture {
+  public static void main(String[] args) throws Exception {
+    JourneySimulation world = new JourneySimulation();
+    double seconds = 85.3, dt = 1.0 / 60;
+    for (double t = 0; t < seconds - 1e-9; t += dt) world.advance(Math.min(dt, seconds - t), false, 50);
+    Path directory = Path.of(args[0]);
+    Files.writeString(directory.resolve("checkpoint85.3.json"), world.toJson());
+    String[] patterns = {Pattern.quote("{\"vId\":") + "[^{}]+" + Pattern.quote("}"), Pattern.quote("{\"jId\":") + "[^{}]+" + Pattern.quote("}")};
+    Files.writeString(directory.resolve("vehicle-pattern.txt"), patterns[0]);
+    Files.writeString(directory.resolve("junction-pattern.txt"), patterns[1]);
+    System.out.println("Fixture vehicles=" + world.traffic().size() + " junctions=" + world.activeJunctionCount());
+  }
+}
