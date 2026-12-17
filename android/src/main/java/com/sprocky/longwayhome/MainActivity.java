@@ -144,8 +144,7 @@ public final class MainActivity extends Activity {
         return textView;
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public /* synthetic */ WindowInsets lambda$onCreate$0(View view, WindowInsets windowInsets) {
+    private WindowInsets applyInsets(View view, WindowInsets windowInsets) {
         int systemWindowInsetTop;
         int systemWindowInsetBottom;
         if (Build.VERSION.SDK_INT >= 30) {
@@ -160,18 +159,15 @@ public final class MainActivity extends Activity {
         return windowInsets;
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public /* synthetic */ void lambda$onCreate$1(View view) {
+    private void onOpenWallpaper(View view) {
         openWallpaper();
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public /* synthetic */ void lambda$onCreate$2(View view) {
+    private void onOpenShowroom(View view) {
         startActivity(new Intent(this, (Class<?>) ShowroomActivity.class));
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public /* synthetic */ void lambda$onCreate$3(View view) {
+    private void onCopyDiagnostics(View view) {
         try {
             ClipboardManager clipboardManager = (ClipboardManager) getSystemService("clipboard");
             if (clipboardManager == null) {
@@ -185,8 +181,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    /* JADX INFO: Access modifiers changed from: private */
-    public /* synthetic */ void lambda$toggle$4(String str, CompoundButton compoundButton, boolean z) {
+    private void onTogglePreference(String str, CompoundButton compoundButton, boolean z) {
         this.preferences.edit().putBoolean(str, z).apply();
     }
 
@@ -254,7 +249,7 @@ public final class MainActivity extends Activity {
         r0.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { // from class: com.sprocky.longwayhome.MainActivity$$ExternalSyntheticLambda4
             @Override // android.widget.CompoundButton.OnCheckedChangeListener
             public final void onCheckedChanged(CompoundButton compoundButton, boolean z2) {
-                MainActivity.this.lambda$toggle$4(str2, compoundButton, z2);
+                MainActivity.this.onTogglePreference(str2, compoundButton, z2);
             }
         });
         this.content.addView(r0, new LinearLayout.LayoutParams(-1, -2));
@@ -277,9 +272,9 @@ public final class MainActivity extends Activity {
         scrollView.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() { // from class: com.sprocky.longwayhome.MainActivity$$ExternalSyntheticLambda0
             @Override // android.view.View.OnApplyWindowInsetsListener
             public final WindowInsets onApplyWindowInsets(View view, WindowInsets windowInsets) {
-                WindowInsets lambda$onCreate$0;
-                lambda$onCreate$0 = MainActivity.this.lambda$onCreate$0(view, windowInsets);
-                return lambda$onCreate$0;
+                WindowInsets applied;
+                applied = MainActivity.this.applyInsets(view, windowInsets);
+                return applied;
             }
         });
         getWindow().getDecorView().setSystemUiVisibility(8208);
@@ -299,7 +294,7 @@ public final class MainActivity extends Activity {
         button.setOnClickListener(new View.OnClickListener() { // from class: com.sprocky.longwayhome.MainActivity$$ExternalSyntheticLambda1
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                MainActivity.this.lambda$onCreate$1(view);
+                MainActivity.this.onOpenWallpaper(view);
             }
         });
         this.status = label("Ready for the first journey.", 13, this.muted, 10);
@@ -327,7 +322,7 @@ public final class MainActivity extends Activity {
         button2.setOnClickListener(new View.OnClickListener() { // from class: com.sprocky.longwayhome.MainActivity$$ExternalSyntheticLambda2
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                MainActivity.this.lambda$onCreate$2(view);
+                MainActivity.this.onOpenShowroom(view);
             }
         });
         section("Atmosphere");
@@ -405,7 +400,7 @@ public final class MainActivity extends Activity {
         button3.setOnClickListener(new View.OnClickListener() { // from class: com.sprocky.longwayhome.MainActivity$$ExternalSyntheticLambda3
             @Override // android.view.View.OnClickListener
             public final void onClick(View view) {
-                MainActivity.this.lambda$onCreate$3(view);
+                MainActivity.this.onCopyDiagnostics(view);
             }
         });
     }
