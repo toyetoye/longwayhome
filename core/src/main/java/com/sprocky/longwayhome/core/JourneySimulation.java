@@ -16,11 +16,13 @@ public final class JourneySimulation {
    private final ArrayList<JourneySimulation.Chunk> chunks = new ArrayList<>();
    private final TrafficSimulation traffic;
    private final StreetLifeSimulation streetLife;
+   private static final double OUTER_LANE = 4.87;
    private double position = 18.0;
    private double speed = 5.0;
    private double acceleration;
    private double time;
    private double lateral = 2.6;
+   private final double[] latEval = new double[3];
    private double cameraZoom = 1.0;
    private double station = Double.NaN;
    private double startPosition;
@@ -811,11 +813,12 @@ public final class JourneySimulation {
             double gap = this.station - this.position;
             target = Math.min(4.4, Math.sqrt(6.0 * Math.max(0.0, gap - 0.012)));
             limit = this.station;
-            this.lateral = this.startLateral
-               + (15.5 - this.startLateral) * smooth((this.position - this.startPosition) / Math.max(0.001, this.station - this.startPosition));
+            this.evaluateLateral(this.position, this.latEval);
+            this.lateral = this.latEval[0];
          } else if (this.service == JourneySimulation.Service.DEPARTING) {
             target = 4.8;
-            this.lateral = this.startLateral + (2.6 - this.startLateral) * smooth((this.position - this.startPosition) / 24.0);
+            this.evaluateLateral(this.position, this.latEval);
+            this.lateral = this.latEval[0];
             if (this.position - this.startPosition >= 24.0) {
                this.lateral = 2.6;
                this.service = JourneySimulation.Service.DRIVING;
@@ -827,8 +830,8 @@ public final class JourneySimulation {
             double gap = this.fareStop - this.position;
             target = Math.min(4.4, Math.sqrt(6.0 * Math.max(0.0, gap - 0.012)));
             limit = this.fareStop;
-            this.lateral = this.startLateral
-               + (this.bay() - this.startLateral) * smooth((this.position - this.startPosition) / Math.max(0.001, this.fareStop - this.startPosition));
+            this.evaluateLateral(this.position, this.latEval);
+            this.lateral = this.latEval[0];
          } else if (this.service == JourneySimulation.Service.KERB_STOP) {
             target = 0.0;
             limit = this.position;
@@ -1006,27 +1009,61 @@ public final class JourneySimulation {
    private boolean bending() {
       return this.service == JourneySimulation.Service.APPROACH
          || this.service == JourneySimulation.Service.DEPARTING
-         || this.service == JourneySimulation.Service.KERB_APPROACH && this.venueStop(this.fareStop);
+         || this.service == JourneySimulation.Service.KERB_APPROACH;
    }
 
-   private double bendLength() {
-      return this.service == JourneySimulation.Service.APPROACH
-         ? Math.max(0.001, this.station - this.startPosition)
-         : (this.service == JourneySimulation.Service.KERB_APPROACH ? Math.max(0.001, this.fareStop - this.startPosition) : 24.0);
+   private static void evalSmooth(double from, double to, double startPos, double length, double pos, double[] out) {
+      double len = Math.max(0.001, length);
+      double u = clamp((pos - startPos) / len, 0.0, 1.0);
+      double diff = to - from;
+      out[0] = from + diff * u * u * (3.0 - 2.0 * u);
+      out[1] = diff * 6.0 * u * (1.0 - u) / len;
+      out[2] = diff * 6.0 * (1.0 - 2.0 * u) / (len * len);
    }
 
-   private double bendOffset() {
-      return (this.service == JourneySimulation.Service.APPROACH ? 15.5 : (this.service == JourneySimulation.Service.KERB_APPROACH ? this.bay() : 2.6))
-         - this.startLateral;
+   private void evaluateLateral(double pos, double[] out) {
+      if (!this.profile.expressway) {
+         double length = this.service == JourneySimulation.Service.APPROACH
+            ? Math.max(0.001, this.station - this.startPosition)
+            : (this.service == JourneySimulation.Service.KERB_APPROACH ? Math.max(0.001, this.fareStop - this.startPosition) : 24.0);
+         double target = this.service == JourneySimulation.Service.APPROACH
+            ? 15.5
+            : (this.service == JourneySimulation.Service.KERB_APPROACH ? this.bay() : 2.6);
+         evalSmooth(this.startLateral, target, this.startPosition, length, pos, out);
+         return;
+      }
+
+      if (this.service == JourneySimulation.Service.DEPARTING) {
+         double exitLen = this.startLateral <= 8.0 ? 8.0 : 13.0;
+         if (pos - this.startPosition < exitLen) {
+            evalSmooth(this.startLateral, OUTER_LANE, this.startPosition, exitLen, pos, out);
+         } else {
+            evalSmooth(OUTER_LANE, 2.6, this.startPosition + exitLen, 24.0 - exitLen, pos, out);
+         }
+         return;
+      }
+
+      boolean chargingStop = this.service == JourneySimulation.Service.APPROACH;
+      double stopPos = chargingStop ? this.station : this.fareStop;
+      double target = chargingStop ? 15.5 : this.bay();
+      boolean wideApron = chargingStop || this.venueStop(this.fareStop);
+      double total = Math.max(0.001, stopPos - this.startPosition);
+      double turnLen = wideApron ? Math.min(26.0, total * 0.6) : Math.min(9.5, total * 0.55);
+      double split = stopPos - turnLen;
+      if (pos < split) {
+         evalSmooth(this.startLateral, OUTER_LANE, this.startPosition, Math.max(0.001, split - this.startPosition), pos, out);
+      } else {
+         evalSmooth(OUTER_LANE, target, split, turnLen, pos, out);
+      }
    }
 
    private double pathSlope() {
       if (!this.bending()) {
          return 0.0;
       } else {
-         double length = this.bendLength();
-         double t = clamp((this.position - this.startPosition) / length, 0.0, 1.0);
-         return this.bendOffset() * 6.0 * t * (1.0 - t) / length;
+         this.evaluateLateral(this.position, this.latEval);
+         double scale = this.profile.expressway ? TrafficSimulation.expresswaySlope(this.lateral) : 1.0;
+         return this.latEval[1] * scale;
       }
    }
 
@@ -1038,11 +1075,11 @@ public final class JourneySimulation {
       if (!this.bending()) {
          return 0.0;
       } else {
-         double length = this.bendLength();
-         double offset = this.bendOffset();
-         double t = clamp((this.position - this.startPosition) / length, 0.0, 1.0);
-         double slope = this.pathSlope();
-         double curvature = offset * 6.0 * (1.0 - 2.0 * t) / (length * length * Math.pow(1.0 + slope * slope, 1.5));
+         this.evaluateLateral(this.position, this.latEval);
+         double scale = this.profile.expressway ? TrafficSimulation.expresswaySlope(this.lateral) : 1.0;
+         double slope = this.latEval[1] * scale;
+         double d2 = this.latEval[2] * scale;
+         double curvature = d2 / Math.pow(1.0 + slope * slope, 1.5);
          return clamp(Math.toDegrees(Math.atan(2.8 * curvature)), -28.0, 28.0);
       }
    }

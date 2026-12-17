@@ -79,6 +79,11 @@ public final class TrafficSimulation {
       return x < 0.0 ? -r : r;
    }
 
+   public static double expresswaySlope(double x) {
+      double a = Math.abs(x);
+      return a <= 2.6 ? 2.2884615384615383 : (a <= 6.0 ? 1.5735294117647058 : 1.0);
+   }
+
    void setDemand(double value) {
       this.demand = JourneySimulation.clamp(value, 0.3, 2.4);
    }

@@ -386,6 +386,33 @@ public final class JourneySimulationVerification {
             require(Entitlements.isShowroomCustomUnlocked(true, false), "Pro Pass should unlock showroom");
             require(Entitlements.isLiveWeatherUnlocked(true, false), "Pro Pass should unlock live weather");
         });
+        check("Expressway fare pull-in turns with world-space steering and stays off sidewalks", () -> {
+            JourneySimulation lagos = new JourneySimulation(WorldProfile.byId("lagos"));
+            boolean sawApproach = false;
+            boolean sawDeparture = false;
+            double maxHeading = 0.0;
+            double maxSteer = 0.0;
+            double maxOffBayRoadX = 0.0;
+            for (int i = 0; i < 600 * 30 && !sawDeparture; i++) {
+                lagos.advance(1.0 / 30.0, false, 70);
+                JourneySimulation.Service svc = lagos.service();
+                if (svc == JourneySimulation.Service.KERB_APPROACH) {
+                    sawApproach = true;
+                    maxHeading = Math.max(maxHeading, Math.abs(lagos.heading()));
+                    maxSteer = Math.max(maxSteer, Math.abs(lagos.wheelSteering()));
+                    double dist = Math.abs(lagos.fareStop() - lagos.position());
+                    if (dist > 8.5) {
+                        maxOffBayRoadX = Math.max(maxOffBayRoadX, TrafficSimulation.expresswayX(lagos.lateral()));
+                    }
+                } else if (sawApproach && svc == JourneySimulation.Service.DRIVING) {
+                    sawDeparture = true;
+                }
+            }
+            require(sawApproach && sawDeparture, "Lagos hero never completed a fare bay pull-in");
+            require(maxHeading >= 6.0, "Car did not visibly turn into bay: heading=" + maxHeading);
+            require(maxSteer >= 4.0, "Front wheels did not steer into bay: steer=" + maxSteer);
+            require(maxOffBayRoadX <= 10.6, "Car climbed sidewalk outside bay apron: x=" + maxOffBayRoadX);
+        });
 
         System.out.println("{\"passed\":" + passed + ",\"checks\":[\"" + String.join("\",\"", results) + "\"]}");
     }

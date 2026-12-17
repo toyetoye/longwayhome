@@ -7784,6 +7784,9 @@ public final class JourneyApplication extends ApplicationAdapter {
          if (!this.firstCamera) {
             this.camera.position.z -= delta;
             this.focus.z -= delta;
+            if (this.cut > 0.0F) {
+               this.cutPoint.z -= delta;
+            }
          }
 
          this.origin = nextOrigin;
@@ -7794,6 +7797,9 @@ public final class JourneyApplication extends ApplicationAdapter {
       for (JourneySimulation.Chunk chunk : this.simulation.chunksNear(300.0, 500.0)) {
          if (!this.tiles.containsKey(chunk.id)) {
             this.buildChunk(chunk);
+            if (!this.firstCamera) {
+               break;
+            }
          }
       }
 
@@ -8794,12 +8800,15 @@ public final class JourneyApplication extends ApplicationAdapter {
             }
          }
 
+         float carSteer = 0.0F;
          if (car.drift() != 0.0) {
-            yaw = (float)Math.toDegrees(Math.atan2(car.drift() * 2.1, car.kind == 0 ? -Math.max(3.0, car.speed) : Math.max(3.0, car.speed)));
+            double worldDrift = car.drift() * (this.expressway ? TrafficSimulation.expresswaySlope(car.lateral()) : 1.0);
+            yaw = (float)Math.toDegrees(Math.atan2(worldDrift, car.kind == 0 ? -Math.max(3.0, car.speed) : Math.max(3.0, car.speed)));
+            carSteer = MathUtils.clamp((float)(worldDrift * 12.0), -22.0F, 22.0F);
          }
 
          ModelInstance visual = this.vehicles
-            .pose(car.id, body, paint, carX, localZ, yaw, car.distance, (float)car.speed, 0.0F, car.speed < 0.1, this.night, false);
+            .pose(car.id, body, paint, carX, localZ, yaw, car.distance, (float)car.speed, carSteer, car.speed < 0.1, this.night, false);
          if (car.drift() != 0.0 || car.dwelling()) {
             boolean on = (this.simulation.time() * 1.5 + Math.floorMod(car.id, 7) * 0.13) % 1.0 < 0.5;
             double going = (this.rx(car.lateral() + car.drift()) - carX) * Math.cos(Math.toRadians(car.yaw));
@@ -9178,7 +9187,7 @@ public final class JourneyApplication extends ApplicationAdapter {
       } else {
          long now = System.nanoTime();
          if (this.lastAndroidFrameNanos != 0L) {
-            long remaining = 33333333L - (now - this.lastAndroidFrameNanos);
+            long remaining = 28000000L - (now - this.lastAndroidFrameNanos);
             if (remaining > 0L) {
                try {
                   Thread.sleep(remaining / 1000000L, (int)(remaining % 1000000L));
@@ -9190,7 +9199,7 @@ public final class JourneyApplication extends ApplicationAdapter {
             }
          }
 
-         float dt = this.lastAndroidFrameNanos == 0L ? 0.033333335F : Math.min((float)(now - this.lastAndroidFrameNanos) * 1.0E-9F, 0.1F);
+         float dt = this.lastAndroidFrameNanos == 0L ? 0.033333335F : Math.min((float)(now - this.lastAndroidFrameNanos) * 1.0E-9F, 0.06F);
          this.lastAndroidFrameNanos = now;
          return dt;
       }
@@ -9317,7 +9326,7 @@ public final class JourneyApplication extends ApplicationAdapter {
             this.overlays.speech(this.camera, this.expressway, this.night);
             this.saveClock += dt;
             this.statusClock += dt;
-            if (this.saveClock >= 5.0F) {
+            if (this.saveClock >= 15.0F) {
                this.checkpoint();
             }
 
