@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.PixmapIO;
 import com.sprocky.longwayhome.core.JourneyApplication;
 import com.sprocky.longwayhome.core.JourneyPlatform;
 import com.sprocky.longwayhome.core.JourneyPlatform.Snapshot;
+import com.sprocky.longwayhome.core.JourneySimulation;
 import com.sprocky.longwayhome.core.WorldProfile;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,6 +36,42 @@ public final class DesktopLauncher {
             double skip = Double.parseDouble(System.getProperty("journey.advance", "0"));
             if (skip > 0.0) {
                journey.getSimulation().advance(skip, platform.charging, platform.battery);
+            }
+
+            String seekLapProp = System.getProperty("journey.seekLap", "");
+            String seekDistrictProp = System.getProperty("journey.seekDistrict", "");
+            String seekTerrain = System.getProperty("journey.seekTerrain", "");
+            if (!seekLapProp.isEmpty() || !seekDistrictProp.isEmpty() || !seekTerrain.isEmpty()) {
+               Integer targetLap = seekLapProp.isEmpty() ? null : Integer.parseInt(seekLapProp);
+               Integer targetDistrict = seekDistrictProp.isEmpty() ? null : Integer.parseInt(seekDistrictProp);
+               JourneySimulation sim = journey.getSimulation();
+               JourneySimulation.Chunk ahead = sim.chunkAt(sim.position() + 35.0);
+
+               for (int step = 0; step < 4000; step++) {
+                  int lap = Math.floorMod(ahead.id, JourneySimulation.EXPRESSWAY_LAP);
+                  int district = lap < 6 ? 0 : (lap < 9 ? 1 : (lap < 12 ? 2 : (lap == 12 ? 3 : 4)));
+                  boolean ok = (targetLap == null || lap == targetLap)
+                     && (targetDistrict == null || district == targetDistrict)
+                     && (seekTerrain.isEmpty() || ahead.terrain.name().equalsIgnoreCase(seekTerrain));
+                  if (ok) {
+                     break;
+                  }
+
+                  sim.advance(0.5, false, 80);
+                  ahead = sim.chunkAt(sim.position() + 35.0);
+               }
+
+               int lap = Math.floorMod(ahead.id, JourneySimulation.EXPRESSWAY_LAP);
+               String seekOffsetProp = System.getProperty("journey.seekOffset", "");
+               if (!seekOffsetProp.isEmpty()) {
+                  double targetPos = ahead.start + Double.parseDouble(seekOffsetProp);
+
+                  for (int s = 0; s < 400 && sim.position() < targetPos; s++) {
+                     sim.advance(0.25, false, 80);
+                  }
+               }
+
+               System.out.println("SEEK pos=" + Math.round(sim.position()) + " chunk=" + ahead.id + " lap=" + lap + " terrain=" + ahead.terrain.name());
             }
 
             this.started = System.nanoTime();

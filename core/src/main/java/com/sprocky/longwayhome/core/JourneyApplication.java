@@ -4,12 +4,16 @@ import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Application.ApplicationType;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Mesh;
 import com.badlogic.gdx.graphics.PerspectiveCamera;
+import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.TextureData;
 import com.badlogic.gdx.graphics.VertexAttributes;
 import com.badlogic.gdx.graphics.Mesh.VertexDataType;
 import com.badlogic.gdx.graphics.Texture.TextureFilter;
+import com.badlogic.gdx.graphics.TextureData.TextureDataType;
 import com.badlogic.gdx.graphics.g3d.Attribute;
 import com.badlogic.gdx.graphics.g3d.Environment;
 import com.badlogic.gdx.graphics.g3d.Material;
@@ -21,8 +25,11 @@ import com.badlogic.gdx.graphics.g3d.Renderable;
 import com.badlogic.gdx.graphics.g3d.RenderableProvider;
 import com.badlogic.gdx.graphics.g3d.ModelCache.MeshPool;
 import com.badlogic.gdx.graphics.g3d.ModelCache.Sorter;
+import com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
+import com.badlogic.gdx.graphics.g3d.attributes.DepthTestAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.FloatAttribute;
+import com.badlogic.gdx.graphics.g3d.attributes.IntAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute;
 import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight;
 import com.badlogic.gdx.graphics.g3d.environment.DirectionalShadowLight;
@@ -76,6 +83,17 @@ public final class JourneyApplication extends ApplicationAdapter {
    private final float[] zenithEnv = new float[3];
    private ModelBatch batch;
    private ModelBatch depthBatch;
+   private ModelBatch decalBatch;
+   private Texture decalTexture;
+   private Model decalQuad;
+   private Material shadowDecalMat;
+   private Material lampPoolMat;
+   private Material headlightPoolMat;
+   private Material brakePoolMat;
+   private Material cyanPoolMat;
+   private final Array<ModelInstance> decals = new Array();
+   private final Array<ModelInstance> decalPool = new Array();
+   private int decalCursor;
    private ScenicShaderProvider scenicShaders;
    private float wetness;
    private float humanX;
@@ -89,6 +107,7 @@ public final class JourneyApplication extends ApplicationAdapter {
    private int visiblePeople;
    private int visibleBeasts;
    private final ArrayList<JourneyApplication.TreeVisual> buildingTrees = new ArrayList<>();
+   private final ArrayList<JourneyApplication.LampPool> buildingLampPools = new ArrayList<>();
    private final ArrayList<Model> buildingModels = new ArrayList<>();
    private final Vector3 segmentA = new Vector3();
    private final Vector3 segmentB = new Vector3();
@@ -390,6 +409,35 @@ public final class JourneyApplication extends ApplicationAdapter {
       this.scenicShaders = new ScenicShaderProvider();
       this.scenicShaders.setBend(this.roadBend);
       this.batch = new ModelBatch(this.scenicShaders);
+      this.decalBatch = new ModelBatch(this.scenicShaders.decalProvider());
+      this.decalTexture = new Texture(new JourneyApplication.RadialTextureData());
+      this.decalTexture.setFilter(TextureFilter.Linear, TextureFilter.Linear);
+      this.shadowDecalMat = new Material(
+         new Attribute[]{
+            ColorAttribute.createDiffuse(0.03F, 0.04F, 0.06F, 1.0F),
+            TextureAttribute.createDiffuse(this.decalTexture),
+            new BlendingAttribute(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA, 0.54F),
+            new DepthTestAttribute(GL20.GL_LEQUAL, false),
+            IntAttribute.createCullFace(GL20.GL_NONE)
+         }
+      );
+      this.lampPoolMat = this.additiveDecalMaterial(1.0F, 0.78F, 0.42F);
+      this.headlightPoolMat = this.additiveDecalMaterial(1.0F, 0.95F, 0.82F);
+      this.brakePoolMat = this.additiveDecalMaterial(1.0F, 0.16F, 0.1F);
+      this.cyanPoolMat = this.additiveDecalMaterial(0.48F, 0.86F, 1.0F);
+      MeshBuilder dg = new MeshBuilder();
+      dg.begin(25L, 4);
+      dg.setUVRange(0.0F, 0.0F, 1.0F, 1.0F);
+      this.q00.set(-0.5F, 0.0F, -0.5F);
+      this.q10.set(0.5F, 0.0F, -0.5F);
+      this.q11.set(0.5F, 0.0F, 0.5F);
+      this.q01.set(-0.5F, 0.0F, 0.5F);
+      dg.rect(this.q00, this.q01, this.q11, this.q10, this.qNormal.set(0.0F, 1.0F, 0.0F));
+      Mesh decalMesh = new Mesh(VertexDataType.VertexBufferObjectSubData, true, dg.getNumVertices(), dg.getNumIndices(), dg.getAttributes());
+      dg.end(decalMesh);
+      this.builder.begin();
+      this.builder.part("decal", decalMesh, 4, this.shadowDecalMat);
+      this.decalQuad = this.builder.end();
       this.wetness = this.snapshot.weatherMode == 2 ? 1.0F : 0.0F;
       this.environment = new Environment();
       this.expressway = this.simulation.profile().expressway;
@@ -772,13 +820,30 @@ public final class JourneyApplication extends ApplicationAdapter {
    private void segment(
       Array<ModelInstance> target, boolean dynamic, String shape, String color, float ax, float ay, float az, float bx, float by, float bz, float width
    ) {
+      this.segment(target, dynamic, shape, color, ax, ay, az, bx, by, bz, width, false);
+   }
+
+   private void segment(
+      Array<ModelInstance> target,
+      boolean dynamic,
+      String shape,
+      String color,
+      float ax,
+      float ay,
+      float az,
+      float bx,
+      float by,
+      float bz,
+      float width,
+      boolean emit
+   ) {
       this.segmentA.set(ax, ay, az);
       this.segmentB.set(bx, by, bz);
       this.segmentDirection.set(this.segmentB).sub(this.segmentA);
       float length = this.segmentDirection.len();
       if (!(length < 1.0E-4F)) {
          this.segmentRotation.setFromCross(Vector3.Y, this.segmentDirection.scl(1.0F / length));
-         ModelInstance instance = this.instance(shape, color, false, dynamic);
+         ModelInstance instance = this.instance(shape, color, emit, dynamic);
          instance.transform.setToTranslation((ax + bx) * 0.5F, (ay + by) * 0.5F, (az + bz) * 0.5F).rotate(this.segmentRotation).scale(width, length, width);
          target.add(instance);
       }
@@ -2734,6 +2799,7 @@ public final class JourneyApplication extends ApplicationAdapter {
       for (int side : new int[]{-1, 1}) {
          this.box("5d6264", side * 1.75F, 9.82F, z, 0.9F, 0.1F, 0.34F);
          this.put(this.world, false, "sphere", "f1d49b", side * 1.75F, 9.72F, z, 0.8F, 0.16F, 0.3F, 0.0F, 0.0F, true);
+         this.recordLampPool(side * 3.2F, 0.215F, z, 11.5F, false);
       }
 
       String[] cloth = new String[]{"c8392e", "e3b53c", "2f6fae", "3d8a55", "ece6d2", "7a3f96"};
@@ -2742,7 +2808,14 @@ public final class JourneyApplication extends ApplicationAdapter {
 
          for (int side : new int[]{-1, 1}) {
             this.box(c, side * 0.62F, 6.3F, z, 0.9F, 2.0F, 0.05F);
-            this.box("f3efe2", side * 0.62F, 5.75F, z + 0.03F, 0.7F, 0.5F, 0.03F);
+            if (this.kit != null) {
+               int col = Math.floorMod((int)seed + (side > 0 ? 1 : 0), this.kit.shops);
+               this.kitQuad(
+                  "lagos:banner:" + Math.floorMod(seed, 16), CityKit.SlotKind.POLE_BANNER, col, this.kit.shopRow, side * 0.62F, 6.3F, z - 0.035F, 0.86F, 1.86F, -1.0F
+               );
+            } else {
+               this.box("f3efe2", side * 0.62F, 5.75F, z - 0.03F, 0.7F, 0.5F, 0.03F);
+            }
          }
       }
    }
@@ -2777,6 +2850,34 @@ public final class JourneyApplication extends ApplicationAdapter {
       this.put(this.world, false, "sphere", "5b4a2e", x + lean, h - 0.2F, z + lean * 0.5F, 0.7F, 0.6F, 0.7F, 0.0F, 0.0F, false);
    }
 
+   private void thirdMainlandLamp(float z) {
+      this.box("7d8487", 0.0F, 5.4F, z, 0.22F, 10.2F, 0.22F);
+
+      for (int side : new int[]{-1, 1}) {
+         this.segment(this.world, false, "cylinder", "7d8487", 0.0F, 8.9F, z, side * 1.15F, 10.15F, z, 0.14F);
+         this.segment(this.world, false, "cylinder", "7d8487", side * 1.15F, 10.15F, z, side * 2.35F, 10.6F, z, 0.1F);
+         this.box("5d6264", side * 2.35F, 10.68F, z, 0.92F, 0.12F, 0.36F);
+         this.put(this.world, false, "sphere", "ffcf78", side * 2.35F, 10.56F, z, 0.82F, 0.18F, 0.32F, 0.0F, 0.0F, true);
+         this.recordLampPool(side * 3.6F, 0.215F, z, 12.5F, false);
+      }
+   }
+
+   private void lagosBridgeGantry(float gz) {
+      this.box("8a9096", 12.4F, 4.2F, gz, 0.35F, 8.4F, 0.35F);
+      this.box("8a9096", 0.0F, 4.2F, gz, 0.35F, 8.4F, 0.35F);
+      this.box("8a9096", 6.2F, 7.7F, gz, 12.6F, 0.36F, 0.36F);
+      this.box("8a9096", 6.2F, 9.0F, gz, 12.6F, 0.24F, 0.24F);
+      this.box("6d7375", 6.2F, 8.35F, gz, 0.16F, 1.3F, 0.16F);
+      MeshBuilder g = this.lm(6.3F, gz);
+      this.lmBox(g, "cladding", 6.3F, 7.6F, gz, 8.0F, 3.0F, 0.24F);
+      this.lmQuad(g, "fork_lagos", 10.1F, 6.3F, gz - 0.14F, -1.0F, 0.0F, 7.6F, 2.6F);
+      this.lmEnd(g, 6.3F, gz);
+
+      for (int k = -1; k <= 1; k++) {
+         this.put(this.world, false, "sphere", "f6e7b0", 6.3F + k * 2.4F, 9.15F, gz - 0.5F, 0.32F, 0.14F, 0.28F, 0.0F, 0.0F, true);
+      }
+   }
+
    private void distantSkyline(JourneySimulation.Chunk c, float start, float end) {
       if (this.avenue) {
          this.box("8d8e86", -205.0F, -8.0F, (start + end) * 0.5F, 150.0F, 16.0F, end - start);
@@ -2788,13 +2889,28 @@ public final class JourneyApplication extends ApplicationAdapter {
          long seed = c.seed + k * 211L;
          float z = start + 10.0F + k * 21 + (float)JourneySimulation.noise(seed + 1L) * 8.0F;
          float x = -150.0F - (float)JourneySimulation.noise(seed + 2L) * 70.0F;
-         float h = (this.avenue ? 34 : 18) + (float)Math.pow(JourneySimulation.noise(seed + 3L), 2.2) * (this.avenue ? 125 : 70);
+         float h = (this.avenue ? 34 : 22) + (float)Math.pow(JourneySimulation.noise(seed + 3L), 2.1) * (this.avenue ? 125 : 82);
          float w = 11.0F + (float)JourneySimulation.noise(seed + 4L) * 10.0F;
+         float d = w * 0.8F;
          String[] tone = new String[]{"6f7f8c", "7d8790", "5f6f7f", "8a8f93", "66788a"};
-         this.box(tone[(int)(JourneySimulation.noise(seed + 5L) * tone.length)], x, h * 0.5F, z, w, h, w * 0.8F);
-         if (h > 60.0F) {
-            this.box("59646e", x, h + 1.2F, z, w * 0.5F, 2.4F, w * 0.4F);
+         String[] viTone = new String[]{"5b7486", "6f8494", "c8ccc8", "3e5b70", "85939b"};
+         String col = (this.avenue ? tone : viTone)[(int)(JourneySimulation.noise(seed + 5L) * 5.0)];
+         this.box(col, x, h * 0.5F, z, w, h, d);
+         if (!this.avenue) {
+            float face = x + w * 0.5F + 0.08F;
+
+            for (float y = 8.0F; y < h - 4.0F; y += 8.0F) {
+               boolean lit = JourneySimulation.noise(seed + (long)y * 5L + 11L) < 0.42;
+               this.put(this.world, false, lit ? "glass" : "pane", "36586e", face, y, z, 0.14F, 3.6F, d * 0.78F, 0.0F, 0.0F, false);
+            }
+         }
+
+         if (h > (this.avenue ? 60.0F : 52.0F)) {
+            this.box("59646e", x, h + 1.2F, z, w * 0.5F, 2.4F, d * 0.5F);
             this.box("4d555c", x, h + 7.0F, z, 0.5F, 10.0F, 0.5F);
+            if (!this.avenue) {
+               this.put(this.world, false, "sphere", "ff4238", x, h + 12.2F, z, 0.75F, 0.75F, 0.75F, 0.0F, 0.0F, true);
+            }
          }
       }
    }
@@ -2926,18 +3042,60 @@ public final class JourneyApplication extends ApplicationAdapter {
             );
          }
       }
+
+      for (int side : new int[]{-1, 1}) {
+         this.recordLampPool(side * 5.95F, 0.215F, z, 14.0F, false);
+      }
    }
 
    private void cableStays(float mid, float len) {
-      this.box("dfe1dc", 0.0F, 10.0F, mid, 2.6F, 20.0F, 3.2F);
-      this.box("dfe1dc", 0.0F, 29.0F, mid, 2.0F, 18.0F, 2.6F);
-      this.box("dfe1dc", 0.0F, 45.0F, mid, 1.4F, 14.0F, 2.0F);
-      this.box("c7cac5", 0.0F, 52.4F, mid, 1.8F, 0.8F, 2.4F);
-      int stays = (int)Math.min(8.0F, (len * 0.5F - 8.0F) / 10.0F);
+      int legSteps = 8;
+
+      for (int side : new int[]{-1, 1}) {
+         this.box("b7b9b2", side * 14.2F, -2.4F, mid, 3.2F, 4.6F, 4.8F);
+         this.recordLampPool(side * 7.2F, 0.215F, mid, 9.0F, true);
+
+         for (int s = 0; s < legSteps; s++) {
+            float t0 = (float)s / legSteps;
+            float t1 = (float)(s + 1) / legSteps;
+            float x0 = side * (14.0F * (float)Math.pow(1.0F - t0, 1.18));
+            float x1 = side * (14.0F * (float)Math.pow(1.0F - t1, 1.18));
+            float y0 = -1.2F + 50.2F * t0;
+            float y1 = -1.2F + 50.2F * t1;
+            float thick = 2.05F - 0.85F * ((t0 + t1) * 0.5F);
+            this.segment(this.world, false, "box", "eef0ec", x0, y0, mid, x1, y1, mid, thick);
+            if (s >= 1 && s <= 6) {
+               float lx0 = x0 - side * (thick * 0.52F);
+               float lx1 = x1 - side * (thick * 0.52F);
+               this.segment(this.world, false, "box", "7ce8ff", lx0, y0, mid - 0.92F, lx1, y1, mid - 0.92F, 0.24F, true);
+               this.segment(this.world, false, "box", "7ce8ff", lx0, y0, mid + 0.92F, lx1, y1, mid + 0.92F, 0.24F, true);
+            }
+         }
+      }
+
+      this.box("dfe2dd", 0.0F, 26.0F, mid, 12.0F, 1.1F, 1.6F);
+      this.box("dfe2dd", 0.0F, 51.0F, mid, 1.9F, 4.2F, 2.6F);
+      this.put(this.world, false, "sphere", "9ef0ff", 0.0F, 53.3F, mid, 0.8F, 0.8F, 0.8F, 0.0F, 0.0F, true);
+      int stays = Math.min(10, (int)((len * 0.5F - 6.0F) / 7.5F));
 
       for (int k = 1; k <= stays; k++) {
+         float yAnchor = 46.5F - k * 2.15F;
+         float tAnchor = MathUtils.clamp((yAnchor + 1.2F) / 50.2F, 0.0F, 1.0F);
+         float xLeg = 14.0F * (float)Math.pow(1.0F - tAnchor, 1.18);
+
          for (int dir : new int[]{-1, 1}) {
-            this.segment(this.world, false, "cylinder", "f2f3f0", 0.0F, 50.0F - k * 3.4F, mid + dir * 1.2F, 0.0F, 1.15F, mid + dir * (4 + k * 10), 0.16F);
+            float zDeck = mid + dir * (7.0F + k * 7.2F);
+
+            for (int side : new int[]{-1, 1}) {
+               this.segment(this.world, false, "cylinder", "f5f6f2", side * xLeg, yAnchor, mid + dir * 0.65F, side * 12.05F, 1.1F, zDeck, 0.11F);
+               this.box("dfe2dd", side * 12.05F, 0.98F, zDeck, 0.55F, 0.42F, 0.75F);
+            }
+         }
+      }
+
+      for (int dir : new int[]{-1, 1}) {
+         for (int side : new int[]{-1, 1}) {
+            this.recordLampPool(side * 3.4F, 0.215F, mid + dir * 18.0F, 11.5F, false);
          }
       }
    }
@@ -3166,18 +3324,72 @@ public final class JourneyApplication extends ApplicationAdapter {
       }
    }
 
+   private void kitQuad(String slotKey, CityKit.SlotKind kind, int col, int row, float cx, float cy, float cz, float w, float h, float normalZ) {
+      if (this.kit != null) {
+         MeshBuilder g = new MeshBuilder();
+         g.begin(25L, 4);
+         if (this.kit.hasCustomMaterial(slotKey)) {
+            this.kit.fullCell(g);
+         } else {
+            this.kit.cell(g, col, row);
+         }
+
+         float rx = normalZ < 0.0F ? -1.0F : 1.0F;
+         float ox = cx - rx * w * 0.5F;
+         this.q00.set(ox, cy - h * 0.5F, cz);
+         this.q10.set(ox + rx * w, cy - h * 0.5F, cz);
+         this.q11.set(this.q10.x, cy + h * 0.5F, cz);
+         this.q01.set(ox, cy + h * 0.5F, cz);
+         g.rect(this.q00, this.q10, this.q11, this.q01, this.qNormal.set(0.0F, 0.0F, normalZ < 0.0F ? -1.0F : 1.0F));
+         Mesh mesh = new Mesh(VertexDataType.VertexBufferObjectSubData, true, g.getNumVertices(), g.getNumIndices(), g.getAttributes());
+         g.end(mesh);
+         this.builder.begin();
+         this.builder.part("slot", mesh, 4, this.kit.materialFor(kind, slotKey));
+         Model model = this.builder.end();
+         this.buildingModels.add(model);
+         this.world.add(new ModelInstance(model));
+      }
+   }
+
+   private void paintedCurb(float x, float from, float to, String a, String b) {
+      int k = (int)Math.floor(from / 2.0F);
+
+      for (int first = k; first * 2 < to; first++) {
+         float s = Math.max(from, first * 2.0F);
+         float e = Math.min(to, (first + 1) * 2.0F);
+         if (e - s > 0.05F) {
+            this.box(Math.floorMod(first, 2) == 0 ? a : b, x, 0.2F, (s + e) * 0.5F, 0.26F, 0.36F, e - s);
+         }
+      }
+   }
+
    private void billboard(float x, float z, long seed) {
       String[] face = new String[]{"1f4f8f", "b8322b", "e3b53c", "2f7d58", "e7e3d6", "5b2d7a", "e57b25"};
       String a = face[(int)(JourneySimulation.noise(seed + 1L) * face.length)];
       String b = face[(int)(JourneySimulation.noise(seed + 2L) * face.length)];
       this.box("777d7e", x, 6.0F, z, 0.6F, 12.0F, 0.6F);
-      this.box("3a3d3f", x, 13.4F, z, 9.6F, 5.0F, 0.5F);
+      this.box("2e3235", x, 13.4F, z, 9.6F, 5.0F, 0.5F);
 
-      for (int f : new int[]{-1, 1}) {
-         this.box(a, x, 13.4F, z + f * 0.27F, 9.2F, 4.6F, 0.04F);
-         this.box(b, x - 2.2F, 13.0F, z + f * 0.3F, 3.6F, 2.6F, 0.03F);
-         this.box("f3efe2", x + 2.3F, 14.3F, z + f * 0.3F, 3.4F, 0.7F, 0.03F);
-         this.box("f3efe2", x + 2.3F, 13.2F, z + f * 0.3F, 2.6F, 0.4F, 0.03F);
+      for (int k = -1; k <= 1; k++) {
+         this.put(this.world, false, "glass", "f6e7b0", x + k * 2.8F, 16.12F, z - 0.52F, 0.48F, 0.14F, 0.48F, 0.0F, 0.0F, false);
+      }
+
+      if (this.kit != null) {
+         String slotKey = "lagos:billboard:" + Math.floorMod(seed, 16);
+         boolean useMainBoard = Math.floorMod(seed, 3L) == 0L;
+         int col = useMainBoard ? 5 : Math.floorMod((int)seed, this.kit.shops);
+         int row = useMainBoard ? this.kit.miscRow : this.kit.shopRow;
+
+         for (int f : new int[]{-1, 1}) {
+            this.kitQuad(slotKey, CityKit.SlotKind.BILLBOARD, col, row, x, 13.4F, z + f * 0.27F, 9.1F, 4.5F, f);
+         }
+      } else {
+         for (int f : new int[]{-1, 1}) {
+            this.box(a, x, 13.4F, z + f * 0.27F, 9.2F, 4.6F, 0.04F);
+            this.box(b, x - 2.2F, 13.0F, z + f * 0.3F, 3.6F, 2.6F, 0.03F);
+            this.box("f3efe2", x + 2.3F, 14.3F, z + f * 0.3F, 3.4F, 0.7F, 0.03F);
+            this.box("f3efe2", x + 2.3F, 13.2F, z + f * 0.3F, 2.6F, 0.4F, 0.03F);
+         }
       }
    }
 
@@ -3258,8 +3470,24 @@ public final class JourneyApplication extends ApplicationAdapter {
          if ((!town || !(Math.abs(z - junction) < 9.0F))
             && (district != 3 || !(Math.abs(z - (start + end) * 0.5F) < 7.0F))
             && (!plaza || !(Math.abs(z - 36.0F) < 9.0F))
+            && (!lagoon || this.avenue || district == 3)
             && (!this.avenue || !lagoon)) {
             this.medianLamp(z, c.seed + jx * 7L);
+         }
+      }
+
+      if (lagoon && !this.avenue && district != 3) {
+         int tmFirst = (int)Math.ceil((c.start + start) / 28.0);
+
+         for (int jt = tmFirst; jt * 28 < c.end(); jt++) {
+            float z = (float)(jt * 28 - c.start);
+            if (Math.abs(z - 26.0F) > 6.0F || Math.floorMod(c.id, JourneySimulation.EXPRESSWAY_LAP) != 6) {
+               this.thirdMainlandLamp(z);
+            }
+         }
+
+         if (Math.floorMod(c.id, JourneySimulation.EXPRESSWAY_LAP) == 6) {
+            this.lagosBridgeGantry(26.0F);
          }
       }
 
@@ -3355,14 +3583,43 @@ public final class JourneyApplication extends ApplicationAdapter {
          }
 
          if (!town) {
+            boolean nycBikeLane = this.avenue && this.simulation.interchange(c) != 2;
+
             for (int side : new int[]{-1, 1}) {
+               float curbX = nycBikeLane && side < 0 ? -11.88F : side * 11.4800005F;
                if (side < 0 && this.simulation.interchange(c) == 2) {
                   float open = 38.0F;
                   float shut = (float)JourneySimulation.turnEnd() + 3.0F;
-                  this.box("b9baa9", side * 11.4800005F, 0.2F, (start + open) * 0.5F, 0.26F, 0.36F, open - start);
-                  this.box("b9baa9", side * 11.4800005F, 0.2F, (shut + end) * 0.5F, 0.26F, 0.36F, end - shut);
+                  if (!this.avenue && district == 0) {
+                     this.paintedCurb(curbX, start, open, "1f2123", "e4e2d8");
+                     this.paintedCurb(curbX, shut, end, "1f2123", "e4e2d8");
+                  } else if (!this.avenue && (district == 2 || district == 4)) {
+                     this.paintedCurb(curbX, start, open, "2f7d58", "e8e6dc");
+                     this.paintedCurb(curbX, shut, end, "2f7d58", "e8e6dc");
+                  } else {
+                     this.box("b9baa9", curbX, 0.2F, (start + open) * 0.5F, 0.26F, 0.36F, open - start);
+                     this.box("b9baa9", curbX, 0.2F, (shut + end) * 0.5F, 0.26F, 0.36F, end - shut);
+                  }
+               } else if (!this.avenue && district == 0) {
+                  this.paintedCurb(curbX, start, end, "1f2123", "e4e2d8");
+               } else if (!this.avenue && (district == 2 || district == 4)) {
+                  this.paintedCurb(curbX, start, end, "2f7d58", "e8e6dc");
                } else {
-                  this.box("b9baa9", side * 11.4800005F, 0.2F, (start + end) * 0.5F, 0.26F, 0.36F, end - start);
+                  this.box("b9baa9", curbX, 0.2F, (start + end) * 0.5F, 0.26F, 0.36F, end - start);
+               }
+            }
+
+            if (nycBikeLane) {
+               float midBike = (start + end) * 0.5F;
+               float lenBike = end - start;
+               this.box("4e8c6f", -11.35F, 0.193F, midBike, 0.96F, 0.022F, lenBike);
+               this.box("dedcc4", -10.82F, 0.194F, midBike, 0.12F, 0.022F, lenBike);
+
+               for (float bz = (float)Math.ceil(start / 10.0F) * 10.0F + 2.0F; bz < end; bz += 10.0F) {
+                  if (!this.nearBusStop(c, -1, bz, 7.0F) && !(Math.abs(bz - this.nightStandZ(c)) < 4.0F)) {
+                     this.put(this.world, false, "cylinder", "e8e8e2", -10.85F, 0.56F, bz, 0.11F, 0.76F, 0.11F, 0.0F, 0.0F, false);
+                     this.put(this.world, false, "cylinder", "4e8c6f", -10.85F, 0.84F, bz, 0.12F, 0.14F, 0.12F, 0.0F, 0.0F, false);
+                  }
                }
             }
          }
@@ -3571,13 +3828,24 @@ public final class JourneyApplication extends ApplicationAdapter {
          this.put(this.world, false, "glass", "f6e7b0", out - side * 0.5F, y + size * 0.5F + 0.35F, z + k * size * 0.3F, 0.5F, 0.14F, 0.5F, 0.0F, 0.0F, false);
       }
 
+      String slotKey = "nyc:billboard:" + cell;
       MeshBuilder g = new MeshBuilder();
       g.begin(25L, 4);
-      this.facade(g, cell, this.kit.miscRow, 0.0F, y - size * 0.5F, -side * size * 0.5F, 0.0F, side, size, size);
+      if (this.kit.hasCustomMaterial(slotKey)) {
+         this.kit.fullCell(g);
+         this.q00.set(0.0F, y - size * 0.5F, -side * size * 0.5F);
+         this.q10.set(0.0F, y - size * 0.5F, side * size * 0.5F);
+         this.q11.set(0.0F, y + size * 0.5F, side * size * 0.5F);
+         this.q01.set(0.0F, y + size * 0.5F, -side * size * 0.5F);
+         g.rect(this.q00, this.q10, this.q11, this.q01, this.qNormal.set(-side, 0.0F, 0.0F));
+      } else {
+         this.facade(g, cell, this.kit.miscRow, 0.0F, y - size * 0.5F, -side * size * 0.5F, 0.0F, side, size, size);
+      }
+
       Mesh mesh = new Mesh(VertexDataType.VertexBufferObjectSubData, true, g.getNumVertices(), g.getNumIndices(), g.getAttributes());
       g.end(mesh);
       this.builder.begin();
-      this.builder.part("board", mesh, 4, this.kit.material);
+      this.builder.part("board", mesh, 4, this.kit.materialFor(CityKit.SlotKind.BILLBOARD, slotKey));
       Model board = this.builder.end();
       this.buildingModels.add(board);
       ModelInstance placed = new ModelInstance(board);
@@ -3934,6 +4202,14 @@ public final class JourneyApplication extends ApplicationAdapter {
             }
          }
       }
+
+      for (int s : new int[]{-1, 1}) {
+         for (int dir : new int[]{-1, 1}) {
+            this.put(this.world, false, "box", "ffe0a3", s * 7.0F, 16.45F, z + dir * 2.65F, 5.5F, 0.24F, 0.16F, 0.0F, 0.0F, true);
+         }
+
+         this.recordLampPool(s * 7.0F, 0.215F, z, 13.0F, false);
+      }
    }
 
    private void suspensionSpan(JourneySimulation.Chunk c, float start, float end) {
@@ -3944,13 +4220,21 @@ public final class JourneyApplication extends ApplicationAdapter {
       float step = (to - from) / Math.max(1, Math.round((to - from) / 6.0F));
 
       for (float x : new float[]{-12.650001F, -0.45F, 0.45F, 12.650001F}) {
+         int cableIdx = 0;
+
          for (float z = from; z < to - 0.01F; z += step) {
             float y0 = this.cableY(lap, z, len);
             float y1 = this.cableY(lap, z + step, len);
             this.segment(this.world, false, "cylinder", "d8d6cc", x, y0, z, x, y1, z + step, Math.abs(x) > 1.0F ? 0.34F : 0.28F);
+            if (Math.abs(x) > 1.0F && cableIdx % 2 == 1 && y1 > 3.2F) {
+               this.put(this.world, false, "sphere", "ffe2a8", x, y1 + 0.12F, z + step, 0.42F, 0.42F, 0.42F, 0.0F, 0.0F, true);
+            }
+
             if (y1 > 2.4F && z + step < to - 0.5F) {
                this.box("c9c7bd", x, (y1 + 0.9F) * 0.5F, z + step, 0.09F, y1 - 0.9F, 0.09F);
             }
+
+            cableIdx++;
          }
       }
 
@@ -4045,6 +4329,7 @@ public final class JourneyApplication extends ApplicationAdapter {
          for (float z = (float)Math.ceil(start / 18.0F) * 18.0F + 9.0F; z < end; z += 18.0F) {
             this.box("56636a", side * 12.2F, 3.0F, z, 0.12F, 4.6F, 0.12F);
             this.put(this.world, false, "sphere", "f1d49b", side * 11.900001F, 5.2F, z, 0.7F, 0.2F, 0.36F, 0.0F, 0.0F, true);
+            this.recordLampPool(side * 7.6F, 0.215F, z, 8.6F, false);
          }
       }
 
@@ -7340,6 +7625,7 @@ public final class JourneyApplication extends ApplicationAdapter {
       long began = System.nanoTime();
       this.world.clear();
       this.buildingTrees.clear();
+      this.buildingLampPools.clear();
       float length = (float)c.length;
       float start = c.id == 0 ? -320.0F : 0.0F;
       float end = length;
@@ -7502,15 +7788,37 @@ public final class JourneyApplication extends ApplicationAdapter {
 
    private void light(JourneySimulation.Chunk c, float x) {
       float line = (float)(c.stopLine() - this.origin);
-      this.put(this.moving, true, "box", "47665f", x, 3.5F, line, 0.16F, 7.0F, 0.16F, 0.0F, 0.0F, false);
-      this.put(this.moving, true, "box", "29464b", x, 6.0F, line, 0.66F, 1.95F, 0.5F, 0.0F, 0.0F, false);
       JourneySimulation.Phase phase = this.simulation.phase(c);
+      if (this.avenue) {
+         float side = x >= 0.0F ? 1.0F : -1.0F;
+         this.put(this.moving, true, "box", "6a7278", x, 3.7F, line, 0.2F, 7.4F, 0.2F, 0.0F, 0.0F, false);
+         this.put(this.moving, true, "box", "6a7278", x - side * 3.1F, 7.05F, line, 6.2F, 0.18F, 0.18F, 0.0F, 0.0F, false);
+         this.put(this.moving, true, "box", "1b5e3a", x - side * 2.6F, 7.36F, line, 2.3F, 0.44F, 0.08F, 0.0F, 0.0F, false);
+         this.put(this.moving, true, "box", "f0efe6", x - side * 2.6F, 7.36F, line, 1.9F, 0.14F, 0.1F, 0.0F, 0.0F, false);
+         float faceZ = line + (side > 0.0F ? -0.24F : 0.24F);
 
-      for (int k = 0; k < 3; k++) {
-         String col = k == 0
-            ? (phase == JourneySimulation.Phase.RED ? "f07b57" : "604c45")
-            : (k == 1 ? (phase == JourneySimulation.Phase.AMBER ? "f4cf72" : "686049") : (phase == JourneySimulation.Phase.GREEN ? "a4d7a3" : "42635b"));
-         this.put(this.moving, true, "sphere", col, x, 6.6F - k * 0.59F, line - 0.28F, 0.39F, 0.39F, 0.12F, 0.0F, 0.0F, true);
+         for (float offset : new float[]{2.4F, 5.8F}) {
+            float hx = x - side * offset;
+            this.put(this.moving, true, "box", "e8b824", hx, 6.15F, line, 0.56F, 1.68F, 0.44F, 0.0F, 0.0F, false);
+            this.put(this.moving, true, "box", "24272a", hx, 6.15F, line, 0.62F, 1.74F, 0.12F, 0.0F, 0.0F, false);
+
+            for (int k = 0; k < 3; k++) {
+               String col = k == 0
+                  ? (phase == JourneySimulation.Phase.RED ? "f07b57" : "604c45")
+                  : (k == 1 ? (phase == JourneySimulation.Phase.AMBER ? "f4cf72" : "686049") : (phase == JourneySimulation.Phase.GREEN ? "a4d7a3" : "42635b"));
+               this.put(this.moving, true, "sphere", col, hx, 6.69F - k * 0.54F, faceZ, 0.36F, 0.36F, 0.12F, 0.0F, 0.0F, true);
+            }
+         }
+      } else {
+         this.put(this.moving, true, "box", "47665f", x, 3.5F, line, 0.16F, 7.0F, 0.16F, 0.0F, 0.0F, false);
+         this.put(this.moving, true, "box", "29464b", x, 6.0F, line, 0.66F, 1.95F, 0.5F, 0.0F, 0.0F, false);
+
+         for (int k = 0; k < 3; k++) {
+            String col = k == 0
+               ? (phase == JourneySimulation.Phase.RED ? "f07b57" : "604c45")
+               : (k == 1 ? (phase == JourneySimulation.Phase.AMBER ? "f4cf72" : "686049") : (phase == JourneySimulation.Phase.GREEN ? "a4d7a3" : "42635b"));
+            this.put(this.moving, true, "sphere", col, x, 6.6F - k * 0.59F, line - 0.28F, 0.39F, 0.39F, 0.12F, 0.0F, 0.0F, true);
+         }
       }
    }
 
@@ -7976,6 +8284,11 @@ public final class JourneyApplication extends ApplicationAdapter {
    }
 
    private void figure(long id, int style, float motion, float phase, int carry) {
+      if (this.decals != null && this.match == null && this.shadowDecalMat != null) {
+         float shadowY = Math.max(this.humanBase + 0.025F, this.expressway && this.humanBase < 0.22F ? 0.212F : 0.0F);
+         this.addDecal(this.shadowDecalMat, this.humanX, shadowY, this.humanZ, 0.0F, 0.95F * this.humanScale, 0.95F * this.humanScale);
+      }
+
       boolean woman = JourneySimulation.noise(id * 31L + style * 7L + 3L) < 0.48;
       float build = 0.93F + (float)JourneySimulation.noise(id * 17L + 5L) * 0.15F;
       double pick = JourneySimulation.noise(id * 13L + 9L);
@@ -8295,34 +8608,56 @@ public final class JourneyApplication extends ApplicationAdapter {
    private void movingWorld() {
       this.moving.clear();
       this.rain.clear();
+      this.decals.clear();
+      this.decalCursor = 0;
+      ((BlendingAttribute)this.shadowDecalMat.get(BlendingAttribute.Type)).opacity = 0.52F * (1.0F - 0.42F * this.night);
+      ((BlendingAttribute)this.lampPoolMat.get(BlendingAttribute.Type)).opacity = this.night * (0.28F + 0.14F * this.wetness);
+      ((BlendingAttribute)this.headlightPoolMat.get(BlendingAttribute.Type)).opacity = this.night * (0.3F + 0.12F * this.wetness);
+      ((BlendingAttribute)this.brakePoolMat.get(BlendingAttribute.Type)).opacity = 0.16F + this.night * 0.28F;
+      ((BlendingAttribute)this.cyanPoolMat.get(BlendingAttribute.Type)).opacity = this.night * (0.32F + 0.12F * this.wetness);
       this.poolUsed.clear();
       this.vehicles.beginFrame();
       this.craftModels.beginFrame();
       this.swayingTrees();
       this.pedestrians();
       float z = (float)(this.simulation.position() - this.origin);
+      float roadY = this.expressway ? 0.21F : 0.055F;
       if (this.snapshot.carColor != this.heroColor) {
          this.heroColor = this.snapshot.carColor;
          this.heroPaint = this.heroColor < 0 ? null : String.format("%06x", this.heroColor);
       }
 
+      float heroX = this.rx(this.simulation.lateral());
+      float heroHeading = (float)this.simulation.heading();
+      boolean heroBraking = this.simulation.acceleration() < -0.1 || this.simulation.waiting();
       float curve = (float)(this.simulation.curvature(this.simulation.position() + 3.0) * Math.min(1.0, this.simulation.speed() / 3.0));
       ModelInstance hero = this.vehicles
          .pose(
             -1L,
             this.snapshot.carModel,
             this.heroPaint,
-            this.rx(this.simulation.lateral()),
+            heroX,
             z,
-            (float)this.simulation.heading(),
+            heroHeading,
             this.simulation.position(),
             (float)this.simulation.speed(),
             (float)this.simulation.wheelSteering() + MathUtils.clamp(curve * 3600.0F, -9.0F, 9.0F),
-            this.simulation.acceleration() < -0.1 || this.simulation.waiting(),
+            heroBraking,
             this.night,
             true
          );
       this.moving.add(hero);
+      this.addDecal(this.shadowDecalMat, heroX, roadY, z, heroHeading, 2.9F, 5.8F);
+      float heroSn = MathUtils.sinDeg(heroHeading);
+      float heroCs = MathUtils.cosDeg(heroHeading);
+      if (this.night > 0.06F) {
+         this.addDecal(this.headlightPoolMat, heroX + heroSn * 9.5F, roadY + 0.005F, z + heroCs * 9.5F, heroHeading, 5.4F, 15.0F);
+      }
+
+      if (heroBraking) {
+         this.addDecal(this.brakePoolMat, heroX - heroSn * 3.6F, roadY + 0.004F, z - heroCs * 3.6F, heroHeading, 3.6F, 4.4F);
+      }
+
       this.heroSignalsAndDoors();
       ModelInstance plate = this.vehicles.plate(hero, this.snapshot.carModel, this.snapshot.carPlate, this.expressway);
       if (plate != null) {
@@ -8390,12 +8725,43 @@ public final class JourneyApplication extends ApplicationAdapter {
          this.cullCenter.set(carX, 1.5F, localZ);
          if (this.seen(this.cullCenter, (float)car.halfLength() + 2.0F)) {
             this.moving.add(visual);
+            float cw = Math.max(2.1F, (float)car.halfWidth() * 2.55F);
+            float cl = Math.max(3.6F, (float)car.halfLength() * 2.45F);
+            this.addDecal(this.shadowDecalMat, carX, roadY, localZ, yaw, cw, cl);
+            if (Math.abs(car.z - this.simulation.position()) < 130.0) {
+               float sn = MathUtils.sinDeg(yaw);
+               float cs = MathUtils.cosDeg(yaw);
+               if (this.night > 0.06F) {
+                  float ahead = (float)car.halfLength() + 6.0F;
+                  this.addDecal(this.headlightPoolMat, carX + sn * ahead, roadY + 0.005F, localZ + cs * ahead, yaw, 4.4F, 11.5F);
+               }
+
+               if (car.speed < 0.1) {
+                  float behind = (float)car.halfLength() + 1.5F;
+                  this.addDecal(this.brakePoolMat, carX - sn * behind, roadY + 0.004F, localZ - cs * behind, yaw, 3.2F, 3.6F);
+               }
+            }
+
             if (car.modelIndex == 9) {
                this.cabLight(car.id, body, carX, localZ, yaw, 0.13F);
             }
 
             if (car.police()) {
                this.policeLights(car.id, carX, localZ, yaw, this.night);
+            }
+         }
+      }
+
+      if (this.night > 0.06F) {
+         for (JourneyApplication.WorldTile tile : this.tiles.values()) {
+            if (tile.chunk.end() > this.simulation.position() - 250.0 && tile.chunk.start < this.simulation.position() + 320.0) {
+               for (JourneyApplication.LampPool lp : tile.lampPools) {
+                  float pz = (float)(tile.chunk.start + lp.z - this.origin);
+                  this.cullCenter.set(lp.x, lp.y, pz);
+                  if (this.seen(this.cullCenter, lp.radius)) {
+                     this.addDecal(lp.cyan ? this.cyanPoolMat : this.lampPoolMat, lp.x, lp.y, pz, 0.0F, lp.radius, lp.radius);
+                  }
+               }
             }
          }
       }
@@ -8766,6 +9132,12 @@ public final class JourneyApplication extends ApplicationAdapter {
             this.batch.end();
             if (this.expressway) {
                Gdx.gl.glFrontFace(2305);
+            }
+
+            if (this.decals.size > 0 && this.decalBatch != null) {
+               this.decalBatch.begin(this.camera);
+               this.decalBatch.render(this.decals);
+               this.decalBatch.end();
             }
 
             this.overlays.speech(this.camera, this.expressway, this.night);
@@ -10053,6 +10425,20 @@ public final class JourneyApplication extends ApplicationAdapter {
             this.depthBatch.dispose();
          }
 
+         if (this.decalBatch != null) {
+            this.decalBatch.dispose();
+         }
+
+         if (this.decalQuad != null) {
+            this.decalQuad.dispose();
+            this.decalQuad = null;
+         }
+
+         if (this.decalTexture != null) {
+            this.decalTexture.dispose();
+            this.decalTexture = null;
+         }
+
          if (this.shadow != null) {
             this.shadow.dispose();
          }
@@ -10173,6 +10559,126 @@ public final class JourneyApplication extends ApplicationAdapter {
       }
    }
 
+   private Material additiveDecalMaterial(float r, float g, float b) {
+      return new Material(
+         new Attribute[]{
+            ColorAttribute.createDiffuse(r, g, b, 1.0F),
+            TextureAttribute.createDiffuse(this.decalTexture),
+            new BlendingAttribute(GL20.GL_SRC_ALPHA, GL20.GL_ONE, 0.0F),
+            new DepthTestAttribute(GL20.GL_LEQUAL, false),
+            IntAttribute.createCullFace(GL20.GL_NONE)
+         }
+      );
+   }
+
+   private void addDecal(Material mat, float x, float y, float z, float yaw, float sx, float sz) {
+      if (this.decalQuad != null) {
+         ModelInstance item;
+         if (this.decalCursor < this.decalPool.size) {
+            item = (ModelInstance)this.decalPool.get(this.decalCursor);
+         } else {
+            item = new ModelInstance(this.decalQuad);
+            this.decalPool.add(item);
+         }
+
+         this.decalCursor++;
+         item.materials.set(0, mat);
+         item.transform.setToTranslation(x, y, z).rotate(Vector3.Y, yaw).scale(sx, 1.0F, sz);
+         this.decals.add(item);
+      }
+   }
+
+   private void recordLampPool(float x, float y, float z, float radius, boolean cyan) {
+      this.buildingLampPools.add(new JourneyApplication.LampPool(x, y, z, radius, cyan));
+   }
+
+   private static final class LampPool {
+      final float x;
+      final float y;
+      final float z;
+      final float radius;
+      final boolean cyan;
+
+      LampPool(float x, float y, float z, float radius, boolean cyan) {
+         this.x = x;
+         this.y = y;
+         this.z = z;
+         this.radius = radius;
+         this.cyan = cyan;
+      }
+   }
+
+   private static final class RadialTextureData implements TextureData {
+      private Pixmap prepared;
+
+      public TextureDataType getType() {
+         return TextureDataType.Pixmap;
+      }
+
+      public boolean isPrepared() {
+         return this.prepared != null;
+      }
+
+      public void prepare() {
+         if (this.prepared == null) {
+            int size = 64;
+            Pixmap map = new Pixmap(size, size, Pixmap.Format.RGBA8888);
+            float center = (size - 1) * 0.5F;
+            float inv = 1.0F / center;
+
+            for (int y = 0; y < size; y++) {
+               float dy = (y - center) * inv;
+
+               for (int x = 0; x < size; x++) {
+                  float dx = (x - center) * inv;
+                  float dist = (float)Math.hypot(dx, dy);
+                  float alpha = (float)Math.pow(MathUtils.clamp(1.0F - dist, 0.0F, 1.0F), 1.85);
+                  map.drawPixel(x, y, Color.rgba8888(1.0F, 1.0F, 1.0F, alpha));
+               }
+            }
+
+            this.prepared = map;
+         }
+      }
+
+      public Pixmap consumePixmap() {
+         if (this.prepared == null) {
+            this.prepare();
+         }
+
+         Pixmap result = this.prepared;
+         this.prepared = null;
+         return result;
+      }
+
+      public boolean disposePixmap() {
+         return true;
+      }
+
+      public void consumeCustomData(int target) {
+      }
+
+      public int getWidth() {
+         return 64;
+      }
+
+      public int getHeight() {
+         return 64;
+      }
+
+      public Pixmap.Format getFormat() {
+         return Pixmap.Format.RGBA8888;
+      }
+
+      public boolean useMipMaps() {
+         return false;
+      }
+
+      public boolean isManaged() {
+         return true;
+      }
+   }
+
    private static final class TreeVisual {
       final float x;
       final float z;
@@ -10195,6 +10701,7 @@ public final class JourneyApplication extends ApplicationAdapter {
       final JourneySimulation.Chunk chunk;
       final ModelCache cache;
       final ArrayList<JourneyApplication.TreeVisual> trees;
+      final ArrayList<JourneyApplication.LampPool> lampPools;
       final Array<Material> windows = new Array();
       final Array<Renderable> cached = new Array();
       ModelCache marketCache;
@@ -10251,6 +10758,7 @@ public final class JourneyApplication extends ApplicationAdapter {
       WorldTile(JourneySimulation.Chunk chunk) {
          this.chunk = chunk;
          this.trees = new ArrayList<>(JourneyApplication.this.buildingTrees);
+         this.lampPools = new ArrayList<>(JourneyApplication.this.buildingLampPools);
          this.cache = new ModelCache(new Sorter(), new JourneyApplication.ManagedMeshPool());
          this.cache.begin();
          ArrayIterator var3 = JourneyApplication.this.world.iterator();

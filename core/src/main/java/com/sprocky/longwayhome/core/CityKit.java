@@ -12,8 +12,14 @@ import com.badlogic.gdx.graphics.g3d.utils.MeshBuilder;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
+import java.util.HashMap;
 
 final class CityKit implements Disposable {
+   enum SlotKind {
+      BILLBOARD,
+      POLE_BANNER,
+      SHOP_FASCIA
+   }
    static final int WINDOW_LIT = 0;
    static final int WINDOW_DARK = 1;
    static final int BALCONY = 2;
@@ -45,6 +51,8 @@ final class CityKit implements Disposable {
    private final float pad;
    private final float size;
    private final boolean mirrored;
+   private final HashMap<String, Material> slotMaterials = new HashMap<>();
+   private final HashMap<String, Texture> ownedSlotTextures = new HashMap<>();
 
    CityKit(String id) {
       this(id, false);
@@ -106,7 +114,61 @@ final class CityKit implements Disposable {
       return (row * this.cell + this.pad + down * (this.cell - 2.0F * this.pad)) / this.size;
    }
 
+   void fullCell(MeshBuilder builder) {
+      if (this.mirrored) {
+         builder.setUVRange(1.0F, 0.0F, 0.0F, 1.0F);
+      } else {
+         builder.setUVRange(0.0F, 0.0F, 1.0F, 1.0F);
+      }
+   }
+
+   boolean isMirrored() {
+      return this.mirrored;
+   }
+
+   void setSlotTexture(String slotKey, Texture texture, boolean owned) {
+      this.clearSlot(slotKey);
+      Material custom = new Material(
+         new Attribute[]{
+            ColorAttribute.createDiffuse(1.0F, 1.0F, 1.0F, 1.0F),
+            TextureAttribute.createDiffuse(texture),
+            ColorAttribute.createSpecular(0.09F, 0.1F, 0.1F, 1.0F),
+            FloatAttribute.createShininess(28.0F),
+            ColorAttribute.createEmissive(0.0F, 0.0F, 0.0F, 1.0F)
+         }
+      );
+      custom.id = "journey-slot";
+      this.slotMaterials.put(slotKey, custom);
+      if (owned) {
+         this.ownedSlotTextures.put(slotKey, texture);
+      }
+   }
+
+   void clearSlot(String slotKey) {
+      this.slotMaterials.remove(slotKey);
+      Texture prev = this.ownedSlotTextures.remove(slotKey);
+      if (prev != null) {
+         prev.dispose();
+      }
+   }
+
+   boolean hasCustomMaterial(String slotKey) {
+      return this.slotMaterials.containsKey(slotKey);
+   }
+
+   Material materialFor(SlotKind kind, String slotKey) {
+      Material custom = this.slotMaterials.get(slotKey);
+      return custom != null ? custom : this.material;
+   }
+
    public void dispose() {
       this.atlas.dispose();
+
+      for (Texture tex : this.ownedSlotTextures.values()) {
+         tex.dispose();
+      }
+
+      this.ownedSlotTextures.clear();
+      this.slotMaterials.clear();
    }
 }
