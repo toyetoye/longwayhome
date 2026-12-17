@@ -4,7 +4,6 @@ import android.os.Build;
 import android.service.wallpaper.WallpaperService;
 import android.util.Log;
 import android.view.SurfaceHolder;
-import androidx.core.app.NotificationCompat;
 import com.badlogic.gdx.ApplicationListener;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Graphics;
@@ -270,7 +269,7 @@ public final class JourneyWallpaperService extends AndroidLiveWallpaperService {
         } catch (LinkageError | RuntimeException e) {
             Log.e("LongWayHome", "Wallpaper initialization failed", e);
             WallpaperDiagnostics.capture(this, "Wallpaper initialization", e);
-            getSharedPreferences("journey", 0).edit().putString(NotificationCompat.CATEGORY_STATUS, "Wallpaper startup failed: " + e.getClass().getSimpleName()).apply();
+            getSharedPreferences("journey", 0).edit().putString("status", "Wallpaper startup failed: " + e.getClass().getSimpleName()).apply();
             throw e;
         }
     }

@@ -15,7 +15,6 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import androidx.core.view.ViewCompat;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.backends.android.AndroidApplication;
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration;
@@ -86,7 +85,7 @@ public final class ShowroomActivity extends AndroidApplication {
             if (COLORS[i2] < 0) {
                 gradientDrawable.setColors(new int[]{Color.rgb(231, 164, 60), Color.rgb(Input.Keys.PRINT_SCREEN, Input.Keys.NUMPAD_2, Input.Keys.BUTTON_MODE)});
             } else {
-                gradientDrawable.setColor(COLORS[i2] | ViewCompat.MEASURED_STATE_MASK);
+                gradientDrawable.setColor(COLORS[i2] | 0xFF000000);
             }
             gradientDrawable.setStroke(dp(z2 ? 3 : 1), z2 ? this.ink : Color.rgb(Input.Keys.F20, Input.Keys.F18, 176));
             this.swatches.get(i2).setBackground(gradientDrawable);

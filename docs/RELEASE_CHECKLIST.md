@@ -6,7 +6,16 @@
 
 ---
 
-## 2. Android Build & Play Console Setup (Model A)
+## 2. Cloud Builds via GitHub Actions (No Local Android SDK Needed)
+If Android Studio / Android SDK is not installed on your local PC, [build.yml](../.github/workflows/build.yml) builds both platforms automatically on GitHub:
+1. Push `main` to a GitHub repository (or trigger **Run workflow** manually from the **Actions** tab).
+2. The `android-and-core` job runs `:core:check`, all three `:android:verifyWallpaper*` checks, `:android:assembleDebug`, and `:android:bundleRelease`.
+3. Download **TheLongWayHome-Android-Debug-APK** from the workflow run's **Artifacts** section to sideload directly onto your Android phone.
+4. The `windows-desktop` job also uploads **TheLongWayHome-Windows-Zip** containing the complete `TheLongWayHome/` folder (`TheLongWayHome.exe`, `app/`, and `runtime/`).
+
+---
+
+## 3. Android Build & Play Console Setup (Model A)
 
 ### A. Pre-Flight Verification & Debug APK
 Once `ANDROID_HOME` is configured, run from `C:\Users\omola\LongWayHome\longwayhome`:
@@ -47,7 +56,7 @@ Confirm all verification tasks pass and inspect `android/build/outputs/apk/debug
 
 ---
 
-## 3. Android Hardware QA Matrix
+## 4. Android Hardware QA Matrix
 - **Live Wallpaper Picker vs. Home Screen:** Verify setting via MainActivity **"Preview & set wallpaper"**, switching between Lagos & NYC, and pressing Home.
 - **Foldable / Screen Resize:** Fold and unfold (or switch split-screen/orientation), verifying surface recovery; test **"Copy diagnostics"** button in `MainActivity`.
 - **Phone Signals:**
@@ -60,16 +69,14 @@ Confirm all verification tasks pass and inspect `android/build/outputs/apk/debug
 
 ---
 
-## 4. Windows Desktop Edition Packaging & Distribution
+## 5. Windows Desktop Edition Packaging & Distribution
 
-### Build Standalone Windows App Image
+### Build Standalone Windows App Image & Portable Zip
 From `C:\Users\omola\LongWayHome\longwayhome`:
 ```powershell
-.\gradlew.bat :desktop:packageWindowsApp --no-daemon
+.\gradlew.bat :desktop:packageWindowsZip --no-daemon
 ```
-This creates a self-contained runtime + executable bundle at:
-`desktop/build/dist/TheLongWayHome/`
-containing:
+This creates a self-contained runtime + executable bundle at `desktop/build/dist/TheLongWayHome/` and a matching portable archive at `desktop/build/dist/TheLongWayHome-Windows-1.0.0.zip` containing:
 - `TheLongWayHome.exe` (places the live city wallpaper behind desktop icons and adds the yellow car tray icon near the clock)
 - `Launch Windowed Preview.bat` (runs `--window` for previewing in a standard resizable window)
 - `app/assets.jar` & `runtime/` (zero external Java installation required for end users)

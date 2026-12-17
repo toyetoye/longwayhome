@@ -1,0 +1,75 @@
+name: Build The Long Way Home (Android APK/AAB & Windows Zip)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  android-and-core:
+    name: Core Checks & Android APK / AAB
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Accept Android SDK licenses
+        run: |
+          if [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          fi
+
+      - name: Prepare Gradle wrapper
+        run: |
+          sed -i 's/\r$//' gradlew
+          chmod +x gradlew
+
+      - name: Run verification checks & build Android APK/AAB
+        run: |
+          ./gradlew :core:check :android:verifyWallpaperStartup :android:verifyWallpaperResume :android:verifyWallpaperDiagnostics :android:assembleDebug :android:bundleRelease --no-daemon
+
+      - name: Upload Android Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheLongWayHome-Android-Debug-APK
+          path: android/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload Android Release AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheLongWayHome-Android-Release-AAB
+          path: android/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+
+  windows-desktop:
+    name: Windows Desktop Portable Zip
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Build standalone Windows desktop zip
+        run: .\gradlew.bat :desktop:packageWindowsZip --no-daemon
+
+      - name: Upload Windows Portable Zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheLongWayHome-Windows-Zip
+          path: desktop/build/dist/TheLongWayHome-Windows-*.zip
+          if-no-files-found: error

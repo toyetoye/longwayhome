@@ -98,3 +98,14 @@ tasks.register('packageWindowsApp', Exec) {
         }
     }
 }
+
+tasks.register('packageWindowsZip', Zip) {
+    description = 'Create a portable Windows zip keeping TheLongWayHome.exe alongside app/ and runtime/.'
+    group = 'distribution'
+    dependsOn tasks.named('packageWindowsApp')
+    archiveFileName = "TheLongWayHome-Windows-${project.version}.zip"
+    destinationDirectory = distRootDir
+    from(distRootDir) {
+        include 'TheLongWayHome/**'
+    }
+}
