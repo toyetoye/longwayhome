@@ -611,6 +611,20 @@ public final class JourneyApplication extends ApplicationAdapter implements Pres
       }
    }
 
+   private boolean shouldCutSchemaV2Chapter() {
+      if (this.simulation == null || !this.simulation.isPackBacked()) {
+         return false;
+      }
+      if (this.simulation.isChapterComplete()) {
+         return true;
+      }
+      if (this.simulation.nextChapter() == null || !(this.simulation.chapterPlan() instanceof PackChapterPlan)) {
+         return false;
+      }
+      CityPack pack = ((PackChapterPlan)this.simulation.chapterPlan()).pack();
+      return !pack.closed() && this.simulation.position() >= Math.max(0.0, pack.length() - 320.0);
+   }
+
    private void cutToNextChapter() {
       CityPack.NextChapter nxt = this.simulation.nextChapter();
       if (nxt == null || nxt.chapter == null || nxt.chapter.isEmpty()) {
@@ -8977,7 +8991,16 @@ public final class JourneyApplication extends ApplicationAdapter implements Pres
          }
       }
 
+      CityPack activePack = this.simulation.isPackBacked() && this.simulation.chapterPlan() instanceof PackChapterPlan
+         ? ((PackChapterPlan)this.simulation.chapterPlan()).pack()
+         : null;
+      boolean clipOpenChapterTraffic = activePack != null && !activePack.closed();
+      double openChapterMaxZ = clipOpenChapterTraffic ? activePack.length() - 4.0 : Double.POSITIVE_INFINITY;
+
       for (TrafficSimulation.Vehicle car : this.simulation.traffic()) {
+         if (clipOpenChapterTraffic && (car.z < 0.0 || car.z > openChapterMaxZ)) {
+            continue;
+         }
          float localZ = (float)(car.z - this.origin);
          String paint = this.drawnPaint(car.modelIndex, car.color);
          int body = this.drawnModel(car.modelIndex, car.id);
@@ -9433,9 +9456,9 @@ public final class JourneyApplication extends ApplicationAdapter implements Pres
          this.camera.fieldOfView *= pose.fovScale();
       }
 
-      this.cameraTarget.y = this.cameraTarget.y + this.roadBend.lift(0.0F, 0.0F, z);
-      this.roadBend.apply(this.cameraTarget);
-      this.roadBend.apply(this.focusTarget);
+      this.cameraTarget.y = this.cameraTarget.y + this.roadBend.shaderLift(0.0F, 0.0F, z);
+      this.roadBend.applyBaked(this.cameraTarget);
+      this.roadBend.applyBaked(this.focusTarget);
       if (!this.firstCamera && !this.snapshot.paused) {
          float blend = 1.0F - (float)Math.exp(-dt * 2.6F);
          this.camera.position.lerp(this.cameraTarget, blend);
@@ -9553,7 +9576,7 @@ public final class JourneyApplication extends ApplicationAdapter implements Pres
             if (!this.snapshot.paused) {
                int heroModel = HeroFleet.resolveRenderableModel(this.snapshot.carModel, this.flags);
                this.simulation.advance(dt, this.snapshot.charging, this.snapshot.batteryPercent, heroModel);
-               if (this.simulation.isPackBacked() && this.simulation.isChapterComplete()) {
+               if (this.shouldCutSchemaV2Chapter()) {
                   this.cutToNextChapter();
                }
             }

@@ -766,7 +766,7 @@ final class VehicleModels implements Disposable {
       car.model.calculateTransforms();
       float y = 0.13F;
       if (this.rigidV2 && this.rigidBend != null) {
-         float worldYaw = this.rigidBend.rigidPose(x, y, z, yaw, this.rigidPos);
+         float worldYaw = this.rigidBend.rigidPose(x, y, z, yaw, true, this.rigidPos);
          car.model.transform.setToTranslation(this.rigidPos).rotate(Vector3.Y, worldYaw);
       } else {
          car.model.transform.setToTranslation(x, y, z).rotate(Vector3.Y, yaw);

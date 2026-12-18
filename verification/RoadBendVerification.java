@@ -602,6 +602,13 @@ public final class RoadBendVerification {
             requireNear(rigidOut[1], baked[1], 1e-4, "v2 rigidPose vs baked Y (no double-lift) at s=" + s);
             requireNear(rigidOut[2], baked[2], 1e-4, "v2 rigidPose vs baked Z at s=" + s);
             requireNear(rigidOut[3], -15.0 + Math.toDegrees(v2Bend.heading(lz)), 1e-4, "v2 rigidPose yaw at s=" + s);
+
+            com.badlogic.gdx.math.Vector3 unbakedDeckPos = new com.badlogic.gdx.math.Vector3();
+            float unbakedYaw = v2Bend.rigidPose(15.0F, 0.13F, lz, -15.0F, true, unbakedDeckPos);
+            requireNear(unbakedDeckPos.x, baked[0], 1e-4, "v2 bakedElevation rigidPose X at s=" + s);
+            requireNear(unbakedDeckPos.y, 0.13, 1e-5, "v2 bakedElevation keeps flat deck y=0.13 without +elevation float");
+            requireNear(unbakedDeckPos.z, baked[2], 1e-4, "v2 bakedElevation rigidPose Z at s=" + s);
+            requireNear(unbakedYaw, -15.0 + Math.toDegrees(v2Bend.heading(lz)), 1e-4, "v2 bakedElevation yaw at s=" + s);
         }
 
         // (c) Straight-but-elevated corridor: zero yaw shift, zero shear, exact 6.5m elevation

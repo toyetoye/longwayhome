@@ -279,7 +279,11 @@ public final class RoadBend {
    }
 
    public float rigidPose(float x, float y, float z, float yawDeg, Vector3 outPos) {
-      this.applyInternal(x, y, z, false, this.coordScratch);
+      return this.rigidPose(x, y, z, yawDeg, false, outPos);
+   }
+
+   public float rigidPose(float x, float y, float z, float yawDeg, boolean bakedElevation, Vector3 outPos) {
+      this.applyInternal(x, y, z, bakedElevation, this.coordScratch);
       outPos.set(this.coordScratch[0], this.coordScratch[1], this.coordScratch[2]);
       float bendHeadingDeg = this.horizontallyStraight ? 0.0F : (float)Math.toDegrees(this.heading(z));
       return yawDeg + bendHeadingDeg;
