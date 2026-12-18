@@ -49,6 +49,9 @@ final class Overlays implements Disposable {
    private static final int MAX_POOLS = 24;
    private final float[] pools = new float[192];
    private int pooling;
+   static final int MAX_STEAM = NycMoments.MAX_STEAM_BILLBOARDS;
+   private final float[] steamPuffs = new float[MAX_STEAM * 5];
+   private int steaming;
    int sunFrames;
    int moonFrames;
    int skyFrames;
@@ -71,6 +74,32 @@ final class Overlays implements Disposable {
          this.pools[i + 6] = b;
          this.pools[i + 7] = Math.min(1.0F, strength);
       }
+   }
+
+   void headlightBeam(float x, float y, float z, VehicleOptics.OpticsProfile optics, float strength) {
+      VehicleOptics.OpticsProfile resolved = optics == null ? VehicleOptics.HALOGEN : optics;
+      this.pool(x, y, z, resolved.beamSpreadM(), resolved.beamR(), resolved.beamG(), resolved.beamB(), strength);
+   }
+
+   void steam(float x, float y, float z, float size, float alpha) {
+      if (this.steaming >= MAX_STEAM || alpha <= 0.01F || size <= 0.05F) {
+         return;
+      }
+      if (this.bend != null) {
+         this.bend.apply(this.placed.set(x, y, z));
+         x = this.placed.x;
+         z = this.placed.z;
+      }
+      int i = this.steaming++ * 5;
+      this.steamPuffs[i] = x;
+      this.steamPuffs[i + 1] = y;
+      this.steamPuffs[i + 2] = z;
+      this.steamPuffs[i + 3] = size;
+      this.steamPuffs[i + 4] = Math.min(0.45F, alpha);
+   }
+
+   int steamCount() {
+      return this.steaming;
    }
 
    Overlays(String city) {
@@ -335,7 +364,7 @@ final class Overlays implements Disposable {
    }
 
    private void water(Camera camera, float r, float g, float b) {
-      if (this.foaming != 0 || this.pooling != 0) {
+      if (this.foaming != 0 || this.pooling != 0 || this.steaming != 0) {
          this.sky.bind();
          this.quads.begin(camera.combined, 4);
 
@@ -354,6 +383,29 @@ final class Overlays implements Disposable {
          }
 
          this.pooling = 0;
+
+         for (int k = 0; k < this.steaming; k++) {
+            int i = k * 5;
+            if (this.quads.getNumVertices() + 6 > this.quads.getMaxVertices()) {
+               this.quads.end();
+               this.quads.begin(camera.combined, 4);
+            }
+            float half = this.steamPuffs[i + 3] * 0.5F;
+            float alpha = this.steamPuffs[i + 4];
+            for (int n = 0; n < 6; n++) {
+               int corner = n == 0 ? 0 : (n != 1 && n != 4 ? (n != 2 && n != 3 ? 2 : 3) : 1);
+               float u = corner != 1 && corner != 2 ? 0.0F : 1.0F;
+               float v = corner >= 2 ? 0.0F : 1.0F;
+               this.quads.color(0.92F, 0.94F, 0.97F, alpha);
+               this.corner(GLOW, u, v, 512.0F, false);
+               this.quads.vertex(
+                  this.steamPuffs[i] + this.right.x * (u - 0.5F) * half * 2.0F + this.up.x * (0.5F - v) * half * 2.0F,
+                  this.steamPuffs[i + 1] + this.right.y * (u - 0.5F) * half * 2.0F + this.up.y * (0.5F - v) * half * 2.0F,
+                  this.steamPuffs[i + 2] + this.right.z * (u - 0.5F) * half * 2.0F + this.up.z * (0.5F - v) * half * 2.0F
+               );
+            }
+         }
+         this.steaming = 0;
 
          for (int k = 0; k < this.foaming; k++) {
             int i = k * 8;
@@ -389,7 +441,7 @@ final class Overlays implements Disposable {
    }
 
    void speech(Camera camera, boolean mirrored, float night) {
-      if (this.saying != 0 || this.foaming != 0 || this.pooling != 0) {
+      if (this.saying != 0 || this.foaming != 0 || this.pooling != 0 || this.steaming != 0) {
          this.right.set(camera.direction).crs(camera.up).nor();
          this.up.set(this.right).crs(camera.direction).nor();
          Gdx.gl.glEnable(2929);

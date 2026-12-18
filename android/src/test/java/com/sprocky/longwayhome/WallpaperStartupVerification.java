@@ -50,6 +50,10 @@ public final class WallpaperStartupVerification {
         check(redraws.get() == 1, "post-initialization redraw is requested");
         JourneyWallpaperService.requestFrameIfReady(ready);
         check(redraws.get() == 2, "later battery/settings redraws still work");
+        JourneyWallpaperService.requestFrameIfReady(ready, false);
+        check(redraws.get() == 2, "hidden battery/settings broadcasts trigger zero redraws");
+        JourneyWallpaperService.requestFrameIfReady(ready, true);
+        check(redraws.get() == 3, "visible-gated redraws pass when engine is visible and usable");
         verifyVehicleSelection();
         verifyDepthPreference();
         System.out.println("Wallpaper startup verification passed");

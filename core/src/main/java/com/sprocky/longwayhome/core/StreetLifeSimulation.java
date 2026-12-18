@@ -24,7 +24,15 @@ public final class StreetLifeSimulation {
    private final boolean staged;
 
    public static double warp(double x) {
-      return Math.abs(x) <= 2.6 ? 2.2884615384615383 : (Math.abs(x) <= 6.0 ? 1.5735294117647058 : 1.0);
+      return RouteMotion.metricSlope(x, true);
+   }
+
+   public double metricLateral(StreetLifeSimulation.Person person) {
+      return RouteMotion.toMetricX(person.x, this.world.profile().expressway);
+   }
+
+   public RouteMotion.MetricX metricPosition(StreetLifeSimulation.Person person) {
+      return RouteMotion.MetricX.fromLogical(person.x, this.world.profile().expressway);
    }
 
    StreetLifeSimulation(JourneySimulation world) {
@@ -39,6 +47,10 @@ public final class StreetLifeSimulation {
 
    public int activeZoneCount() {
       return this.zones.size();
+   }
+
+   public static double hawkerSafeLateralM(double vehicleMetricLateralM, double vehicleWidthM, boolean rightSide) {
+      return LagosMoments.hawkerSafeLateralMeters(vehicleMetricLateralM, vehicleWidthM, rightSide);
    }
 
    void reset() {
@@ -180,6 +192,22 @@ public final class StreetLifeSimulation {
    }
 
    private boolean carAt(double x, double z) {
+      if (this.world.isMotionMetricV2()) {
+         boolean expressway = this.world.profile().expressway;
+         double metricX = RouteMotion.toMetricX(x, expressway);
+         if (Math.abs(this.world.metricLateral() - metricX) < 1.40 && Math.abs(this.world.position() - z) < 2.95) {
+            return true;
+         }
+         for (TrafficSimulation.Vehicle car : this.world.traffic()) {
+            double halfX = !car.crossing() ? (car.halfWidth() + 0.45) : (car.halfLength() + 0.4);
+            double halfZ = !car.crossing() ? (car.halfLength() + 0.4) : 1.5;
+            double carM = RouteMotion.toMetricX(car.lateral(), expressway);
+            if (Math.abs(carM - metricX) < halfX && Math.abs(car.z - z) < halfZ) {
+               return true;
+            }
+         }
+         return false;
+      }
       if (Math.abs(this.world.lateral() - x) < 1.5 && Math.abs(this.world.position() - z) < 2.9499999999999997) {
          return true;
       } else {
@@ -203,6 +231,7 @@ public final class StreetLifeSimulation {
       double step = Math.min(distance, person.cruise * dt / pace);
       if (distance < 1.0E-9) {
          person.speed = 0.0;
+         person.lastMetricStep = 0.0;
       } else {
          if (queue && Math.abs(dx) < 1.0E-6) {
             int direction = dz >= 0.0 ? 1 : -1;
@@ -223,11 +252,24 @@ public final class StreetLifeSimulation {
             step = 0.0;
          }
 
+         if (step <= 1.0E-9) {
+            person.speed = 0.0;
+            person.lastMetricStep = 0.0;
+            return;
+         }
+
+         double oldX = person.x;
+         double oldZ = person.z;
          person.x += dx * step / distance;
          person.z += dz * step / distance;
          person.heading = Math.toDegrees(Math.atan2(dx, dz));
          person.speed = step / dt;
-         person.walkingPhase = (person.walkingPhase + step * 4.8 * pace) % (Math.PI * 2);
+         boolean expressway = this.world.profile().expressway;
+         double dMetricX = RouteMotion.toMetricX(person.x, expressway) - RouteMotion.toMetricX(oldX, expressway);
+         double metricStep = Math.hypot(dMetricX, person.z - oldZ);
+         person.lastMetricStep = metricStep;
+         person.metricDistance += metricStep;
+         person.walkingPhase = (person.walkingPhase + metricStep * GaitPose.PHASE_PER_METER) % (Math.PI * 2);
       }
    }
 
@@ -242,6 +284,7 @@ public final class StreetLifeSimulation {
             if (zone != null) {
                if (person.state == StreetLifeSimulation.State.WAITING) {
                   person.speed = 0.0;
+                  person.lastMetricStep = 0.0;
                   if (this.world.time() < person.readyAt) {
                      continue;
                   }
@@ -556,6 +599,8 @@ public final class StreetLifeSimulation {
       public double z;
       public double heading;
       public double walkingPhase;
+      public double metricDistance;
+      public double lastMetricStep;
       public double speed;
       public StreetLifeSimulation.State state;
       private final double crossingZ;

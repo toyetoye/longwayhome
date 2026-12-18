@@ -14,6 +14,8 @@ public final class JourneySimulation {
    private final WorldProfile profile;
    private final JourneyDirector director;
    private final ArrayList<JourneySimulation.Chunk> chunks = new ArrayList<>();
+   private final ArrayList<ChapterPlan.PlannedChunk> plannedChunks = new ArrayList<>();
+   private ChapterPlan chapterPlan;
    private final TrafficSimulation traffic;
    private final StreetLifeSimulation streetLife;
    private static final double OUTER_LANE = 4.87;
@@ -61,6 +63,12 @@ public final class JourneySimulation {
    private double leaveAt = Double.NaN;
    private double retainedDistance = 1200.0;
    private double directorFrontier;
+   public static final double FIXED_TICK = 1.0 / 120.0;
+   private boolean motionMetricV2 = false;
+   private double tickAccumulator = 0.0;
+   private long canonicalTicks = 0L;
+   private StopKind activeStopKind = StopKind.NONE;
+   private double pluggedKerbStop = Double.NaN;
    private static final JourneySimulation.Terrain[] EXPRESSWAY_ROUTE = new JourneySimulation.Terrain[]{
       JourneySimulation.Terrain.TOWN,
       JourneySimulation.Terrain.COUNTRY,
@@ -82,7 +90,9 @@ public final class JourneySimulation {
    public static final int EXPRESSWAY_LAP = EXPRESSWAY_ROUTE.length;
 
    public int venue(JourneySimulation.Chunk c) {
-      if (this.profile.expressway && c.id >= 1 && c.station() != null) {
+      if (this.chapterPlan != null && this.chapterPlan.isPackBacked()) {
+         return this.chapterPlan.venue(c);
+      } else if (this.profile.expressway && c.id >= 1 && c.station() != null) {
          int lap = Math.floorMod(c.id, EXPRESSWAY_LAP);
          int site = lap == 2 ? 0 : (lap == 9 ? 1 : (lap == 14 ? 2 : -1));
          return site < 0 ? 0 : Math.floorMod(site + Math.floorDiv(c.id, EXPRESSWAY_LAP), 3);
@@ -106,6 +116,9 @@ public final class JourneySimulation {
    }
 
    public double streetFrom(JourneySimulation.Chunk c) {
+      if (this.chapterPlan != null && this.chapterPlan.isPackBacked()) {
+         return this.chapterPlan.streetFrom(c);
+      }
       return this.profile.expressway ? streetStart(c) : Double.NaN;
    }
 
@@ -170,7 +183,9 @@ public final class JourneySimulation {
    }
 
    public double rise(JourneySimulation.Chunk c, double s) {
-      if (this.interchange(c) != 1) {
+      if (this.chapterPlan != null && this.chapterPlan.isPackBacked()) {
+         return this.chapterPlan.elevationAt(c, s);
+      } else if (this.interchange(c) != 1) {
          return 0.0;
       } else {
          double u = (s - c.start) / c.length;
@@ -204,7 +219,9 @@ public final class JourneySimulation {
    }
 
    public double curvature(JourneySimulation.Chunk c, double s) {
-      if (this.interchange(c) == 2) {
+      if (this.chapterPlan != null && this.chapterPlan.isPackBacked()) {
+         return this.chapterPlan.curvatureAt(c, s);
+      } else if (this.interchange(c) == 2) {
          double z = s - c.start;
          double end = turnEnd();
          double w = z <= 40.0 || z >= end ? 0.0 : (z < 60.0 ? smooth((z - 40.0) / 20.0) : (z > end - 20.0 ? smooth((end - z) / 20.0) : 1.0));
@@ -242,6 +259,9 @@ public final class JourneySimulation {
    }
 
    private double bay() {
+      if (this.activeStopKind == StopKind.PLUGGED_KERB) {
+         return KERB;
+      }
       return this.venueStop(this.fareStop) ? 15.5 : 7.6;
    }
 
@@ -278,7 +298,9 @@ public final class JourneySimulation {
    }
 
    public double fareSpot(JourneySimulation.Chunk c) {
-      if (this.profile.expressway && c.id >= 1) {
+      if (this.chapterPlan != null && this.chapterPlan.isPackBacked()) {
+         return this.chapterPlan.fareSpot(c);
+      } else if (this.profile.expressway && c.id >= 1) {
          JourneySimulation.Station s = c.station();
          if (this.venue(c) > 0) {
             return s.position;
@@ -312,13 +334,18 @@ public final class JourneySimulation {
    private double nextFareSpot(double from, int nth) {
       this.ensure(from + 1700.0);
 
-      for (JourneySimulation.Chunk c = this.chunkAt(from); c.start < from + 1600.0; c = this.chunkAt(c.end() + 0.01)) {
+      for (JourneySimulation.Chunk c = this.chunkAt(from); c.start < from + 1600.0; ) {
          double spot = this.fareSpot(c);
          if (Double.isFinite(spot) && spot >= from) {
             if (--nth <= 0) {
                return spot;
             }
          }
+         JourneySimulation.Chunk nxt = this.chunkAt(c.end() + 0.01);
+         if (nxt.id == c.id) {
+            break;
+         }
+         c = nxt;
       }
 
       return Double.NaN;
@@ -327,10 +354,15 @@ public final class JourneySimulation {
    private double nextVenueSpot(double from) {
       this.ensure(from + 1700.0);
 
-      for (JourneySimulation.Chunk c = this.chunkAt(from); c.start < from + 1500.0; c = this.chunkAt(c.end() + 0.01)) {
+      for (JourneySimulation.Chunk c = this.chunkAt(from); c.start < from + 1500.0; ) {
          if (this.venue(c) > 0 && c.station().position >= from) {
             return c.station().position;
          }
+         JourneySimulation.Chunk nxt = this.chunkAt(c.end() + 0.01);
+         if (nxt.id == c.id) {
+            break;
+         }
+         c = nxt;
       }
 
       return Double.NaN;
@@ -343,12 +375,13 @@ public final class JourneySimulation {
       }
 
       if (this.fare == 0) {
-         if (this.fares && !this.charging && !(this.time < this.nextFare)) {
+         if (this.fares && !this.charging && !this.activeStopKind.isActive() && !(this.time < this.nextFare)) {
             double spot = this.nextFareSpot(this.position + 80.0, 1);
             if (Double.isFinite(spot)) {
                this.fare = 1;
                this.fareStop = spot;
                this.fareCount++;
+               this.activeStopKind = StopKind.FARE_KERB;
             } else {
                this.nextFare = this.time + 10.0;
             }
@@ -393,7 +426,10 @@ public final class JourneySimulation {
       } else {
          this.profile = profile;
          this.director = new JourneyDirector(profile.seed);
-         this.chunks.add(this.firstChunk());
+         this.chapterPlan = new LegacyChapterPlan(profile, null);
+         ChapterPlan.PlannedChunk initPlanned = this.chapterPlan.firstChunk();
+         this.chunks.add(initPlanned.chunk);
+         this.plannedChunks.add(initPlanned);
          this.ensure(1000.0);
          this.traffic = new TrafficSimulation(this);
          this.streetLife = new StreetLifeSimulation(this);
@@ -488,20 +524,106 @@ public final class JourneySimulation {
       return this.directorFrontier;
    }
 
+   public boolean allowsExternalHeroStopMutation() {
+      return false;
+   }
+
+   public void setChapterPlan(ChapterPlan plan) {
+      this.chapterPlan = plan == null ? new LegacyChapterPlan(this.profile, this.corridor, this.directorFrontier) : plan;
+      if (this.chapterPlan.isPackBacked()) {
+         CityPack pack = ((PackChapterPlan) this.chapterPlan).pack();
+         this.corridor = MapCorridor.fromCityPack(pack);
+         this.chunks.clear();
+         this.plannedChunks.clear();
+         ChapterPlan.PlannedChunk first = this.chapterPlan.firstChunk();
+         this.chunks.add(first.chunk);
+         this.plannedChunks.add(first);
+         this.position = Math.min(18.0, Math.max(0.0, pack.length() * 0.1));
+         this.speed = Math.min(5.0, this.speed);
+         this.acceleration = 0.0;
+         this.lateral = 2.6;
+         this.service = JourneySimulation.Service.DRIVING;
+         this.waiting = false;
+         this.committed = -1;
+         this.station = Double.NaN;
+         this.legacyStation = null;
+         this.fare = 0;
+         this.fareStop = Double.NaN;
+         this.stopSince = Double.NaN;
+         this.leaveAt = Double.NaN;
+         this.ensure(this.position + 1000.0);
+         this.traffic.reset();
+         this.streetLife.reset();
+      }
+   }
+
+   public ChapterPlan chapterPlan() {
+      return this.chapterPlan;
+   }
+
+   public boolean isPackBacked() {
+      return this.chapterPlan != null && this.chapterPlan.isPackBacked();
+   }
+
+   public boolean eventEligible(JourneySimulation.Chunk c) {
+      return this.chapterPlan.eventEligible(c);
+   }
+
+   public boolean isChapterComplete() {
+      if (!this.isPackBacked()) {
+         return false;
+      }
+      CityPack pack = ((PackChapterPlan) this.chapterPlan).pack();
+      return !pack.closed() && this.chapterPlan.nextChapter() != null && this.position >= pack.length() - 2.0;
+   }
+
+   public CityPack.NextChapter nextChapter() {
+      return this.chapterPlan == null ? null : this.chapterPlan.nextChapter();
+   }
+
    private void ensure(double until) {
       until = Math.min(until, this.position + 2400.0);
 
       while (this.chunks.get(this.chunks.size() - 1).end() < until) {
-         int size = this.chunks.size();
-         this.chunks.add(this.following(this.chunks.get(size - 1), size > 1 ? this.chunks.get(size - 2).terrain : null));
+         if (this.chapterPlan != null && this.chapterPlan.isPackBacked()) {
+            int size = this.plannedChunks.size();
+            ChapterPlan.PlannedChunk prev = this.plannedChunks.get(size - 1);
+            JourneySimulation.Terrain last2 = size > 1 ? this.plannedChunks.get(size - 2).terrain() : null;
+            ChapterPlan.PlannedChunk next = this.chapterPlan.following(prev, last2);
+            if (next == null) {
+               break;
+            }
+            this.plannedChunks.add(next);
+            this.chunks.add(next.chunk);
+            while (this.chunks.size() > 3 && this.chunks.get(1).end() < this.position - this.retainedDistance) {
+               this.chunks.remove(0);
+               this.plannedChunks.remove(0);
+            }
+         } else {
+            int size = this.chunks.size();
+            this.chunks.add(this.following(this.chunks.get(size - 1), size > 1 ? this.chunks.get(size - 2).terrain : null));
 
-         while (this.chunks.size() > 3 && this.chunks.get(1).end() < this.position - this.retainedDistance) {
-            this.chunks.remove(0);
+            while (this.chunks.size() > 3 && this.chunks.get(1).end() < this.position - this.retainedDistance) {
+               this.chunks.remove(0);
+            }
          }
       }
    }
 
    private JourneySimulation.Chunk historicalChunk(double at) {
+      if (this.chapterPlan != null && this.chapterPlan.isPackBacked()) {
+         ChapterPlan.PlannedChunk prev = this.chapterPlan.firstChunk();
+         JourneySimulation.Terrain before = null;
+         while (prev.end() <= at) {
+            ChapterPlan.PlannedChunk next = this.chapterPlan.following(prev, before);
+            if (next == null) {
+               break;
+            }
+            before = prev.terrain();
+            prev = next;
+         }
+         return prev.chunk;
+      }
       JourneySimulation.Chunk previous = this.firstChunk();
       JourneySimulation.Terrain before = null;
 
@@ -547,6 +669,20 @@ public final class JourneySimulation {
       ArrayList<JourneySimulation.Chunk> result = new ArrayList<>();
       double lower = this.position - before;
       double upper = this.position + after;
+      if (this.chapterPlan != null && this.chapterPlan.isPackBacked()) {
+         ChapterPlan.PlannedChunk cur = this.chapterPlan.firstChunk();
+         JourneySimulation.Terrain last2 = null;
+         while (cur != null && cur.start() < upper) {
+            if (cur.end() > lower) {
+               result.add(cur.chunk);
+            }
+            ChapterPlan.PlannedChunk next = this.chapterPlan.following(cur, last2);
+            last2 = cur.terrain();
+            cur = next;
+         }
+         return Collections.unmodifiableList(result);
+      }
+
       if (lower < this.chunks.get(0).start) {
          JourneySimulation.Chunk previous = this.historicalChunk(Math.max(0.0, lower));
          JourneySimulation.Terrain last2 = previous.id == 0 ? null : this.historicalChunk(Math.max(0.0, previous.start - 0.01)).terrain;
@@ -741,15 +877,101 @@ public final class JourneySimulation {
    }
 
    private void beginStop() {
+      this.activeStopKind = StopKind.CHARGE_BAY;
       this.service = JourneySimulation.Service.APPROACH;
       this.startPosition = this.position;
       this.startLateral = this.lateral;
       this.waiting = false;
    }
 
+   public void setMotionMetricV2(boolean enabled) {
+      if (this.motionMetricV2 != enabled) {
+         this.motionMetricV2 = enabled;
+         this.tickAccumulator = 0.0;
+      }
+   }
+
+   public boolean isMotionMetricV2() {
+      return this.motionMetricV2;
+   }
+
+   public long canonicalTicks() {
+      return this.canonicalTicks;
+   }
+
+   public StopKind activeStopKind() {
+      return this.activeStopKind;
+   }
+
+   public boolean requestStop(StopKind kind, double targetPosition) {
+      if (kind == null) {
+         throw new IllegalArgumentException("StopKind required");
+      }
+      if (kind == StopKind.NONE) {
+         this.clearStopRequest();
+         return true;
+      }
+      if (!Double.isFinite(targetPosition) || targetPosition < this.position + 1.0) {
+         return false;
+      }
+      if (kind == StopKind.FARE_KERB) {
+         if (this.activeStopKind == StopKind.CHARGE_BAY || this.activeStopKind == StopKind.PLUGGED_KERB || this.charging) {
+            return false;
+         }
+         this.activeStopKind = StopKind.FARE_KERB;
+         this.fareStop = targetPosition;
+         return true;
+      }
+      // CHARGE_BAY and PLUGGED_KERB cancel any unboarded FARE_KERB seeking cleanly
+      if (this.fare == 1) {
+         this.fare = 0;
+      }
+      if (kind == StopKind.CHARGE_BAY) {
+         this.activeStopKind = StopKind.CHARGE_BAY;
+         this.pluggedKerbStop = Double.NaN;
+         this.fareStop = Double.NaN;
+         this.station = targetPosition;
+         this.service = JourneySimulation.Service.SEEKING;
+         this.waiting = false;
+         return true;
+      }
+      // PLUGGED_KERB: non-EV plug kerb pull-in; never touches fareCount or fare
+      this.fare = 0;
+      this.activeStopKind = StopKind.PLUGGED_KERB;
+      this.station = Double.NaN;
+      this.pluggedKerbStop = targetPosition;
+      this.fareStop = targetPosition;
+      this.service = JourneySimulation.Service.SEEKING;
+      this.waiting = false;
+      return true;
+   }
+
+   public void clearStopRequest() {
+      this.activeStopKind = StopKind.NONE;
+      this.pluggedKerbStop = Double.NaN;
+   }
+
+   public boolean isAtSafeModelSwapBoundary() {
+      boolean stoppedOrWaiting = this.waiting || this.speed < 0.25;
+      boolean alignedOnLane = this.service == JourneySimulation.Service.DRIVING
+            && Math.abs(this.lateral - 2.6) < 0.2;
+      return TrialPolicy.canSwapModelSafely(stoppedOrWaiting, alignedOnLane);
+   }
+
    public void advance(double seconds, boolean plugged, int batteryPercent) {
+      this.advance(seconds, plugged, batteryPercent, JourneyPlatform.Snapshot.TOURER);
+   }
+
+   public void advance(double seconds, boolean plugged, int batteryPercent, int heroCarModel) {
+      if (plugged
+            && !this.charging
+            && this.activeStopKind == StopKind.NONE
+            && this.fare != 2
+            && HeroFleet.pluggedStopKind(heroCarModel) == StopKind.PLUGGED_KERB) {
+         this.requestStop(StopKind.PLUGGED_KERB, this.position + 80.0);
+      }
       this.battery = (int)clamp(batteryPercent, 0.0, 100.0);
-      if (plugged && !this.charging) {
+      if (plugged && !this.charging && this.activeStopKind != StopKind.PLUGGED_KERB) {
          if ((this.service != JourneySimulation.Service.DEPARTING || !(Math.abs(this.lateral - 2.6) > 0.1))
             && this.fare != 2
             && this.service != JourneySimulation.Service.KERB_APPROACH
@@ -760,6 +982,7 @@ public final class JourneySimulation {
                this.nextFare = this.time + 40.0;
             }
 
+            this.activeStopKind = StopKind.CHARGE_BAY;
             this.selectStation();
          } else {
             this.charging = true;
@@ -781,9 +1004,18 @@ public final class JourneySimulation {
       }
 
       if (!plugged && this.charging) {
-         if (this.service == JourneySimulation.Service.SEEKING) {
+         if (this.activeStopKind == StopKind.PLUGGED_KERB) {
+            if (this.service == JourneySimulation.Service.SEEKING) {
+               this.service = JourneySimulation.Service.DRIVING;
+               this.fareStop = Double.NaN;
+               this.clearStopRequest();
+            }
+         } else if (this.service == JourneySimulation.Service.SEEKING) {
             this.service = JourneySimulation.Service.DRIVING;
             this.station = Double.NaN;
+            if (this.activeStopKind == StopKind.CHARGE_BAY) {
+               this.clearStopRequest();
+            }
          } else if (this.service == JourneySimulation.Service.APPROACH || this.service == JourneySimulation.Service.REFUELLING) {
             this.service = JourneySimulation.Service.DEPARTING;
             this.startPosition = this.position;
@@ -798,84 +1030,134 @@ public final class JourneySimulation {
          seconds = 0.0;
       }
 
-      double left = clamp(seconds, 0.0, 120.0);
+      double clamped = clamp(seconds, 0.0, 120.0);
+      if (this.motionMetricV2) {
+         this.tickAccumulator += clamped;
+         while (this.tickAccumulator + 1.0E-12 >= FIXED_TICK) {
+            this.tickAccumulator = Math.max(0.0, this.tickAccumulator - FIXED_TICK);
+            this.canonicalTicks++;
+            this.time = this.canonicalTicks * FIXED_TICK;
+            if (!this.stepSimulation(FIXED_TICK)) {
+               break;
+            }
+         }
+      } else {
+         double left = clamped;
+         while (left > 1.0E-9) {
+            double dt = Math.min(left, 0.008333333333333333);
+            left -= dt;
+            this.time += dt;
+            if (!this.stepSimulation(dt)) {
+               break;
+            }
+         }
+      }
+   }
 
-      while (left > 1.0E-9) {
-         double dt = Math.min(left, 0.008333333333333333);
-         left -= dt;
-         this.time += dt;
-         this.waiting = false;
-         double target = this.profile.expressway
-            ? 8.0 * this.pace(this.position) * (1.0 + 0.045 * Math.sin(this.time * 0.113) + 0.03 * Math.sin(this.time * 0.371 + 1.3))
-            : 8.0;
-         double limit = Double.POSITIVE_INFINITY;
-         if (this.service == JourneySimulation.Service.REFUELLING) {
-            target = 0.0;
-            limit = this.position;
-         } else if (this.service == JourneySimulation.Service.APPROACH) {
-            double gap = this.station - this.position;
-            target = Math.min(4.4, Math.sqrt(6.0 * Math.max(0.0, gap - 0.012)));
-            limit = this.station;
-            this.evaluateLateral(this.position, this.latEval);
-            this.lateral = this.latEval[0];
-         } else if (this.service == JourneySimulation.Service.DEPARTING) {
-            target = 4.8;
-            this.evaluateLateral(this.position, this.latEval);
-            this.lateral = this.latEval[0];
-            if (this.position - this.startPosition >= 24.0) {
-               this.lateral = 2.6;
-               this.service = JourneySimulation.Service.DRIVING;
-               if (this.charging && this.fare != 2) {
-                  this.selectStation();
+   private boolean stepSimulation(double dt) {
+      this.waiting = false;
+      double target = this.profile.expressway
+         ? 8.0 * this.pace(this.position) * (1.0 + 0.045 * Math.sin(this.time * 0.113) + 0.03 * Math.sin(this.time * 0.371 + 1.3))
+         : 8.0;
+      if (this.motionMetricV2) {
+         double peakK = 0.0;
+         for (int offsetIdx = 0; offsetIdx < 4; offsetIdx++) {
+            double probeS = this.position + offsetIdx * 11.0;
+            peakK = Math.max(peakK, Math.abs(this.curvature(probeS)));
+         }
+         target = RouteMotion.cornerSpeedLimit(peakK, 1.8, target);
+      }
+
+      double limit = Double.POSITIVE_INFINITY;
+      if (this.chapterPlan != null && this.chapterPlan.isPackBacked()) {
+         CityPack activePack = ((PackChapterPlan) this.chapterPlan).pack();
+         if (!activePack.closed()) {
+            if (this.position >= activePack.length() - 0.01) {
+               this.speed = 0.0;
+               this.acceleration = 0.0;
+               return false;
+            }
+            limit = activePack.length();
+         }
+      }
+      if (this.service == JourneySimulation.Service.REFUELLING) {
+         target = 0.0;
+         limit = this.position;
+      } else if (this.service == JourneySimulation.Service.APPROACH) {
+         double gap = this.station - this.position;
+         target = Math.min(4.4, Math.sqrt(6.0 * Math.max(0.0, gap - 0.012)));
+         limit = this.station;
+         this.evaluateLateral(this.position, this.latEval);
+         this.lateral = this.latEval[0];
+      } else if (this.service == JourneySimulation.Service.DEPARTING) {
+         target = 4.8;
+         this.evaluateLateral(this.position, this.latEval);
+         this.lateral = this.latEval[0];
+         if (this.position - this.startPosition >= 24.0) {
+            this.lateral = 2.6;
+            this.service = JourneySimulation.Service.DRIVING;
+            if (this.activeStopKind == StopKind.CHARGE_BAY || this.activeStopKind == StopKind.PLUGGED_KERB) {
+               this.clearStopRequest();
+            }
+            if (this.charging && this.fare != 2 && this.activeStopKind != StopKind.PLUGGED_KERB) {
+               this.selectStation();
+            }
+         }
+      } else if (this.service == JourneySimulation.Service.KERB_APPROACH) {
+         double gap = this.fareStop - this.position;
+         target = Math.min(4.4, Math.sqrt(6.0 * Math.max(0.0, gap - 0.012)));
+         limit = this.fareStop;
+         this.evaluateLateral(this.position, this.latEval);
+         this.lateral = this.latEval[0];
+      } else if (this.service == JourneySimulation.Service.KERB_STOP) {
+         target = 0.0;
+         limit = this.position;
+         boolean pluggedHold = this.activeStopKind == StopKind.PLUGGED_KERB && this.charging;
+         boolean dwellReady = this.activeStopKind == StopKind.PLUGGED_KERB
+               ? !pluggedHold
+               : this.time >= this.kerbUntil;
+         if (dwellReady && !this.traffic.kerbLaneSlow(this.position - 3.0, this.position + 42.0)) {
+            this.service = JourneySimulation.Service.DEPARTING;
+            this.startPosition = this.position;
+            this.startLateral = this.lateral;
+            if (this.fare == 1) {
+               this.fare = 2;
+               this.fareStop = this.nextFareSpot(this.position + 250.0, 2 + (int)(noise(this.fareCount * 31L + 7L) * 3.0));
+               if (!Double.isFinite(this.fareStop)) {
+                  this.fareStop = this.nextFareSpot(this.position + 250.0, 1);
+               }
+
+               double door = this.nextVenueSpot(this.position + 150.0);
+               if (Double.isFinite(door) && noise(this.fareCount * 13L + 5L) < 0.55) {
+                  this.fareStop = door;
+               }
+            } else {
+               this.fare = 0;
+               this.fareStop = Double.NaN;
+               if (this.activeStopKind == StopKind.FARE_KERB) {
+                  this.nextFare = this.time + 25.0 + noise(this.fareCount * 17L + 3L) * 55.0;
+                  this.clearStopRequest();
+               } else if (this.activeStopKind == StopKind.PLUGGED_KERB) {
+                  this.pluggedKerbStop = Double.NaN;
                }
             }
-         } else if (this.service == JourneySimulation.Service.KERB_APPROACH) {
-            double gap = this.fareStop - this.position;
-            target = Math.min(4.4, Math.sqrt(6.0 * Math.max(0.0, gap - 0.012)));
-            limit = this.fareStop;
-            this.evaluateLateral(this.position, this.latEval);
-            this.lateral = this.latEval[0];
-         } else if (this.service == JourneySimulation.Service.KERB_STOP) {
-            target = 0.0;
-            limit = this.position;
-            if (this.time >= this.kerbUntil && !this.traffic.kerbLaneSlow(this.position - 3.0, this.position + 42.0)) {
-               this.service = JourneySimulation.Service.DEPARTING;
-               this.startPosition = this.position;
-               this.startLateral = this.lateral;
-               if (this.fare == 1) {
-                  this.fare = 2;
-                  this.fareStop = this.nextFareSpot(this.position + 250.0, 2 + (int)(noise(this.fareCount * 31L + 7L) * 3.0));
-                  if (!Double.isFinite(this.fareStop)) {
-                     this.fareStop = this.nextFareSpot(this.position + 250.0, 1);
-                  }
-
-                  double door = this.nextVenueSpot(this.position + 150.0);
-                  if (Double.isFinite(door) && noise(this.fareCount * 13L + 5L) < 0.55) {
-                     this.fareStop = door;
-                  }
-               } else {
-                  this.fare = 0;
-                  this.fareStop = Double.NaN;
-                  this.nextFare = this.time + 25.0 + noise(this.fareCount * 17L + 3L) * 55.0;
+         }
+      } else {
+         if (this.activeStopKind == StopKind.PLUGGED_KERB) {
+            if (this.service == JourneySimulation.Service.SEEKING && Double.isFinite(this.pluggedKerbStop)) {
+               double gap = this.pluggedKerbStop - this.position;
+               if (gap <= 45.0 && gap >= 4.0 && this.traffic.kerbLaneClear(15.0, 14.0)
+                     && !this.traffic.kerbLaneSlow(this.position, this.pluggedKerbStop + 10.0)) {
+                  this.fareStop = this.pluggedKerbStop;
+                  this.service = JourneySimulation.Service.KERB_APPROACH;
+                  this.startPosition = this.position;
+                  this.startLateral = this.lateral;
+                  this.waiting = false;
                }
             }
          } else {
             if (this.service == JourneySimulation.Service.SEEKING && (!Double.isFinite(this.station) || this.station < this.position + 0.1)) {
                this.selectStation();
-            }
-
-            JourneySimulation.Chunk signal = this.nextSignal();
-            if (signal != null) {
-               double gap = signal.stopLine() - this.front() - 0.8;
-               JourneySimulation.Phase phase = this.phase(signal);
-               boolean blocked = this.traffic.blocksMain(signal) || this.streetLife.blocksMain(signal);
-               if (phase == JourneySimulation.Phase.AMBER && gap < this.speed * this.speed / 8.0 + 1.0 && !blocked) {
-                  this.committed = signal.id;
-               } else if (phase != JourneySimulation.Phase.GREEN || blocked) {
-                  limit = signal.stopLine() - 2.55 - 0.8;
-                  target = Math.min(target, Math.sqrt(7.0 * Math.max(0.0, gap - 0.012)));
-                  this.waiting = gap < 0.04 && this.speed < 0.1;
-               }
             }
 
             if (this.service == JourneySimulation.Service.SEEKING && this.readyForApproach()) {
@@ -885,80 +1167,95 @@ public final class JourneySimulation {
             }
          }
 
-         if (this.profile.expressway
-            && (
-               this.service == JourneySimulation.Service.APPROACH
-                  || this.service == JourneySimulation.Service.DEPARTING
-                  || this.service == JourneySimulation.Service.KERB_APPROACH
-            )
-            && this.lateral > 3.0
-            && this.lateral < 10.5) {
-            double kerbGap = this.traffic.kerbGap(this.position, this.lateral, this.service == JourneySimulation.Service.DEPARTING && this.lateral > 6.9);
-            if (Double.isFinite(kerbGap)) {
-               limit = Math.min(limit, this.position + kerbGap);
-               target = Math.min(target, Math.sqrt(7.0 * Math.max(0.0, kerbGap - 0.012)));
+         JourneySimulation.Chunk signal = this.nextSignal();
+         if (signal != null) {
+            double gap = signal.stopLine() - this.front() - 0.8;
+            JourneySimulation.Phase phase = this.phase(signal);
+            boolean blocked = this.traffic.blocksMain(signal) || this.streetLife.blocksMain(signal);
+            if (phase == JourneySimulation.Phase.AMBER && gap < this.speed * this.speed / 8.0 + 1.0 && !blocked) {
+               this.committed = signal.id;
+            } else if (phase != JourneySimulation.Phase.GREEN || blocked) {
+               limit = Math.min(limit, signal.stopLine() - 2.55 - 0.8);
+               target = Math.min(target, Math.sqrt(7.0 * Math.max(0.0, gap - 0.012)));
+               this.waiting = gap < 0.04 && this.speed < 0.1;
             }
          }
-
-         double pedestrianGap = this.streetLife.distanceLimit(this.position, 1, this.lateral);
-         if (Double.isFinite(pedestrianGap)) {
-            limit = Math.min(limit, this.position + pedestrianGap);
-            target = Math.min(target, Math.sqrt(7.0 * Math.max(0.0, pedestrianGap - 0.012)));
-         }
-
-         double old = this.speed;
-         this.acceleration = clamp((target - this.speed) / dt, -4.0, 2.4);
-         this.speed = Math.max(0.0, this.speed + this.acceleration * dt);
-         double move = (old + this.speed) * 0.5 * dt;
-         if (this.position + move > limit) {
-            move = Math.max(0.0, limit - this.position);
-            this.speed = 0.0;
-         }
-
-         this.position += move;
-         if (limit - this.position < 0.025 && this.speed < 1.0E-6) {
-            this.acceleration = 0.0;
-            if (this.service == JourneySimulation.Service.APPROACH && this.station - this.position < 0.05) {
-               this.service = JourneySimulation.Service.REFUELLING;
-               this.lateral = 15.5;
-               this.stopSince = this.time;
-            } else if (this.service == JourneySimulation.Service.KERB_APPROACH && this.fareStop - this.position < 0.05) {
-               this.service = JourneySimulation.Service.KERB_STOP;
-               this.lateral = this.bay();
-               this.kerbUntil = this.time + this.kerbDwell();
-            } else if (this.service == JourneySimulation.Service.DRIVING || this.service == JourneySimulation.Service.SEEKING) {
-               this.waiting = true;
-            }
-         }
-
-         double desired = this.service == JourneySimulation.Service.REFUELLING
-            ? 1.55
-            : (
-               this.service == JourneySimulation.Service.APPROACH
-                  ? 1.42
-                  : (
-                     this.service == JourneySimulation.Service.KERB_STOP
-                        ? 1.5
-                        : (
-                           this.service == JourneySimulation.Service.KERB_APPROACH
-                              ? 1.4
-                              : (this.service == JourneySimulation.Service.DEPARTING ? 1.25 : (this.waiting ? 1.32 : 1.0))
-                        )
-                  )
-            );
-         this.cameraZoom = this.cameraZoom + (desired - this.cameraZoom) * (1.0 - Math.exp(-dt * 1.5));
-         if (Double.isFinite(this.station) && this.position - this.station > 180.0) {
-            this.station = Double.NaN;
-         }
-
-         if (this.legacyStation != null && this.position - this.legacyStation.position > 800.0) {
-            this.legacyStation = null;
-         }
-
-         this.ensure(this.position + 900.0);
-         this.traffic.advance(dt);
-         this.streetLife.advance(dt);
       }
+
+      if (this.profile.expressway
+         && (
+            this.service == JourneySimulation.Service.APPROACH
+               || this.service == JourneySimulation.Service.DEPARTING
+               || this.service == JourneySimulation.Service.KERB_APPROACH
+         )
+         && this.lateral > 3.0
+         && this.lateral < 10.5) {
+         double kerbGap = this.traffic.kerbGap(this.position, this.lateral, this.service == JourneySimulation.Service.DEPARTING && this.lateral > 6.9);
+         if (Double.isFinite(kerbGap)) {
+            limit = Math.min(limit, this.position + kerbGap);
+            target = Math.min(target, Math.sqrt(7.0 * Math.max(0.0, kerbGap - 0.012)));
+         }
+      }
+
+      double pedestrianGap = this.streetLife.distanceLimit(this.position, 1, this.lateral);
+      if (Double.isFinite(pedestrianGap)) {
+         limit = Math.min(limit, this.position + pedestrianGap);
+         target = Math.min(target, Math.sqrt(7.0 * Math.max(0.0, pedestrianGap - 0.012)));
+      }
+
+      double old = this.speed;
+      this.acceleration = clamp((target - this.speed) / dt, -4.0, 2.4);
+      this.speed = Math.max(0.0, this.speed + this.acceleration * dt);
+      double move = (old + this.speed) * 0.5 * dt;
+      if (this.position + move > limit) {
+         move = Math.max(0.0, limit - this.position);
+         this.speed = 0.0;
+      }
+
+      this.position += move;
+      if (limit - this.position < 0.025 && this.speed < 1.0E-6) {
+         this.acceleration = 0.0;
+         if (this.service == JourneySimulation.Service.APPROACH && this.station - this.position < 0.05) {
+            this.service = JourneySimulation.Service.REFUELLING;
+            this.lateral = 15.5;
+            this.stopSince = this.time;
+         } else if (this.service == JourneySimulation.Service.KERB_APPROACH && this.fareStop - this.position < 0.05) {
+            this.service = JourneySimulation.Service.KERB_STOP;
+            this.lateral = this.bay();
+            this.kerbUntil = this.time + this.kerbDwell();
+         } else if (this.service == JourneySimulation.Service.DRIVING || this.service == JourneySimulation.Service.SEEKING) {
+            this.waiting = true;
+         }
+      }
+
+      double desired = this.service == JourneySimulation.Service.REFUELLING
+         ? 1.55
+         : (
+            this.service == JourneySimulation.Service.APPROACH
+               ? 1.42
+               : (
+                  this.service == JourneySimulation.Service.KERB_STOP
+                     ? 1.5
+                     : (
+                        this.service == JourneySimulation.Service.KERB_APPROACH
+                           ? 1.4
+                           : (this.service == JourneySimulation.Service.DEPARTING ? 1.25 : (this.waiting ? 1.32 : 1.0))
+                     )
+               )
+         );
+      this.cameraZoom = this.cameraZoom + (desired - this.cameraZoom) * (1.0 - Math.exp(-dt * 1.5));
+      if (Double.isFinite(this.station) && this.position - this.station > 180.0) {
+         this.station = Double.NaN;
+      }
+
+      if (this.legacyStation != null && this.position - this.legacyStation.position > 800.0) {
+         this.legacyStation = null;
+      }
+
+      this.ensure(this.position + 900.0);
+      this.traffic.advance(dt);
+      this.streetLife.advance(dt);
+      return true;
    }
 
    public double position() {
@@ -979,6 +1276,26 @@ public final class JourneySimulation {
 
    public double lateral() {
       return this.lateral;
+   }
+
+   public double metricLateral() {
+      return RouteMotion.toMetricX(this.lateral, this.profile.expressway);
+   }
+
+   public RouteMotion.MetricX metricLateralPos() {
+      return RouteMotion.MetricX.fromLogical(this.lateral, this.profile.expressway);
+   }
+
+   public double logicalFromMetricLateral(double metricMeters) {
+      return RouteMotion.toLogicalX(metricMeters, this.profile.expressway);
+   }
+
+   public double metricLaneCenter(int laneIndex) {
+      return RouteMotion.laneCenterMetric(laneIndex, this.profile.expressway);
+   }
+
+   public TrafficSimulation trafficSimulation() {
+      return this.traffic;
    }
 
    public double zoom() {
@@ -1024,6 +1341,18 @@ public final class JourneySimulation {
       out[2] = diff * 6.0 * (1.0 - 2.0 * u) / (len * len);
    }
 
+   private void evalBand(double from, double to, double startPos, double length, double pos, double[] out) {
+      if (this.motionMetricV2) {
+         boolean expressway = this.profile.expressway;
+         double fromM = RouteMotion.toMetricX(from, expressway);
+         double toM = RouteMotion.toMetricX(to, expressway);
+         RouteMotion.evalQuintic(fromM, toM, length, pos - startPos, out);
+         out[0] = RouteMotion.toLogicalX(out[0], expressway);
+      } else {
+         evalSmooth(from, to, startPos, length, pos, out);
+      }
+   }
+
    private void evaluateLateral(double pos, double[] out) {
       if (!this.profile.expressway) {
          double length = this.service == JourneySimulation.Service.APPROACH
@@ -1032,16 +1361,20 @@ public final class JourneySimulation {
          double target = this.service == JourneySimulation.Service.APPROACH
             ? 15.5
             : (this.service == JourneySimulation.Service.KERB_APPROACH ? this.bay() : 2.6);
-         evalSmooth(this.startLateral, target, this.startPosition, length, pos, out);
+         this.evalBand(this.startLateral, target, this.startPosition, length, pos, out);
          return;
       }
 
       if (this.service == JourneySimulation.Service.DEPARTING) {
-         double exitLen = this.startLateral <= 8.0 ? 8.0 : 13.0;
-         if (pos - this.startPosition < exitLen) {
-            evalSmooth(this.startLateral, OUTER_LANE, this.startPosition, exitLen, pos, out);
+         if (this.motionMetricV2) {
+            this.evalBand(this.startLateral, 2.6, this.startPosition, 24.0, pos, out);
          } else {
-            evalSmooth(OUTER_LANE, 2.6, this.startPosition + exitLen, 24.0 - exitLen, pos, out);
+            double exitLen = this.startLateral <= 8.0 ? 8.0 : 13.0;
+            if (pos - this.startPosition < exitLen) {
+               evalSmooth(this.startLateral, OUTER_LANE, this.startPosition, exitLen, pos, out);
+            } else {
+               evalSmooth(OUTER_LANE, 2.6, this.startPosition + exitLen, 24.0 - exitLen, pos, out);
+            }
          }
          return;
       }
@@ -1051,12 +1384,16 @@ public final class JourneySimulation {
       double target = chargingStop ? 15.5 : this.bay();
       boolean wideApron = chargingStop || this.venueStop(this.fareStop);
       double total = Math.max(0.001, stopPos - this.startPosition);
+      if (this.motionMetricV2 && !wideApron) {
+         this.evalBand(this.startLateral, target, this.startPosition, total, pos, out);
+         return;
+      }
       double turnLen = wideApron ? Math.min(26.0, total * 0.6) : Math.min(9.5, total * 0.55);
       double split = stopPos - turnLen;
       if (pos < split) {
-         evalSmooth(this.startLateral, OUTER_LANE, this.startPosition, Math.max(0.001, split - this.startPosition), pos, out);
+         this.evalBand(this.startLateral, OUTER_LANE, this.startPosition, Math.max(0.001, split - this.startPosition), pos, out);
       } else {
-         evalSmooth(OUTER_LANE, target, split, turnLen, pos, out);
+         this.evalBand(OUTER_LANE, target, split, turnLen, pos, out);
       }
    }
 
@@ -1065,6 +1402,9 @@ public final class JourneySimulation {
          return 0.0;
       } else {
          this.evaluateLateral(this.position, this.latEval);
+         if (this.motionMetricV2) {
+            return this.latEval[1];
+         }
          double scale = this.profile.expressway ? TrafficSimulation.expresswaySlope(this.lateral) : 1.0;
          return this.latEval[1] * scale;
       }
@@ -1079,9 +1419,16 @@ public final class JourneySimulation {
          return 0.0;
       } else {
          this.evaluateLateral(this.position, this.latEval);
-         double scale = this.profile.expressway ? TrafficSimulation.expresswaySlope(this.lateral) : 1.0;
-         double slope = this.latEval[1] * scale;
-         double d2 = this.latEval[2] * scale;
+         double slope;
+         double d2;
+         if (this.motionMetricV2) {
+            slope = this.latEval[1];
+            d2 = this.latEval[2];
+         } else {
+            double scale = this.profile.expressway ? TrafficSimulation.expresswaySlope(this.lateral) : 1.0;
+            slope = this.latEval[1] * scale;
+            d2 = this.latEval[2] * scale;
+         }
          double curvature = d2 / Math.pow(1.0 + slope * slope, 1.5);
          return clamp(Math.toDegrees(Math.atan(2.8 * curvature)), -28.0, 28.0);
       }
@@ -1153,7 +1500,9 @@ public final class JourneySimulation {
          } else if (this.fare == 1) {
             return "On the way to a passenger";
          } else if (avenue) {
-            String street = this.corridor == null ? "" : this.corridor.streetNameAt(this.position);
+            String street = this.chapterPlan != null && this.chapterPlan.isPackBacked()
+               ? this.chapterPlan.streetNameAt(this.position)
+               : (this.corridor == null ? "" : this.corridor.streetNameAt(this.position));
             if (!street.isEmpty()) {
                return "Cruising · " + street;
             }
@@ -1165,7 +1514,9 @@ public final class JourneySimulation {
                      : (this.terrain() == JourneySimulation.Terrain.BRIDGE ? "Crossing the river" : "Under the elevated line")
                );
          } else if (this.profile.expressway) {
-            String street = this.corridor == null ? "" : this.corridor.streetNameAt(this.position);
+            String street = this.chapterPlan != null && this.chapterPlan.isPackBacked()
+               ? this.chapterPlan.streetNameAt(this.position)
+               : (this.corridor == null ? "" : this.corridor.streetNameAt(this.position));
             if (!street.isEmpty()) {
                return "Cruising · " + street;
             }

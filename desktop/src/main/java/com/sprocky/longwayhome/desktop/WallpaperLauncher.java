@@ -8,19 +8,19 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Graphics;
 import com.sprocky.longwayhome.core.CityHost;
 import com.sprocky.longwayhome.core.CityWeather;
+import com.sprocky.longwayhome.core.FlagSet;
 import com.sprocky.longwayhome.core.JourneyPlatform;
+import com.sprocky.longwayhome.core.OwnerState;
+import com.sprocky.longwayhome.core.PresentationEvents;
 import com.sprocky.longwayhome.core.JourneyPlatform.Snapshot;
 import java.awt.GraphicsEnvironment;
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
-import java.nio.channels.FileChannel;
-import java.nio.channels.FileLock;
+import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -34,22 +34,28 @@ import org.lwjgl.glfw.GLFWNativeWin32;
 
 public final class WallpaperLauncher {
    public static void main(String[] args) throws Exception {
-      boolean windowed = false;
+      DioramaMode.Mode launchMode = DioramaMode.fromArgs(args);
+      boolean windowed = launchMode == DioramaMode.Mode.WINDOW;
+      boolean diorama = launchMode == DioramaMode.Mode.DIORAMA;
+      boolean handoff = false;
 
       for (String argument : args) {
-         if ("--window".equals(argument)) {
-            windowed = true;
+         if ("--handoff".equals(argument)) {
+            handoff = true;
          }
       }
 
       Path home = home();
       Files.createDirectories(home);
-      String lockName = windowed ? "preview.lock" : "running.lock";
-      FileChannel channel = FileChannel.open(home.resolve(lockName), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
-      FileLock lock = channel.tryLock();
-      if (lock == null) {
+      AtomicCheckpoint.cleanupOrphanTemps(home);
+      DesktopOwnership ownership = DesktopOwnership.tryAcquire(
+         home,
+         handoff,
+         DesktopOwnership.DEFAULT_HANDOFF_TIMEOUT_MS,
+         launchMode.label()
+      );
+      if (ownership == null) {
          System.out.println("Already running.");
-         channel.close();
          if (!GraphicsEnvironment.isHeadless()) {
             JOptionPane.showMessageDialog(
                null,
@@ -59,10 +65,10 @@ public final class WallpaperLauncher {
             );
          }
       } else {
-         final boolean behind = !windowed && WindowsDesktop.available();
+         final boolean behind = launchMode == DioramaMode.Mode.WALLPAPER && WindowsDesktop.available();
          WallpaperLauncher.Settings settings = new WallpaperLauncher.Settings(home);
          final WallpaperLauncher.DesktopPlatform platform = new WallpaperLauncher.DesktopPlatform(
-            settings, home, !behind && !WindowsDesktop.available() ? null : new WindowsDesktop()
+            settings, home, !behind && !diorama && !WindowsDesktop.available() ? null : new WindowsDesktop()
          );
          Lwjgl3ApplicationConfiguration configuration = new Lwjgl3ApplicationConfiguration();
          configuration.setTitle("The Long Way Home");
@@ -73,6 +79,14 @@ public final class WallpaperLauncher {
             configuration.setInitialVisible(false);
             configuration.setWindowedMode(screen.width, screen.height);
             configuration.setWindowPosition(0, 0);
+         } else if (diorama) {
+            configuration.setDecorated(false);
+            configuration.setResizable(false);
+            configuration.setWindowedMode(DioramaMode.DIORAMA_WIDTH, DioramaMode.DIORAMA_HEIGHT);
+            configuration.setWindowPosition(
+               Math.max(0, screen.width - DioramaMode.DIORAMA_WIDTH - 24),
+               Math.max(0, screen.height - DioramaMode.DIORAMA_HEIGHT - 64)
+            );
          } else {
             configuration.setWindowedMode(Math.min(1280, screen.width * 3 / 4), Math.min(720, screen.height * 3 / 4));
          }
@@ -83,7 +97,35 @@ public final class WallpaperLauncher {
          configuration.disableAudio(true);
          configuration.setBackBufferConfig(8, 8, 8, 8, 24, 0, 0);
          final CityHost host = new CityHost(platform, "lagos");
-         Tray tray = Tray.open(settings, () -> Gdx.app.postRunnable(() -> Gdx.app.exit()), platform::log);
+         final FlagSet flags = FlagSet.releaseV1();
+         Runnable toggleDiorama = flags.isEnabled(FlagSet.WINDOWS_DIORAMA)
+            ? () -> DioramaMode.launchHandoffRestart(
+               home,
+               DioramaMode.nextRestartTarget(launchMode),
+               () -> Gdx.app.postRunnable(() -> Gdx.app.exit()),
+               platform::log
+            )
+            : null;
+         Tray tray = Tray.open(settings, () -> Gdx.app.postRunnable(() -> Gdx.app.exit()), toggleDiorama, diorama, platform::log);
+         DesktopHotkeys hotkeys = flags.isEnabled(FlagSet.WINDOWS_HOTKEYS) && platform.windows != null
+            ? DesktopHotkeys.start(
+               platform.windows,
+               () -> settings.set("presenter_freeze", String.valueOf(!settings.flag("presenter_freeze", false))),
+               () -> {
+                  String current = settings.text("city", "lagos");
+                  String[] cities = CityHost.CITIES;
+                  int nextIdx = 0;
+                  for (int i = 0; i < cities.length; i++) {
+                     if (cities[i].equals(current)) {
+                        nextIdx = (i + 1) % cities.length;
+                        break;
+                     }
+                  }
+                  settings.set("city", cities[nextIdx]);
+               },
+               platform::log
+            )
+            : null;
 
          try {
             new Lwjgl3Application(
@@ -92,19 +134,108 @@ public final class WallpaperLauncher {
                   private long checked;
                   private int width;
                   private int height;
+                  private volatile long glfwWindow;
+                  private volatile long win32Hwnd;
+                  private volatile boolean quiescent;
+                  private volatile boolean presenterFrozen = settings.flag("presenter_freeze", false);
+                  private volatile boolean watcherRunning;
+                  private Thread quiescenceWatcher;
+                  private volatile PresentationEvents.State presentationState = new PresentationEvents.State(
+                     0.5F,
+                     0.5F,
+                     0.0F,
+                     0.0F,
+                     behind ? PresentationEvents.SurfaceMode.DESKTOP_WALLPAPER : PresentationEvents.SurfaceMode.DESKTOP_WINDOW,
+                     true,
+                     0,
+                     0
+                  );
 
                   public void create() {
                      host.create();
+                     host.onPresentationEvent(this.presentationState);
+                     this.glfwWindow = ((Lwjgl3Graphics)Gdx.graphics).getWindow().getWindowHandle();
+                     if (platform.windows != null) {
+                        this.win32Hwnd = GLFWNativeWin32.glfwGetWin32Window(this.glfwWindow);
+                     }
                      if (behind) {
                         this.place();
+                     } else if (diorama && platform.windows != null && this.win32Hwnd != 0L) {
+                        platform.windows.setTopMost(this.win32Hwnd, true);
                      }
+                     this.startQuiescenceWatcher();
+                  }
+
+                  private void startQuiescenceWatcher() {
+                     this.watcherRunning = true;
+                     this.quiescenceWatcher = new Thread(() -> {
+                        while (this.watcherRunning) {
+                           boolean frozen = settings.flag("presenter_freeze", false);
+                           this.presenterFrozen = frozen;
+                           boolean wantQuiesce = frozen;
+                           if (!wantQuiesce && platform.windows != null) {
+                              try {
+                                 wantQuiesce = platform.windows.isQuiescent(this.win32Hwnd, behind);
+                              } catch (Throwable ignored) {
+                              }
+                           }
+                           boolean was = this.quiescent;
+                           if (wantQuiesce != was) {
+                              this.quiescent = wantQuiesce;
+                              if (wantQuiesce) {
+                                 if (Gdx.graphics != null) {
+                                    Gdx.graphics.setContinuousRendering(false);
+                                 }
+                                 if (Gdx.app != null) {
+                                    Gdx.app.postRunnable(() -> {
+                                       if (this.quiescent) {
+                                          this.presentationState = this.presentationState.withVisibility(false);
+                                          host.onPresentationEvent(this.presentationState);
+                                          if (!host.isPaused()) {
+                                             host.pause();
+                                          }
+                                          if (Gdx.graphics != null) {
+                                             Gdx.graphics.setContinuousRendering(false);
+                                          }
+                                       }
+                                    });
+                                 }
+                              } else {
+                                 if (Gdx.app != null) {
+                                    Gdx.app.postRunnable(() -> {
+                                       if (!this.quiescent) {
+                                          this.presentationState = this.presentationState.withVisibility(true);
+                                          host.onPresentationEvent(this.presentationState);
+                                          if (host.isPaused()) {
+                                             host.resume();
+                                          }
+                                          if (Gdx.graphics != null) {
+                                             Gdx.graphics.setContinuousRendering(true);
+                                             Gdx.graphics.requestRendering();
+                                          }
+                                       }
+                                    });
+                                 }
+                              }
+                           }
+                           try {
+                              Thread.sleep(this.quiescent ? WindowsDesktop.QUIESCENT_SLEEP_MS : WindowsDesktop.ACTIVE_POLL_MS);
+                           } catch (InterruptedException ignored) {
+                              if (!this.watcherRunning) {
+                                 break;
+                              }
+                           }
+                        }
+                     }, "LongWayHome-Quiescence");
+                     this.quiescenceWatcher.setDaemon(true);
+                     this.quiescenceWatcher.start();
                   }
 
                   private void place() {
                      StringBuilder log = new StringBuilder();
 
                      try {
-                        long window = GLFWNativeWin32.glfwGetWin32Window(((Lwjgl3Graphics)Gdx.graphics).getWindow().getWindowHandle());
+                        long window = this.win32Hwnd != 0L ? this.win32Hwnd : GLFWNativeWin32.glfwGetWin32Window(this.glfwWindow);
                         this.width = Gdx.graphics.getBackBufferWidth();
                         this.height = Gdx.graphics.getBackBufferHeight();
                         this.parent = platform.windows.embed(window, this.width, this.height, log);
@@ -113,7 +244,7 @@ public final class WallpaperLauncher {
                            .append('x')
                            .append(this.height);
                         if (this.parent == 0L) {
-                           GLFW.glfwShowWindow(((Lwjgl3Graphics)Gdx.graphics).getWindow().getWindowHandle());
+                           GLFW.glfwShowWindow(this.glfwWindow);
                         }
                      } catch (Throwable var4) {
                         log.append("placing failed: ").append(var4);
@@ -123,10 +254,19 @@ public final class WallpaperLauncher {
                   }
 
                   public void resize(int w, int h) {
+                     this.presentationState = this.presentationState.withViewport(w, h);
+                     host.onPresentationEvent(this.presentationState);
                      host.resize(w, h);
                   }
 
                   public void render() {
+                     if (this.quiescent || this.presenterFrozen || settings.flag("presenter_freeze", false)) {
+                        if (!host.isPaused()) {
+                           host.pause();
+                        }
+                        Gdx.graphics.setContinuousRendering(false);
+                        return;
+                     }
                      host.render();
                      long now = System.nanoTime();
                      if (behind && this.parent != 0L && now - this.checked > 2000000000L) {
@@ -139,26 +279,36 @@ public final class WallpaperLauncher {
                   }
 
                   public void pause() {
-                     host.pause();
+                     if (!host.isPaused()) {
+                        host.pause();
+                     }
                   }
 
                   public void resume() {
-                     host.resume();
+                     if (!this.quiescent && host.isPaused()) {
+                        host.resume();
+                     }
                   }
 
                   public void dispose() {
+                     this.watcherRunning = false;
+                     if (this.quiescenceWatcher != null) {
+                        this.quiescenceWatcher.interrupt();
+                     }
                      host.dispose();
                   }
                },
                configuration
             );
          } finally {
+            if (hotkeys != null) {
+               hotkeys.close();
+            }
             if (tray != null) {
                tray.close();
             }
 
-            lock.release();
-            channel.close();
+            ownership.close();
          }
 
          System.exit(0);
@@ -181,7 +331,7 @@ public final class WallpaperLauncher {
       private final Path home;
       private final ConcurrentHashMap<String, String> states = new ConcurrentHashMap<>();
       private volatile Snapshot current;
-      private long sampled;
+      private volatile long sampled;
       private String lastReport = "";
 
       DesktopPlatform(WallpaperLauncher.Settings settings, Path home, WindowsDesktop windows) {
@@ -213,11 +363,20 @@ public final class WallpaperLauncher {
             LocalTime clock = LocalTime.now();
             LocalDate date = LocalDate.now();
             float hours = this.settings.flag("follow_time", true) ? clock.getHour() + clock.getMinute() / 60.0F : this.settings.decimal("time_hours", 16.0F);
-            int weather = this.settings.number("weather", 0);
-            if (this.settings.flag("weather_live", false)) {
-               weather = CityWeather.cachedOrFetch(this.city(), weather);
-            }
+            int manualWeather = this.settings.number("weather", 0);
+            CityWeather.Policy weatherPolicy = this.settings.flag("weather_seasonal", true)
+               ? CityWeather.Policy.SEASONAL
+               : CityWeather.Policy.MANUAL;
+            int weather = CityWeather.resolve(
+               weatherPolicy,
+               this.city(),
+               manualWeather,
+               date.getMonthValue(),
+               (int)date.toEpochDay(),
+               FlagSet.defaults()
+            );
             boolean media = this.settings.flag("media_active", false);
+            OwnerState owner = this.ownerState();
             this.current = new Snapshot(
                   charging,
                   percent,
@@ -227,16 +386,30 @@ public final class WallpaperLauncher {
                   this.settings.flag("paused", false),
                   false,
                   this.settings.flag("cinematic", true),
-                  this.settings.number("car_model", 0),
-                  this.settings.number("car_color", -1),
-                  this.settings.text("car_plate", "")
+                  owner.carModel(),
+                  owner.carColor(),
+                  owner.carPlate()
                )
                .dated((int)date.toEpochDay(), date.getMonthValue(), date.getDayOfMonth())
                .scenic(this.settings.flag("scenic", true))
-               .fares(this.settings.flag("fares", true));
+               .fares(this.settings.flag("fares", true))
+               .withOwnerState(owner);
             this.sampled = now;
             return this.current;
          }
+      }
+
+      @Override
+      public OwnerState ownerState() {
+         String raw = this.settings.text("owner_state_v1", "");
+         if (!raw.isEmpty()) {
+            return OwnerState.fromJson(raw);
+         }
+         return OwnerState.fromLegacy(
+            this.settings.number("car_model", 0),
+            this.settings.number("car_color", -1),
+            this.settings.text("car_plate", "")
+         );
       }
 
       public String city() {
@@ -267,14 +440,7 @@ public final class WallpaperLauncher {
       public String load(String city) {
          String state = this.states.get(city);
          if (state == null) {
-            Path file = this.slot(city);
-
-            try {
-               state = Files.isRegularFile(file) && Files.size(file) < 4000000L ? new String(Files.readAllBytes(file), StandardCharsets.UTF_8) : "";
-            } catch (IOException var5) {
-               state = "";
-            }
-
+            state = AtomicCheckpoint.readUtf8(this.slot(city), 4000000L);
             this.states.put(city, state);
          }
 
@@ -286,10 +452,7 @@ public final class WallpaperLauncher {
             this.states.put(city, serialized);
 
             try {
-               Path file = this.slot(city);
-               Path draft = file.resolveSibling(file.getFileName() + ".new");
-               Files.write(draft, serialized.getBytes(StandardCharsets.UTF_8));
-               Files.move(draft, file, StandardCopyOption.REPLACE_EXISTING);
+               AtomicCheckpoint.writeUtf8(this.slot(city), serialized);
             } catch (IOException var5) {
             }
          }
@@ -366,17 +529,13 @@ public final class WallpaperLauncher {
          this.values.setProperty(key, value);
 
          try {
-            Path draft = this.file.resolveSibling("settings.properties.new");
-
-            try (Writer writer = Files.newBufferedWriter(draft, StandardCharsets.UTF_8)) {
-               this.values
-                  .store(
-                     writer,
-                     "The Long Way Home 1.0.0. city: lagos, nyc, soccer, tennis or riverside. car_model: 0 tourer, 1 compact, 2 trail SUV. car_color: 0xRRGGBB or -1. weather: 0 clear, 1 overcast, 2 rain. weather_live: true/false. media_active: true/false. paused: true/false."
-                  );
-            }
-
-            Files.move(draft, this.file, StandardCopyOption.REPLACE_EXISTING);
+            StringWriter writer = new StringWriter();
+            this.values
+               .store(
+                  writer,
+                  "The Long Way Home 1.0.0. city: lagos, nyc, soccer, tennis or riverside. car_model: 0 tourer, 1 compact, 2 trail SUV. car_color: 0xRRGGBB or -1. weather: 0 clear, 1 overcast, 2 rain. weather_seasonal: true/false. media_active: true/false. paused: true/false."
+               );
+            AtomicCheckpoint.writeUtf8(this.file, writer.toString());
          } catch (IOException var9) {
          }
          for (Runnable listener : this.listeners) {

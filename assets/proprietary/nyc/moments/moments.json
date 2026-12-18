@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "city": "nyc",
+  "moments": {
+    "steam_stack": {
+      "layer": "AMBIENT",
+      "maxBillboards": 18,
+      "maxScreenCoverage": 0.12,
+      "mutatesHeroStop": false
+    },
+    "subway_grate_pool": {
+      "layer": "AMBIENT",
+      "maxPools": 4,
+      "nightThreshold": 0.25,
+      "sidewalkMinLateralM": 11.8,
+      "mutatesHeroStop": false
+    },
+    "stoop_trio": {
+      "layer": "NARRATIVE",
+      "count": 3,
+      "sidewalkLateralM": 14.4,
+      "walkingPhase": 0.0,
+      "mutatesHeroStop": false
+    },
+    "street_sweeper": {
+      "enabled": false,
+      "status": "deferred_until_collision_verified"
+    }
+  }
+}

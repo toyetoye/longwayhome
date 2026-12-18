@@ -1,5 +1,6 @@
 package com.sprocky.longwayhome;
 
+import android.app.WallpaperManager;
 import android.os.Build;
 import android.service.wallpaper.WallpaperService;
 import android.util.Log;
@@ -11,11 +12,14 @@ import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration;
 import com.badlogic.gdx.backends.android.AndroidGraphics;
 import com.badlogic.gdx.backends.android.AndroidLiveWallpaper;
 import com.badlogic.gdx.backends.android.AndroidLiveWallpaperService;
+import com.badlogic.gdx.backends.android.AndroidWallpaperListener;
 import com.sprocky.longwayhome.core.CityHost;
+import com.sprocky.longwayhome.core.PresentationEvents;
 
 /* loaded from: classes4.dex */
 public final class JourneyWallpaperService extends AndroidLiveWallpaperService {
     private AndroidJourneyPlatform platform;
+    private ObservedJourney observedJourney;
     private volatile boolean stopping;
 
     private final class JourneyWallpaperEngine extends AndroidLiveWallpaperService.AndroidWallpaperEngine {
@@ -35,8 +39,16 @@ public final class JourneyWallpaperService extends AndroidLiveWallpaperService {
         }
 
         private void applyVisibility() {
-            if (usable()) {
-                super.onVisibilityChanged(this.wantedVisible && isVisible());
+            boolean shouldShow = this.wantedVisible && isVisible() && usable();
+            if (shouldShow) {
+                super.onVisibilityChanged(true);
+            } else {
+                if (JourneyWallpaperService.this.linkedEngine == this && (JourneyWallpaperService.this.app instanceof JourneyLiveWallpaper)) {
+                    ((JourneyLiveWallpaper) JourneyWallpaperService.this.app).onSurfaceUnavailable();
+                }
+                if (this.engineIsVisible || usable()) {
+                    super.onVisibilityChanged(false);
+                }
             }
         }
 
@@ -101,7 +113,9 @@ public final class JourneyWallpaperService extends AndroidLiveWallpaperService {
             }
             applyVisibility();
             if (usable() && JourneyWallpaperService.this.linkedEngine == this) {
-                JourneyWallpaperService.requestFrameIfReady(JourneyWallpaperService.this.app);
+                JourneyWallpaperService.requestFrameIfReady(
+                        JourneyWallpaperService.this.app,
+                        this.engineIsVisible && usable());
             }
         }
 
@@ -156,7 +170,9 @@ public final class JourneyWallpaperService extends AndroidLiveWallpaperService {
             if (usable()) {
                 super.onSurfaceRedrawNeeded(surfaceHolder);
                 if (JourneyWallpaperService.this.linkedEngine == this) {
-                    JourneyWallpaperService.requestFrameIfReady(JourneyWallpaperService.this.app);
+                    JourneyWallpaperService.requestFrameIfReady(
+                            JourneyWallpaperService.this.app,
+                            this.engineIsVisible && usable());
                 }
             }
         }
@@ -169,22 +185,53 @@ public final class JourneyWallpaperService extends AndroidLiveWallpaperService {
             this.visibilityKnown = true;
             this.wantedVisible = z;
             record("visibility " + z);
+            ObservedJourney journey = this.observedJourney;
+            if (journey != null) {
+                PresentationEvents.State current = journey.presentationState.withVisibility(z);
+                if (Build.VERSION.SDK_INT >= 34
+                        && current.surfaceMode() != PresentationEvents.SurfaceMode.PREVIEW
+                        && (getWallpaperFlags() & WallpaperManager.FLAG_LOCK) != 0) {
+                    current = current.withSurfaceMode(PresentationEvents.SurfaceMode.LOCK);
+                }
+                journey.emitPresentation(current);
+            }
             applyVisibility();
         }
     }
 
-    private final class ObservedJourney implements ApplicationListener {
+    private final class ObservedJourney implements ApplicationListener, AndroidWallpaperListener {
         private final ApplicationListener delegate;
         private boolean firstFrame = true;
+        private volatile boolean paused;
+        private volatile PresentationEvents.State presentationState = PresentationEvents.State.DEFAULT;
 
         ObservedJourney(ApplicationListener applicationListener) {
             this.delegate = applicationListener;
         }
 
+        private void emitPresentation(PresentationEvents.State next) {
+            boolean locked = AndroidJourneyPlatform.isKeyguardLocked(JourneyWallpaperService.this);
+            PresentationEvents.State resolved = next.withKeyguardLocked(locked);
+            if (Build.VERSION.SDK_INT >= 34) {
+                WallpaperService.Engine engine = JourneyWallpaperService.this.linkedEngine;
+                if (engine != null
+                        && resolved.surfaceMode() != PresentationEvents.SurfaceMode.PREVIEW
+                        && (engine.getWallpaperFlags() & WallpaperManager.FLAG_LOCK) != 0) {
+                    resolved = resolved.withSurfaceMode(PresentationEvents.SurfaceMode.LOCK);
+                }
+            }
+            this.presentationState = resolved;
+            if (this.delegate instanceof PresentationEvents.Receiver) {
+                ((PresentationEvents.Receiver) this.delegate).onPresentationEvent(resolved);
+            }
+        }
+
         @Override // com.badlogic.gdx.ApplicationListener
         public void create() {
+            this.paused = false;
             WallpaperDiagnostics.event(JourneyWallpaperService.this, "Renderer create started");
             this.delegate.create();
+            emitPresentation(this.presentationState);
             WallpaperDiagnostics.event(JourneyWallpaperService.this, "Renderer created");
         }
 
@@ -195,11 +242,16 @@ public final class JourneyWallpaperService extends AndroidLiveWallpaperService {
 
         @Override // com.badlogic.gdx.ApplicationListener
         public void pause() {
+            this.paused = true;
+            emitPresentation(this.presentationState.withVisibility(false));
             this.delegate.pause();
         }
 
         @Override // com.badlogic.gdx.ApplicationListener
         public void render() {
+            if (this.paused || JourneyWallpaperService.this.stopping || !JourneyWallpaperService.this.isHostActive()) {
+                return;
+            }
             this.delegate.render();
             if (this.firstFrame) {
                 this.firstFrame = false;
@@ -210,21 +262,59 @@ public final class JourneyWallpaperService extends AndroidLiveWallpaperService {
         @Override // com.badlogic.gdx.ApplicationListener
         public void resize(int i, int i2) {
             this.firstFrame = true;
+            emitPresentation(this.presentationState.withViewport(i, i2));
             this.delegate.resize(i, i2);
             WallpaperDiagnostics.event(JourneyWallpaperService.this, "Renderer resized " + i + "x" + i2);
         }
 
         @Override // com.badlogic.gdx.ApplicationListener
         public void resume() {
+            this.paused = false;
             this.firstFrame = true;
+            emitPresentation(this.presentationState.withVisibility(true));
             this.delegate.resume();
             WallpaperDiagnostics.event(JourneyWallpaperService.this, "Renderer resumed on GL thread");
+        }
+
+        @Override // com.badlogic.gdx.backends.android.AndroidWallpaperListener
+        public void offsetChange(float xOffset, float yOffset, float xOffsetStep, float yOffsetStep, int xPixelOffset, int yPixelOffset) {
+            emitPresentation(this.presentationState.withOffsets(xOffset, yOffset, xOffsetStep, yOffsetStep));
+        }
+
+        @Override // com.badlogic.gdx.backends.android.AndroidWallpaperListener
+        public void previewStateChange(boolean isPreview) {
+            emitPresentation(this.presentationState.withSurfaceMode(
+                    isPreview ? PresentationEvents.SurfaceMode.PREVIEW : PresentationEvents.SurfaceMode.HOME));
+        }
+
+        @Override // com.badlogic.gdx.backends.android.AndroidWallpaperListener
+        public void iconDropped(int x, int y) {
         }
     }
 
     /* JADX INFO: Access modifiers changed from: private */
     public /* synthetic */ void lambda$onCreateApplication$0() {
-        requestFrameIfReady(this.app);
+        requestFrameIfVisible();
+    }
+
+    private boolean isHostActive() {
+        return !(this.app instanceof JourneyLiveWallpaper) || ((JourneyLiveWallpaper) this.app).isActive();
+    }
+
+    private void requestFrameIfVisible() {
+        boolean visibleReady = !this.stopping
+                && this.visibleEngines > 0
+                && isHostActive()
+                && (this.linkedEngine instanceof JourneyWallpaperEngine)
+                && ((JourneyWallpaperEngine) this.linkedEngine).usable();
+        requestFrameIfReady(this.app, visibleReady);
+    }
+
+    static void requestFrameIfReady(AndroidLiveWallpaper androidLiveWallpaper, boolean visibleReady) {
+        if (visibleReady && (!(androidLiveWallpaper instanceof JourneyLiveWallpaper)
+                || ((JourneyLiveWallpaper) androidLiveWallpaper).isActive())) {
+            requestFrameIfReady(androidLiveWallpaper);
+        }
     }
 
     static void requestFrameIfReady(AndroidLiveWallpaper androidLiveWallpaper) {
@@ -264,8 +354,9 @@ public final class JourneyWallpaperService extends AndroidLiveWallpaperService {
             androidApplicationConfiguration.stencil = 0;
             androidApplicationConfiguration.numSamples = 0;
             androidApplicationConfiguration.useGL30 = false;
-            initialize(new ObservedJourney(new CityHost(this.platform, getString(R.string.journey_city))), androidApplicationConfiguration);
-            requestFrameIfReady(this.app);
+            this.observedJourney = new ObservedJourney(new CityHost(this.platform, getString(R.string.journey_city)));
+            initialize(this.observedJourney, androidApplicationConfiguration);
+            requestFrameIfVisible();
         } catch (LinkageError | RuntimeException e) {
             Log.e("LongWayHome", "Wallpaper initialization failed", e);
             WallpaperDiagnostics.capture(this, "Wallpaper initialization", e);
@@ -281,6 +372,9 @@ public final class JourneyWallpaperService extends AndroidLiveWallpaperService {
 
     @Override // com.badlogic.gdx.backends.android.AndroidLiveWallpaperService
     public void onDeepPauseApplication() {
+        if (this.app instanceof JourneyLiveWallpaper) {
+            ((JourneyLiveWallpaper) this.app).onSurfaceUnavailable();
+        }
     }
 
     @Override // com.badlogic.gdx.backends.android.AndroidLiveWallpaperService, android.service.wallpaper.WallpaperService, android.app.Service

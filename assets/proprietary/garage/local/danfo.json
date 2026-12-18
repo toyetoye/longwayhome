@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "danfo",
+  "title": "Lagos Danfo",
+  "modelId": 3,
+  "flag": "hero.danfo",
+  "homeCity": "lagos",
+  "roadworthy": true,
+  "electric": false,
+  "stopKindWhenPlugged": "PLUGGED_KERB",
+  "halfWidthM": 0.90,
+  "halfLengthM": 2.55,
+  "supportsRoofCargo": false,
+  "showroomOnly": false
+}

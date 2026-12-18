@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "roofCargo": [
+    {
+      "id": "none",
+      "label": "None",
+      "widthM": 0.0,
+      "lengthM": 0.0,
+      "heightM": 0.0,
+      "supportedModels": [0, 1, 2]
+    },
+    {
+      "id": "luggage",
+      "label": "Roof Box",
+      "widthM": 0.86,
+      "lengthM": 1.38,
+      "heightM": 0.34,
+      "supportedModels": [0, 1, 2]
+    },
+    {
+      "id": "basket",
+      "label": "Expedition Basket",
+      "widthM": 1.02,
+      "lengthM": 1.34,
+      "heightM": 0.18,
+      "supportedModels": [0, 1, 2]
+    },
+    {
+      "id": "surf",
+      "label": "Surfboard Rack",
+      "widthM": 0.64,
+      "lengthM": 1.42,
+      "heightM": 0.12,
+      "supportedModels": [0, 1, 2]
+    }
+  ],
+  "plateStyles": [
+    {
+      "id": "plain",
+      "label": "Classic",
+      "backgroundRgba": "F3F4F6FF",
+      "bandRgba": "23272EFF",
+      "inkRgba": "18242EFF"
+    },
+    {
+      "id": "lagos",
+      "label": "Lagos State",
+      "backgroundRgba": "F6F8F5FF",
+      "bandRgba": "137A3EFF",
+      "inkRgba": "10336BFF"
+    },
+    {
+      "id": "nyc",
+      "label": "New York",
+      "backgroundRgba": "F2A922FF",
+      "bandRgba": "173668FF",
+      "inkRgba": "13294BFF"
+    }
+  ]
+}

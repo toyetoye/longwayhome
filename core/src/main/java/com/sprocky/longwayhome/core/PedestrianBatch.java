@@ -13,8 +13,6 @@ import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.FloatAttribute;
 import com.badlogic.gdx.graphics.g3d.utils.MeshBuilder;
 import com.badlogic.gdx.math.MathUtils;
-import com.badlogic.gdx.math.Quaternion;
-import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.Pool;
@@ -30,9 +28,7 @@ final class PedestrianBatch implements RenderableProvider, Disposable {
    private final HashMap<String, Template> templates = new HashMap<>();
    private final Array<Slab> slabs = new Array();
    private final Material material;
-   private final Vector3 dir = new Vector3();
-   private final Quaternion rot = new Quaternion();
-   private final float[] rotMat = new float[16];
+   private final float[] basis = new float[9];
    private int activeSlabs;
    private int partCount;
 
@@ -153,19 +149,16 @@ final class PedestrianBatch implements RenderableProvider, Disposable {
          float dy = by - ay;
          float dz = bz - az;
          float length = (float)Math.sqrt(dx * dx + dy * dy + dz * dz);
-         if (!(length < 1.0E-4F)) {
-            this.dir.set(dx, dy, dz).scl(1.0F / length);
-            this.rot.setFromCross(Vector3.Y, this.dir);
-            this.rot.toMatrix(this.rotMat);
-            float m00 = this.rotMat[0];
-            float m01 = this.rotMat[4];
-            float m02 = this.rotMat[8];
-            float m10 = this.rotMat[1];
-            float m11 = this.rotMat[5];
-            float m12 = this.rotMat[9];
-            float m20 = this.rotMat[2];
-            float m21 = this.rotMat[6];
-            float m22 = this.rotMat[10];
+         if (!(length < 1.0E-4F) && GaitPose.buildLimbBasis(dx, dy, dz, this.basis)) {
+            float m00 = this.basis[0];
+            float m10 = this.basis[1];
+            float m20 = this.basis[2];
+            float m01 = this.basis[3];
+            float m11 = this.basis[4];
+            float m21 = this.basis[5];
+            float m02 = this.basis[6];
+            float m12 = this.basis[7];
+            float m22 = this.basis[8];
             float mx = (ax + bx) * 0.5F;
             float my = (ay + by) * 0.5F;
             float mz = (az + bz) * 0.5F;
@@ -227,6 +220,10 @@ final class PedestrianBatch implements RenderableProvider, Disposable {
    }
 
    int partCount() {
+      return this.partCount;
+   }
+
+   int activeCount() {
       return this.partCount;
    }
 

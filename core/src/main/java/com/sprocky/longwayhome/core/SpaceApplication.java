@@ -100,6 +100,7 @@ public final class SpaceApplication extends ApplicationAdapter {
    private boolean disposed;
    private boolean lampOn;
    private long lastAndroidFrameNanos;
+   private boolean resumeZeroDelta;
    private float saveClock;
    private float statusClock;
    private float fade;
@@ -466,8 +467,29 @@ public final class SpaceApplication extends ApplicationAdapter {
       }
    }
 
+   public boolean isResumeZeroDeltaPending() {
+      return this.resumeZeroDelta;
+   }
+
+   public float consumeFrameDelta(float rawSeconds) {
+      if (this.resumeZeroDelta) {
+         this.resumeZeroDelta = false;
+         return 0.0F;
+      } else if (!Float.isFinite(rawSeconds) || rawSeconds <= 0.0F) {
+         return 0.0F;
+      } else {
+         return Math.min(rawSeconds, 0.1F);
+      }
+   }
+
    private float frameDelta(boolean android) {
-      if (!android) {
+      if (this.resumeZeroDelta) {
+         this.resumeZeroDelta = false;
+         if (android) {
+            this.lastAndroidFrameNanos = System.nanoTime();
+         }
+         return 0.0F;
+      } else if (!android) {
          return Math.min(Gdx.graphics.getDeltaTime(), 0.1F);
       } else {
          long now = System.nanoTime();
@@ -1390,6 +1412,7 @@ public final class SpaceApplication extends ApplicationAdapter {
 
    public void pause() {
       this.lastAndroidFrameNanos = 0L;
+      this.resumeZeroDelta = true;
       if (this.created && !this.disposed) {
          this.checkpoint();
       }
@@ -1397,6 +1420,7 @@ public final class SpaceApplication extends ApplicationAdapter {
 
    public void resume() {
       this.lastAndroidFrameNanos = 0L;
+      this.resumeZeroDelta = true;
    }
 
    public void dispose() {

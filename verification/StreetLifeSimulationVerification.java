@@ -1,8 +1,11 @@
 package verification;
 
+import com.sprocky.longwayhome.core.GaitPose;
 import com.sprocky.longwayhome.core.JourneySimulation;
+import com.sprocky.longwayhome.core.RouteMotion;
 import com.sprocky.longwayhome.core.StreetLifeSimulation;
 import com.sprocky.longwayhome.core.TrafficSimulation;
+import com.sprocky.longwayhome.core.WorldProfile;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -200,6 +203,166 @@ public final class StreetLifeSimulationVerification {
                         "Corrupt street checkpoint spawned a pedestrian into the road");
             noCarOverlap(recovered);
         });
+
+        check("Metric v2 width footprints maintain clear car separation", () -> {
+            JourneySimulation metricWorld = new JourneySimulation(WorldProfile.LAGOS);
+            metricWorld.setMotionMetricV2(true);
+            TrafficSimulation traffic = metricWorld.trafficSimulation();
+            StreetLifeSimulation street = metricWorld.streetLife();
+            for (int i = 0; i < 60; i++) {
+                metricWorld.advance(0.5, false, 70);
+                for (StreetLifeSimulation.Person person : metricWorld.pedestrians()) {
+                    double pm = street.metricLateral(person);
+                    require(Math.abs(pm - metricWorld.metricLateral()) >= 1.35
+                                    || Math.abs(person.z - metricWorld.position()) >= JourneySimulation.FRONT + 0.2,
+                            "Metric pedestrian overlaps hero at t=" + metricWorld.time() + " person=" + person.id);
+                    for (TrafficSimulation.Vehicle car : metricWorld.traffic()) {
+                        double cm = traffic.metricLateral(car);
+                        double halfX = !car.crossing() ? (car.halfWidth() + 0.35) : (car.halfLength() + 0.3);
+                        double halfZ = !car.crossing() ? (car.halfLength() + 0.3) : 1.35;
+                        require(Math.abs(pm - cm) >= halfX || Math.abs(person.z - car.z) >= halfZ,
+                                "Metric pedestrian overlaps car at t=" + metricWorld.time()
+                                        + " person=" + person.id + " car=" + car.id);
+                    }
+                }
+            }
+        });
+
+        check("G06: Blocked and waiting walkers have zero walkingPhase advance", () -> {
+            for (WorldProfile profile : new WorldProfile[]{WorldProfile.RIVERSIDE, WorldProfile.LAGOS}) {
+                JourneySimulation sim = new JourneySimulation(profile);
+                Map<Long, Double> prevPhase = new HashMap<>();
+                Map<Long, StreetLifeSimulation.State> prevState = new HashMap<>();
+                int stationaryObserved = 0;
+                int movingObserved = 0;
+                double substep = 1.0 / 120.0;
+                for (int step = 0; step < 2400; step++) {
+                    sim.advance(substep, false, 70);
+                    for (StreetLifeSimulation.Person p : sim.pedestrians()) {
+                        Double before = prevPhase.get(p.id);
+                        StreetLifeSimulation.State was = prevState.get(p.id);
+                        if (before != null && was != null) {
+                            if (p.speed == 0.0 && was == p.state) {
+                                require(Double.doubleToLongBits(p.walkingPhase) == Double.doubleToLongBits(before),
+                                        profile.id + " blocked/waiting walker phase changed: was=" + was + " now=" + p.state
+                                                + " before=" + before + " after=" + p.walkingPhase);
+                                require(p.lastMetricStep == 0.0, profile.id + " stationary walker had non-zero metric step");
+                                stationaryObserved++;
+                            } else if (p.speed > 0.0) {
+                                require(p.lastMetricStep > 0.0, profile.id + " moving walker missing metric step");
+                                movingObserved++;
+                            }
+                        }
+                        prevPhase.put(p.id, p.walkingPhase);
+                        prevState.put(p.id, p.state);
+                    }
+                }
+                require(stationaryObserved > 100 && movingObserved > 100,
+                        profile.id + " insufficient observations: stationary=" + stationaryObserved + " moving=" + movingObserved);
+            }
+        });
+
+        check("G06: Distance-driven foot-locked gait keeps planted stance foot drift <= 2 cm", () -> {
+            GaitPose pose = new GaitPose();
+            double thigh = 0.43;
+            double shin = 0.42;
+            double[] stanceAnchorWorld = {Double.NaN, Double.NaN};
+            boolean[] wasStance = {false, false};
+            double maxFootDrift = 0.0;
+
+            double bodyDist = 0.0;
+            double phase = 0.0;
+            double dt = 1.0 / 60.0;
+            for (int step = 0; step < 600; step++) {
+                // Vary walking speed realistically across pavement and crossing warp
+                double speed = (step < 300) ? 1.65 : (1.85 + 0.35 * Math.sin(step * 0.07));
+                double ds = speed * dt;
+                bodyDist += ds;
+                phase = (phase + ds * GaitPose.PHASE_PER_METER) % (Math.PI * 2.0);
+                pose.evaluate(phase, 1.0, thigh, shin);
+
+                for (int k = 0; k < 2; k++) {
+                    double thighLenActual = Math.hypot(pose.kneeY[k] - pose.hipY, pose.kneeZ[k]);
+                    double shinLenActual = Math.hypot(pose.footY[k] - pose.kneeY[k], pose.footZ[k] - pose.kneeZ[k]);
+                    require(Math.abs(thighLenActual - thigh) < 1.0e-3,
+                            "Thigh bone stretch detected: " + thighLenActual);
+                    require(Math.abs(shinLenActual - shin) < 1.0e-3,
+                            "Shin bone stretch detected: " + shinLenActual);
+                    require(pose.kneeZ[k] >= Math.min(0.0, pose.footZ[k]) - 1.0e-4,
+                            "Backward knee snap detected: kneeZ=" + pose.kneeZ[k]);
+
+                    if (pose.stance[k]) {
+                        double worldFootZ = bodyDist + pose.footZ[k];
+                        if (!wasStance[k]) {
+                            stanceAnchorWorld[k] = worldFootZ;
+                        } else {
+                            double drift = Math.abs(worldFootZ - stanceAnchorWorld[k]);
+                            if (drift > maxFootDrift) {
+                                maxFootDrift = drift;
+                            }
+                            require(drift <= 0.02, "Stance foot drift exceeded 2cm: " + drift + "m at step=" + step);
+                        }
+                        wasStance[k] = true;
+                    } else {
+                        wasStance[k] = false;
+                        stanceAnchorWorld[k] = Double.NaN;
+                    }
+                }
+            }
+            require(maxFootDrift <= 0.005, "Expected sub-5mm stance foot lock, got " + maxFootDrift);
+        });
+
+        check("G06: Singularity-free vertical limb basis is orthonormal and continuous through (0,-1,0)", () -> {
+            float[] m = new float[9];
+            float[][] dirs = {
+                    {0f, -1f, 0f}, {0f, 1f, 0f}, {1f, 0f, 0f}, {-1f, 0f, 0f},
+                    {0f, 0f, 1f}, {0f, 0f, -1f}, {0.3f, -0.92f, 0.25f}, {-0.96f, 0.2f, 0.19f}
+            };
+            for (float[] d : dirs) {
+                require(GaitPose.buildLimbBasis(d[0], d[1], d[2], m), "buildLimbBasis returned false");
+                assertOrthonormalBasis(m, d[0], d[1], d[2]);
+            }
+
+            // Sweep smoothly through straight-down (0, -1, 0) and assert continuous basis X with zero flip
+            float prevXx = 0f;
+            for (int deg = -180; deg <= 180; deg += 2) {
+                double rad = Math.toRadians(deg);
+                float dy = (float) -Math.cos(rad);
+                float dz = (float) Math.sin(rad);
+                require(GaitPose.buildLimbBasis(0f, dy, dz, m), "Sweep basis failed at deg=" + deg);
+                assertOrthonormalBasis(m, 0f, dy, dz);
+                if (deg > -180) {
+                    require(Math.abs(m[0] - prevXx) < 1.0e-4f, "Basis flip at deg=" + deg);
+                }
+                prevXx = m[0];
+            }
+        });
         System.out.println("Street life verification: " + passed + " groups PASS");
+    }
+
+    private static void assertOrthonormalBasis(float[] m, float dx, float dy, float dz) {
+        double len = Math.sqrt((double) dx * dx + (double) dy * dy + (double) dz * dz);
+        double ux = dx / len;
+        double uy = dy / len;
+        double uz = dz / len;
+        for (float v : m) {
+            require(Float.isFinite(v), "Non-finite basis element");
+        }
+        // Columns X=[0..2], Y=[3..5], Z=[6..8]
+        require(Math.abs(m[3] - ux) < 1e-5 && Math.abs(m[4] - uy) < 1e-5 && Math.abs(m[5] - uz) < 1e-5,
+                "Y column does not match direction");
+        for (int c = 0; c < 3; c++) {
+            double norm = Math.hypot(m[c * 3], Math.hypot(m[c * 3 + 1], m[c * 3 + 2]));
+            require(Math.abs(norm - 1.0) < 1e-5, "Column " + c + " not unit length: " + norm);
+        }
+        double dotXY = m[0] * m[3] + m[1] * m[4] + m[2] * m[5];
+        double dotYZ = m[3] * m[6] + m[4] * m[7] + m[5] * m[8];
+        double dotXZ = m[0] * m[6] + m[1] * m[7] + m[2] * m[8];
+        require(Math.abs(dotXY) < 1e-5 && Math.abs(dotYZ) < 1e-5 && Math.abs(dotXZ) < 1e-5,
+                "Columns not orthogonal");
+        double det = m[0] * (m[4] * m[8] - m[5] * m[7])
+                - m[3] * (m[1] * m[8] - m[2] * m[7])
+                + m[6] * (m[1] * m[5] - m[2] * m[4]);
+        require(Math.abs(det - 1.0) < 1e-5, "Basis determinant must be +1, got " + det);
     }
 }

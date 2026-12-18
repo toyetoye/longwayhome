@@ -32,9 +32,42 @@ jobs:
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
 
-      - name: Run verification checks & build Android APK/AAB
+      - name: Run local source audit
+        run: python3 verification/source_audit.py
+
+      - name: Generate ephemeral CI signing keystore
         run: |
-          ./gradlew :core:check :android:verifyWallpaperStartup :android:verifyWallpaperResume :android:verifyWallpaperDiagnostics :android:assembleDebug :android:bundleRelease --no-daemon
+          mkdir -p build/ci-signing
+          keytool -genkeypair -v \
+            -keystore build/ci-signing/ephemeral.keystore \
+            -storepass ci-ephemeral \
+            -alias ci \
+            -keypass ci-ephemeral \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 30 \
+            -dname "CN=CI Ephemeral,O=LongWayHome,C=NG"
+
+      - name: Run aggregate verification checks & build Android APK/AAB
+        run: |
+          ./gradlew -PincludeAndroid=true \
+            -PLWH_STORE_FILE="$PWD/build/ci-signing/ephemeral.keystore" \
+            -PLWH_STORE_PASSWORD=ci-ephemeral \
+            -PLWH_KEY_ALIAS=ci \
+            -PLWH_KEY_PASSWORD=ci-ephemeral \
+            verifyRelease :android:assembleDebug :android:assembleRelease :android:bundleRelease --no-daemon
+
+      - name: Verify signed release APK artifact
+        run: |
+          python3 verification/release_artifact.py \
+            --apk android/build/outputs/apk/release/android-release.apk \
+            --output build/reports/release-artifact.json
+
+      - name: Install Mesa EGL & run deterministic desktop offscreen capture
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgles2 libgl1-mesa-dri
+          ./gradlew :desktop:captureOffscreen --no-daemon
 
       - name: Upload Android Debug APK
         uses: actions/upload-artifact@v4
@@ -43,12 +76,28 @@ jobs:
           path: android/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
+      - name: Upload Signed Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheLongWayHome-Android-Release-APK
+          path: android/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
       - name: Upload Android Release AAB
         uses: actions/upload-artifact@v4
         with:
           name: TheLongWayHome-Android-Release-AAB
           path: android/build/outputs/bundle/release/*.aab
           if-no-files-found: error
+
+      - name: Upload Verification & Audit Reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheLongWayHome-CI-Reports
+          path: |
+            build/reports/**
+            assets/debug-capture*.png
+          if-no-files-found: warn
 
   windows-desktop:
     name: Windows Desktop Portable Zip
@@ -64,8 +113,8 @@ jobs:
           java-version: '17'
           cache: 'gradle'
 
-      - name: Build standalone Windows desktop zip
-        run: .\gradlew.bat :desktop:packageWindowsZip --no-daemon
+      - name: Run checks & build standalone Windows desktop zip
+        run: .\gradlew.bat check :desktop:packageWindowsZip --no-daemon
 
       - name: Upload Windows Portable Zip
         uses: actions/upload-artifact@v4

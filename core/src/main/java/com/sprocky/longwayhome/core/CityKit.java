@@ -2,6 +2,7 @@ package com.sprocky.longwayhome.core;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.TextureData;
 import com.badlogic.gdx.graphics.Texture.TextureFilter;
 import com.badlogic.gdx.graphics.g3d.Attribute;
 import com.badlogic.gdx.graphics.g3d.Material;
@@ -18,7 +19,8 @@ final class CityKit implements Disposable {
    enum SlotKind {
       BILLBOARD,
       POLE_BANNER,
-      SHOP_FASCIA
+      SHOP_FASCIA,
+      HOME_WINDOW
    }
    static final int WINDOW_LIT = 0;
    static final int WINDOW_DARK = 1;
@@ -53,6 +55,7 @@ final class CityKit implements Disposable {
    private final boolean mirrored;
    private final HashMap<String, Material> slotMaterials = new HashMap<>();
    private final HashMap<String, Texture> ownedSlotTextures = new HashMap<>();
+   private StreetPhenology.FloraState activePhenology;
 
    CityKit(String id) {
       this(id, false);
@@ -152,6 +155,38 @@ final class CityKit implements Disposable {
       }
    }
 
+   boolean bindManagedSlot(SlotRegistry registry, String slotId, String activePackDigest, TextureData textureData) {
+      if (registry == null || textureData == null || !registry.canBindUserArt(slotId, activePackDigest)) {
+         return false;
+      }
+      Texture texture = new Texture(textureData);
+      texture.setFilter(TextureFilter.Linear, TextureFilter.Linear);
+      this.setSlotTexture(slotId, texture, true);
+      return true;
+   }
+
+   boolean bindCornerSign(SlotRegistry registry, String city, String activePackDigest, TextureData textureData) {
+      if (registry == null) {
+         return false;
+      }
+      String slotId = registry.userSlotForCity(city);
+      if (slotId == null) {
+         return false;
+      }
+      return this.bindManagedSlot(registry, slotId, activePackDigest, textureData);
+   }
+
+   boolean bindHomeWindow(SlotRegistry registry, String city, String activePackDigest, TextureData textureData) {
+      if (registry == null) {
+         return false;
+      }
+      String slotId = registry.homeWindowSlotForCity(city);
+      if (slotId == null) {
+         return false;
+      }
+      return this.bindManagedSlot(registry, slotId, activePackDigest, textureData);
+   }
+
    boolean hasCustomMaterial(String slotKey) {
       return this.slotMaterials.containsKey(slotKey);
    }
@@ -159,6 +194,14 @@ final class CityKit implements Disposable {
    Material materialFor(SlotKind kind, String slotKey) {
       Material custom = this.slotMaterials.get(slotKey);
       return custom != null ? custom : this.material;
+   }
+
+   void setPhenology(StreetPhenology.FloraState flora) {
+      this.activePhenology = flora;
+   }
+
+   StreetPhenology.FloraState activePhenology() {
+      return this.activePhenology;
    }
 
    public void dispose() {

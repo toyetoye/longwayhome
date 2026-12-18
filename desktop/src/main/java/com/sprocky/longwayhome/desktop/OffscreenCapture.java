@@ -20,6 +20,7 @@ import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.utils.BufferUtils;
 import com.badlogic.gdx.utils.GdxNativesLoader;
 import com.sprocky.longwayhome.core.CityHost;
+import com.sprocky.longwayhome.core.FlagSet;
 import com.sprocky.longwayhome.core.JourneyApplication;
 import com.sprocky.longwayhome.core.JourneyPlatform;
 import com.sprocky.longwayhome.core.ShowroomApplication;
@@ -34,6 +35,7 @@ import java.lang.reflect.Proxy;
 import java.nio.IntBuffer;
 import java.time.LocalDate;
 import java.util.HashMap;
+import java.util.Map;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.egl.EGL;
 import org.lwjgl.egl.EGL10;
@@ -157,7 +159,9 @@ public final class OffscreenCapture {
 
                            requireNoGlError("showroom render");
                            capture(new FileHandle(output), width, height);
+                           boolean calibrated = room.usesCalibratedScenicShader();
                            room.dispose();
+                           System.out.println("SHOWROOM_SHADER=" + (calibrated ? "ScenicShaderProvider(JOURNEY_RIGID)" : "default"));
                            System.out.println("SHOWROOM captured");
                            break label843;
                         }
@@ -330,7 +334,8 @@ public final class OffscreenCapture {
                            break label845;
                         }
 
-                        journey = new JourneyApplication(platform, WorldProfile.byId(System.getProperty("journey.city", "riverside")));
+                        FlagSet captureFlags = captureFlags();
+                        journey = new JourneyApplication(platform, WorldProfile.byId(System.getProperty("journey.city", "riverside")), captureFlags);
                         journey.create();
                         journey.getSimulation().setTrafficDemand(TrafficSimulation.demandAt(platform.snapshot().timeHours, date[0]));
                         double advance = Double.parseDouble(System.getProperty("journey.advance", "0"));
@@ -612,6 +617,20 @@ public final class OffscreenCapture {
          LocalDate day = LocalDate.parse(value);
          return new int[]{(int)day.toEpochDay(), day.getMonthValue(), day.getDayOfMonth()};
       }
+   }
+
+   private static FlagSet captureFlags() {
+      Map<String, Boolean> map = new HashMap<>();
+      if (Boolean.getBoolean("journey.rigidV2")) {
+         map.put(FlagSet.RENDER_RIGID_V2, Boolean.TRUE);
+      }
+      if (Boolean.getBoolean("journey.routeV2")) {
+         map.put(FlagSet.ROUTE_SCHEMA_V2, Boolean.TRUE);
+      }
+      if (Boolean.getBoolean("journey.motionV2")) {
+         map.put(FlagSet.MOTION_METRIC_V2, Boolean.TRUE);
+      }
+      return FlagSet.fromMap(map);
    }
 
    private static int carColor() {

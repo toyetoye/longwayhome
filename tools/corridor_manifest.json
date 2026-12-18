@@ -1,0 +1,356 @@
+{
+  "manifestVersion": 2,
+  "licence": "ODbL-1.0",
+  "extractDirDefault": "build/map-input",
+  "note": "Pinned Lagos and NYC OpenStreetMap extracts staged in build/map-input/ for offline Schema v2 baking.",
+  "chapters": [
+    {
+      "city": "lagos",
+      "chapter": "ikoyi_lekki_link",
+      "title": "Ikoyi to Lekki Phase 1",
+      "extractFile": "lagos_ikoyi_lekki.osm.json",
+      "extractSha256": "fb9a4982a1102823c6e1a7aea6daca5a467c4496a736cbe7d320d7d83e9c6b9b",
+      "origin": {
+        "lat": 6.446595,
+        "lon": 3.438528
+      },
+      "defaultStreet": "Lekki - Ikoyi Bridge",
+      "directedWays": [
+        {
+          "wayId": 106497223,
+          "direction": "forward",
+          "fromNode": 4750872065,
+          "toNode": 1430638950
+        },
+        {
+          "wayId": 216689320,
+          "direction": "forward",
+          "fromNode": 1430638950,
+          "toNode": 2260822804
+        },
+        {
+          "wayId": 529795584,
+          "direction": "forward",
+          "fromNode": 2260822804,
+          "toNode": 2260822996
+        },
+        {
+          "wayId": 216689331,
+          "direction": "forward",
+          "fromNode": 2260822996,
+          "toNode": 2260822874
+        },
+        {
+          "wayId": 499678925,
+          "direction": "forward",
+          "fromNode": 2260822874,
+          "toNode": 2260823196
+        },
+        {
+          "wayId": 216689321,
+          "direction": "forward",
+          "fromNode": 2260823196,
+          "toNode": 2260822884
+        },
+        {
+          "wayId": 216689339,
+          "direction": "forward",
+          "fromNode": 2260822884,
+          "toNode": 2260823247
+        },
+        {
+          "wayId": 294599766,
+          "direction": "forward",
+          "fromNode": 2260823247,
+          "toNode": 9387464147
+        }
+      ],
+      "next": {
+        "chapter": "third_mainland",
+        "transition": "cut"
+      }
+    },
+    {
+      "city": "lagos",
+      "chapter": "third_mainland",
+      "title": "Third Mainland Bridge",
+      "extractFile": "lagos_third_mainland.osm.json",
+      "extractSha256": "2e066c7388f5b77ba71d5d98ed01692c268e01f0550610f0d53e752be61653e5",
+      "origin": {
+        "lat": 6.469002,
+        "lon": 3.390996
+      },
+      "defaultStreet": "Third Mainland Bridge",
+      "directedWays": [
+        {
+          "wayId": 93855614,
+          "direction": "forward",
+          "fromNode": 111768803,
+          "toNode": 111773361
+        }
+      ],
+      "next": {
+        "chapter": "ikoyi_lekki_link",
+        "transition": "cut"
+      }
+    },
+    {
+      "city": "nyc",
+      "chapter": "fifth_ave_midtown",
+      "title": "Midtown Fifth Avenue",
+      "extractFile": "nyc_fifth_ave.osm.json",
+      "extractSha256": "6c8ccd8fece849ea221658af24c2fef9561aabbcf75fb9ef5c2b6b8055641ec6",
+      "origin": {
+        "lat": 40.763077,
+        "lon": -73.973899
+      },
+      "defaultStreet": "Fifth Avenue",
+      "directedWays": [
+        {
+          "wayId": 422298615,
+          "direction": "forward",
+          "fromNode": 9971383725,
+          "toNode": 42432818
+        },
+        {
+          "wayId": 195743336,
+          "direction": "forward",
+          "fromNode": 42432818,
+          "toNode": 9140929842
+        },
+        {
+          "wayId": 988984235,
+          "direction": "forward",
+          "fromNode": 9140929842,
+          "toNode": 42450426
+        },
+        {
+          "wayId": 458180197,
+          "direction": "forward",
+          "fromNode": 42450426,
+          "toNode": 42436700
+        },
+        {
+          "wayId": 458180191,
+          "direction": "forward",
+          "fromNode": 42436700,
+          "toNode": 42440452
+        },
+        {
+          "wayId": 1352944235,
+          "direction": "forward",
+          "fromNode": 42440452,
+          "toNode": 42440153
+        },
+        {
+          "wayId": 458180190,
+          "direction": "forward",
+          "fromNode": 42440153,
+          "toNode": 42432580
+        },
+        {
+          "wayId": 384178816,
+          "direction": "forward",
+          "fromNode": 42432580,
+          "toNode": 42452353
+        },
+        {
+          "wayId": 511699175,
+          "direction": "forward",
+          "fromNode": 42452353,
+          "toNode": 42434072
+        },
+        {
+          "wayId": 458180183,
+          "direction": "forward",
+          "fromNode": 42434072,
+          "toNode": 42432693
+        },
+        {
+          "wayId": 438397345,
+          "direction": "forward",
+          "fromNode": 42432693,
+          "toNode": 42443556
+        },
+        {
+          "wayId": 464515891,
+          "direction": "forward",
+          "fromNode": 42443556,
+          "toNode": 42454428
+        },
+        {
+          "wayId": 511699184,
+          "direction": "forward",
+          "fromNode": 42454428,
+          "toNode": 42437358
+        },
+        {
+          "wayId": 511699185,
+          "direction": "forward",
+          "fromNode": 42437358,
+          "toNode": 42432436
+        },
+        {
+          "wayId": 438385431,
+          "direction": "forward",
+          "fromNode": 42432436,
+          "toNode": 42443950
+        },
+        {
+          "wayId": 420496529,
+          "direction": "forward",
+          "fromNode": 42443950,
+          "toNode": 42452973
+        },
+        {
+          "wayId": 458166892,
+          "direction": "forward",
+          "fromNode": 42452973,
+          "toNode": 42437644
+        },
+        {
+          "wayId": 195743343,
+          "direction": "forward",
+          "fromNode": 42437644,
+          "toNode": 42443680
+        },
+        {
+          "wayId": 588168464,
+          "direction": "forward",
+          "fromNode": 42443680,
+          "toNode": 42451674
+        },
+        {
+          "wayId": 464515614,
+          "direction": "forward",
+          "fromNode": 42451674,
+          "toNode": 10167162597
+        }
+      ],
+      "next": {
+        "chapter": "brooklyn_bridge_dumbo",
+        "transition": "cut"
+      }
+    },
+    {
+      "city": "nyc",
+      "chapter": "brooklyn_bridge_dumbo",
+      "title": "Brooklyn Bridge to DUMBO",
+      "extractFile": "nyc_brooklyn_bridge.osm.json",
+      "extractSha256": "6944f88956782f43804a26a173eb5bae96638d459815fe10c93fee286c7c65c6",
+      "origin": {
+        "lat": 40.710614,
+        "lon": -74.002676
+      },
+      "defaultStreet": "Brooklyn Bridge",
+      "directedWays": [
+        {
+          "wayId": 432550257,
+          "direction": "forward",
+          "fromNode": 14376463332,
+          "toNode": 7561173749
+        },
+        {
+          "wayId": 808611020,
+          "direction": "forward",
+          "fromNode": 7561173749,
+          "toNode": 4158752889
+        },
+        {
+          "wayId": 46177152,
+          "direction": "forward",
+          "fromNode": 4158752889,
+          "toNode": 4158751333
+        },
+        {
+          "wayId": 432550256,
+          "direction": "forward",
+          "fromNode": 4158751333,
+          "toNode": 7561173774
+        },
+        {
+          "wayId": 808611043,
+          "direction": "forward",
+          "fromNode": 7561173774,
+          "toNode": 3026465865
+        },
+        {
+          "wayId": 808611038,
+          "direction": "forward",
+          "fromNode": 3026465865,
+          "toNode": 7561173769
+        },
+        {
+          "wayId": 298734351,
+          "direction": "forward",
+          "fromNode": 7561173769,
+          "toNode": 7561173766
+        },
+        {
+          "wayId": 808611037,
+          "direction": "forward",
+          "fromNode": 7561173766,
+          "toNode": 42461379
+        },
+        {
+          "wayId": 808611026,
+          "direction": "forward",
+          "fromNode": 42461379,
+          "toNode": 7561173762
+        },
+        {
+          "wayId": 32933563,
+          "direction": "forward",
+          "fromNode": 7561173762,
+          "toNode": 3026465723
+        },
+        {
+          "wayId": 541402056,
+          "direction": "forward",
+          "fromNode": 3026465723,
+          "toNode": 248606828
+        },
+        {
+          "wayId": 534164486,
+          "direction": "forward",
+          "fromNode": 248606828,
+          "toNode": 42461394
+        },
+        {
+          "wayId": 1497537776,
+          "direction": "forward",
+          "fromNode": 42461394,
+          "toNode": 2842884234
+        },
+        {
+          "wayId": 280122809,
+          "direction": "forward",
+          "fromNode": 2842884234,
+          "toNode": 3026465379
+        },
+        {
+          "wayId": 1363670249,
+          "direction": "forward",
+          "fromNode": 3026465379,
+          "toNode": 6224367582
+        },
+        {
+          "wayId": 1363670248,
+          "direction": "forward",
+          "fromNode": 6224367582,
+          "toNode": 9907586242
+        },
+        {
+          "wayId": 1080943375,
+          "direction": "forward",
+          "fromNode": 9907586242,
+          "toNode": 9201526517
+        }
+      ],
+      "next": {
+        "chapter": "fifth_ave_midtown",
+        "transition": "cut"
+      }
+    }
+  ]
+}

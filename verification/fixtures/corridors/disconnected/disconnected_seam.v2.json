@@ -1,0 +1,90 @@
+{
+  "schema": 2,
+  "city": "lagos",
+  "chapter": "disconnected_seam_fixture",
+  "source": {
+    "provider": "OpenStreetMap",
+    "extractSha256": "288c73081391973c397a71a2f6b8f6b367d3f4ac261872d61f77c2b44dbc9827",
+    "timestamp": "2026-12-01T00:00:00Z",
+    "licence": "ODbL-1.0"
+  },
+  "origin": {
+    "lat": 6.4272,
+    "lon": 3.416
+  },
+  "length": 60.0,
+  "closed": false,
+  "centreline": [
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.570796,
+      0.0,
+      0.0
+    ],
+    [
+      30.0,
+      30.0,
+      0.0,
+      1.570796,
+      0.0,
+      0.0
+    ],
+    [
+      40.0,
+      58.5,
+      0.0,
+      1.570796,
+      0.0,
+      0.0
+    ],
+    [
+      60.0,
+      78.5,
+      0.0,
+      1.570796,
+      0.0,
+      0.0
+    ]
+  ],
+  "spans": [
+    {
+      "s0": 0.0,
+      "s1": 60.0,
+      "kind": "road",
+      "deckZ": 0.0
+    }
+  ],
+  "streets": [
+    {
+      "s0": 0.0,
+      "s1": 60.0,
+      "name": "Synthetic Seam Street"
+    }
+  ],
+  "lanes": [
+    {
+      "s0": 0.0,
+      "s1": 60.0,
+      "forward": 2,
+      "backward": 2,
+      "source": "osm_tag"
+    }
+  ],
+  "crossings": [],
+  "stops": [],
+  "buildings": [],
+  "clamps": [],
+  "metrics": {
+    "maxSeamGapM": 18.5,
+    "maxCentrelineErrorM": 0.0,
+    "clampCount": 0,
+    "sampleCount": 4
+  },
+  "next": {
+    "chapter": "fixture_connected",
+    "transition": "cut"
+  },
+  "digest": "ff79941fd44343efa463ebd27d418cb5a064146d7ca16e7f6d1c107a5f2ecfd0"
+}

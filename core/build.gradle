@@ -9,9 +9,12 @@ dependencies {
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 sourceSets {
     verification {
-        java.srcDir '../verification'
-        compileClasspath += sourceSets.main.output
-        runtimeClasspath += sourceSets.main.output
+        java {
+            srcDir '../verification'
+            exclude 'DesktopHandoffVerification.java'
+        }
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
     }
 }
 tasks.register('verifySimulation', JavaExec) {
@@ -31,3 +34,202 @@ tasks.register('verifyStreetLife', JavaExec) {
     mainClass = 'verification.StreetLifeSimulationVerification'
 }
 tasks.named('check').configure { dependsOn 'verifyStreetLife' }
+
+tasks.register('verifyFeatureFlags', JavaExec) {
+    group = 'verification'
+    description = 'Checks pure-JDK FlagSet defaults, defensive immutability, canonical hashes and Phase 2 policy bans.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.FeatureFlagsVerification'
+}
+tasks.named('check').configure { dependsOn 'verifyFeatureFlags' }
+
+tasks.register('verifyCityPackParser', JavaExec) {
+    group = 'verification'
+    description = 'G01 MapCorridor/CorridorJson verification: scientific notation, Unicode escapes, closing interpolation, open bounds, and negative controls.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.CityPackParserVerification'
+    workingDir rootProject.projectDir
+}
+tasks.named('check').configure { dependsOn 'verifyCityPackParser' }
+
+tasks.register('verifyCityPacks', JavaExec) {
+    group = 'verification'
+    description = 'G02 pure-JDK Schema v2 CityPack, PackResult, ChapterPlan, LegacyChapterPlan, and PackChapterPlan verification.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.CityPackVerification'
+    workingDir rootProject.projectDir
+}
+tasks.named('check').configure { dependsOn 'verifyCityPacks' }
+
+tasks.register('verifyChapterPlan', JavaExec) {
+    group = 'verification'
+    description = 'G02/PR#6 shipped Lagos & NYC Schema v2 chapters, zero procedural leakage, and chapter-cut verification.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.ChapterPlanVerification'
+    workingDir rootProject.projectDir
+}
+tasks.named('check').configure { dependsOn 'verifyChapterPlan' }
+
+tasks.register('verifyMotion', JavaExec) {
+    group = 'verification'
+    description = 'G04 RouteMotion metric lateral accessor, knot continuity, and live simulation characterization.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.MotionVerification'
+    workingDir rootProject.projectDir
+}
+tasks.named('check').configure { dependsOn 'verifyMotion' }
+
+tasks.register('verifyRoadBend', JavaExec) {
+    group = 'verification'
+    description = 'G05 Pre-integrated BendTable differential accuracy, RoadBend ramp.w reset, and Schema v2 multi-span elevation profiles.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.RoadBendVerification'
+    workingDir rootProject.projectDir
+}
+tasks.named('check').configure { dependsOn 'verifyRoadBend' }
+
+tasks.register('verifyWeatherPolicy', JavaExec) {
+    group = 'verification'
+    description = 'G03 CityWeather verification: offline retry-storm suppression, exponential backoff, 16 KiB cap, no unknown-city request, and commercial defaults.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.WeatherPolicyVerification'
+    workingDir rootProject.projectDir
+}
+tasks.named('check').configure { dependsOn 'verifyWeatherPolicy' }
+
+tasks.register('verifyVisibility', JavaExec) {
+    group = 'verification'
+    description = 'PR #13 CityHost partial-load cleanup, dt=0 resume guard, 100-cycle lifecycle stress, and Android/Windows quiescence contract verification.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.VisibilityVerification'
+    workingDir rootProject.projectDir
+}
+tasks.named('check').configure { dependsOn 'verifyVisibility' }
+
+tasks.register('verifyEntitlements', JavaExec) {
+    group = 'verification'
+    description = 'G07 PR #14 & #16 verification: Entitlements, ContentTier, Grants, Trial, PurchaseReconciler & companion-only billing.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.EntitlementsVerification'
+    workingDir rootProject.projectDir
+}
+tasks.named('check').configure { dependsOn 'verifyEntitlements' }
+
+tasks.register('verifyOwnerState', JavaExec) {
+    group = 'verification'
+    description = 'G09 PR #15 verification: OwnerState serialization, RoofMount compatibility, Compat resolution, and appearanceDigest.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.OwnerStateVerification'
+    workingDir rootProject.projectDir
+}
+tasks.named('check').configure { dependsOn 'verifyOwnerState' }
+
+tasks.register('verifyJournalIsolation', JavaExec) {
+    group = 'verification'
+    description = 'G08 PR #15 verification: Settings vs Progress store split (1,000 progress writes -> 0 wakeups).'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.JournalIsolationVerification'
+    workingDir rootProject.projectDir
+}
+tasks.named('check').configure { dependsOn 'verifyJournalIsolation' }
+
+tasks.register('verifyPersonalAssets', JavaExec) {
+    group = 'verification'
+    description = 'G10 PR #17 verification: Commit-on-Done opaque PNGs, isMirrored(), SlotRegistry & 100-cycle restore fallback.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.PersonalAssetsVerification'
+    workingDir rootProject.projectDir
+}
+tasks.named('check').configure { dependsOn 'verifyPersonalAssets' }
+
+tasks.register('verifyAppearance', JavaExec) {
+    group = 'verification'
+    description = 'G09/G10 PR #18 verification: 10,000-frame template invariance, 500 bounded edits & Showroom ScenicShaderProvider parity.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.AppearanceVerification'
+    workingDir rootProject.projectDir
+}
+tasks.named('check').configure { dependsOn 'verifyAppearance' }
+
+tasks.register('verifyMoments', JavaExec) {
+    group = 'verification'
+    description = 'G12 PR #21-#23 verification: MomentDirector, MomentArbiter, Lagos M4 & NYC M5 bounds and flag isolation.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.MomentVerification'
+    workingDir rootProject.projectDir
+}
+tasks.named('check').configure { dependsOn 'verifyMoments' }
+
+tasks.register('verifyCaptureRequest', JavaExec) {
+    group = 'verification'
+    description = 'Kimi-10 PR #26 verification: CaptureRequest, CapturePlatform & isolated :capture postcard wiring.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.CaptureRequestVerification'
+    workingDir rootProject.projectDir
+}
+tasks.named('check').configure { dependsOn 'verifyCaptureRequest' }
+
+tasks.register('verifyCameraDirector', JavaExec) {
+    group = 'verification'
+    description = 'M3 PR #28 verification: CameraDirector lock/home -> aspect -> offset -> smooth, 0 hidden interpolation.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.CameraDirectorVerification'
+    workingDir rootProject.projectDir
+}
+tasks.named('check').configure { dependsOn 'verifyCameraDirector' }
+
+tasks.register('verifyLivingYear', JavaExec) {
+    group = 'verification'
+    description = 'M6 PR #29 verification: CityCalendar validUntil lapse, leap/DST fixtures, and 52-week StreetPhenology.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.LivingYearVerification'
+    workingDir rootProject.projectDir
+}
+tasks.named('check').configure { dependsOn 'verifyLivingYear' }
+
+tasks.register('verifyTrials', JavaExec) {
+    group = 'verification'
+    description = 'G16 PR #30 verification: 24h TrialPolicy, rollback immunity, safe swap & TrialStore isolation.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.TrialsVerification'
+    workingDir rootProject.projectDir
+}
+tasks.named('check').configure { dependsOn 'verifyTrials' }
+
+tasks.register('verifyHeroFleet', JavaExec) {
+    group = 'verification'
+    description = 'G17 PR #32 verification: Danfo & NYC Cab HeroFleet, PLUGGED_KERB non-EV dwell & footprint parity.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.HeroFleetVerification'
+    workingDir rootProject.projectDir
+}
+tasks.named('check').configure { dependsOn 'verifyHeroFleet' }
+
+tasks.register('verifyArchitecture', JavaExec) {
+    group = 'verification'
+    description = 'G19 bytecode constant-pool scan enforcing pure-JDK L1-L3 and Android/LWJGL-free core boundaries.'
+    dependsOn tasks.named('classes'), tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.ArchitectureVerification'
+    args layout.buildDirectory.dir('classes/java/main').get().asFile.absolutePath
+}
+tasks.named('check').configure { dependsOn 'verifyArchitecture' }

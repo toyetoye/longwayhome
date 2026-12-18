@@ -2,7 +2,7 @@ package com.sprocky.longwayhome.core;
 
 import com.badlogic.gdx.ApplicationListener;
 
-public final class CityHost implements ApplicationListener {
+public final class CityHost implements ApplicationListener, PresentationEvents.Receiver {
    public static final String[] CITIES = new String[]{"lagos", "nyc", "soccer", "tennis", "riverside"};
    public static final String[] TITLES = new String[]{"Lagos", "New York", "Football match", "Tennis match", "Riverside"};
    static final int LOOK_EVERY = 20;
@@ -16,9 +16,14 @@ public final class CityHost implements ApplicationListener {
    private int height;
    private int frames;
    private boolean paused;
+   private volatile PresentationEvents.State presentation = PresentationEvents.State.DEFAULT;
 
    public CityHost(JourneyPlatform platform, String fallback) {
-      this(platform, fallback, CityHost::standard);
+      this(platform, fallback, FlagSet.releaseV1());
+   }
+
+   public CityHost(JourneyPlatform platform, String fallback, FlagSet flags) {
+      this(platform, fallback, (id, scopedPlatform) -> standard(id, scopedPlatform, flags));
    }
 
    public CityHost(JourneyPlatform platform, String fallback, CityHost.Factory factory) {
@@ -28,7 +33,13 @@ public final class CityHost implements ApplicationListener {
    }
 
    public static ApplicationListener standard(String city, JourneyPlatform platform) {
-      return (ApplicationListener)("space".equals(city) ? new SpaceApplication(platform) : new JourneyApplication(platform, WorldProfile.byId(city)));
+      return standard(city, platform, FlagSet.releaseV1());
+   }
+
+   public static ApplicationListener standard(String city, JourneyPlatform platform, FlagSet flags) {
+      return (ApplicationListener)("space".equals(city)
+            ? new SpaceApplication(platform)
+            : new JourneyApplication(platform, WorldProfile.byId(city), flags == null ? FlagSet.defaults() : flags));
    }
 
    public static boolean known(String id) {
@@ -94,25 +105,101 @@ public final class CityHost implements ApplicationListener {
          public void save(String other, String serialized) {
             CityHost.this.platform.save(other, serialized);
          }
+
+         @Override
+         public OwnerState ownerState() {
+            return CityHost.this.platform.ownerState();
+         }
+
+         @Override
+         public Grants grants() {
+            return CityHost.this.platform.grants();
+         }
       };
+   }
+
+   public boolean isPaused() {
+      return this.paused;
+   }
+
+   public String refused() {
+      return this.refused;
+   }
+
+   public PresentationEvents.State presentationState() {
+      return this.presentation;
+   }
+
+   @Override
+   public void onPresentationEvent(PresentationEvents.State state) {
+      if (state == null) {
+         return;
+      }
+      this.presentation = state;
+      ApplicationListener active = this.current;
+      if (active instanceof PresentationEvents.Receiver) {
+         ((PresentationEvents.Receiver) active).onPresentationEvent(state);
+      }
+   }
+
+   private static void pauseSafely(ApplicationListener listener) {
+      if (listener != null) {
+         try {
+            listener.pause();
+         } catch (Throwable ignored) {
+         }
+      }
+   }
+
+   private static void disposeSafely(ApplicationListener listener) {
+      if (listener != null) {
+         try {
+            listener.dispose();
+         } catch (Throwable ignored) {
+         }
+      }
    }
 
    private void open(String id) {
       ApplicationListener made = this.factory.create(id, this.scoped(id));
-      made.create();
-      this.current = made;
-      this.city = id;
-      if (this.width > 0 && this.height > 0) {
-         made.resize(this.width, this.height);
+      if (made == null) {
+         throw new IllegalStateException("Factory returned null listener for " + id);
       }
-
-      if (this.paused) {
-         made.pause();
+      boolean installed = false;
+      try {
+         made.create();
+         if (this.width > 0 && this.height > 0) {
+            made.resize(this.width, this.height);
+         }
+         if (this.paused) {
+            made.pause();
+         }
+         if (made instanceof PresentationEvents.Receiver) {
+            ((PresentationEvents.Receiver) made).onPresentationEvent(this.presentation);
+         }
+         this.current = made;
+         this.city = id;
+         installed = true;
+      } finally {
+         if (!installed) {
+            disposeSafely(made);
+         }
       }
    }
 
    public void create() {
-      this.open(this.wanted());
+      String want = this.wanted();
+      try {
+         this.open(want);
+      } catch (LinkageError | RuntimeException e) {
+         this.refused = want;
+         this.platform.report("Could not open " + want + ": " + e.getClass().getSimpleName());
+         if (!this.fallback.equals(want)) {
+            this.open(this.fallback);
+         } else {
+            throw e;
+         }
+      }
    }
 
    public void resize(int width, int height) {
@@ -124,6 +211,9 @@ public final class CityHost implements ApplicationListener {
    }
 
    public void render() {
+      if (this.paused) {
+         return;
+      }
       if (++this.frames >= 20) {
          this.frames = 0;
          String want = this.wanted();
@@ -144,17 +234,32 @@ public final class CityHost implements ApplicationListener {
       String before = this.city;
       ApplicationListener old = this.current;
       this.current = null;
+      this.city = null;
       if (old != null) {
-         old.pause();
-         old.dispose();
+         pauseSafely(old);
+         disposeSafely(old);
       }
 
       try {
          this.open(want);
-      } catch (LinkageError | RuntimeException var5) {
+      } catch (LinkageError | RuntimeException e) {
          this.refused = want;
-         this.platform.report("Could not open " + want + ": " + var5.getClass().getSimpleName());
-         this.open(before);
+         this.platform.report("Could not open " + want + ": " + e.getClass().getSimpleName());
+         if (before != null && !before.equals(want)) {
+            try {
+               this.open(before);
+            } catch (LinkageError | RuntimeException ignored) {
+            }
+         }
+         if (this.current == null && !this.fallback.equals(want) && !this.fallback.equals(before)) {
+            try {
+               this.open(this.fallback);
+            } catch (LinkageError | RuntimeException ignored) {
+            }
+         }
+         if (this.current == null) {
+            this.platform.report("Fallback recovery failed for " + want);
+         }
       }
    }
 
@@ -174,11 +279,11 @@ public final class CityHost implements ApplicationListener {
    }
 
    public void dispose() {
-      if (this.current != null) {
-         this.current.dispose();
-      }
-
+      ApplicationListener old = this.current;
       this.current = null;
+      if (old != null) {
+         disposeSafely(old);
+      }
    }
 
    public interface Factory {

@@ -56,12 +56,17 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Map.Entry;
 
-public final class JourneyApplication extends ApplicationAdapter {
+public final class JourneyApplication extends ApplicationAdapter implements PresentationEvents.Receiver {
    private final JourneyPlatform platform;
    private final JourneySimulation simulation;
+   private final CameraDirector cameraDirector = new CameraDirector();
+   private volatile PresentationEvents.State presentationState = PresentationEvents.State.DEFAULT;
    private CityKit kit;
+   private HomeApartment.AnchorSpec homeAnchor;
+   private HomeApartment.WindowState homeWindowState;
    private final HashMap<String, Model> models = new HashMap<>();
    private final HashMap<String, Array<ModelInstance>> pools = new HashMap<>();
    private final HashMap<String, Integer> poolUsed = new HashMap<>();
@@ -151,7 +156,10 @@ public final class JourneyApplication extends ApplicationAdapter {
    private List<JourneySimulation.Station> nearbyStations;
    private JourneyPlatform.Snapshot snapshot;
    private MapCorridor corridor;
+   private final FlagSet flags;
+   private String activeChapterId = "legacy";
    private long lastAndroidFrameNanos = 0L;
+   private boolean resumeZeroDelta = false;
    private static final long ATTR = 9L;
    private static final long ATTR_UV = 25L;
    private static final String GRASS = "81966f";
@@ -276,14 +284,16 @@ public final class JourneyApplication extends ApplicationAdapter {
    private static final String[] HENS = new String[]{"c98a3c", "efe9dc", "5a3a22", "2a2a2a"};
    private static final String[] CATS = new String[]{"d9853a", "2b2b2e", "e9e4d8", "8d8780"};
    private static final String[] PIGEONS = new String[]{"7d8794", "9aa3ad", "5d6470"};
-   private static final int[] EVENT_HOSTS = new int[]{1, 10, 3, 14, 9, 2, 11};
+   private static final int[] EVENT_HOSTS = MomentDirector.EVENT_HOSTS;
    private static final int PARTY = 0;
    private static final int MATCH = 1;
    private static final int ROADWORKS = 2;
    private static final int FAIR = 3;
    private static final int CARLOT = 4;
    private static final int FUNFAIR = 5;
-   private static final int EVENTS = 6;
+   private static final int EVENTS = MomentDirector.LEGACY_EVENTS;
+   private final MomentDirector momentDirector = new MomentDirector();
+   private final LagosMoments.UpNepaStateMachine upNepa = new LagosMoments.UpNepaStateMachine();
    private static final String[] GAY = new String[]{"e0457b", "e3b53c", "2f9d8f", "6b4fb3", "e57b25", "3f78d0", "d94a36", "58b368"};
    private final HashMap<Integer, Float> eventPlots = new HashMap<>();
    private static final int FORCED_EVENT = Integer.getInteger("journey.event", -1);
@@ -330,6 +340,10 @@ public final class JourneyApplication extends ApplicationAdapter {
    private float baseFov = 44.0F;
    private double venueAt = Double.NaN;
    private final RoadBend roadBend = new RoadBend();
+   private final BodyResponse.State heroBody = new BodyResponse.State();
+   private double lastHeroMetricLateral = Double.NaN;
+   private double lastHeroMetricLatVel;
+   private float lastFrameDt = 0.033333335F;
    private final Vector3 bentCenter = new Vector3();
    private static final double GOAL_SHOW = 5.0;
    private int goalChunk = Integer.MIN_VALUE;
@@ -369,18 +383,36 @@ public final class JourneyApplication extends ApplicationAdapter {
       {"f1efe8", "20284a"}, {"e2574c", "f4f1e6"}, {"3a7fd0", "f4f1e6"}, {"f0c83c", "1d1d22"}, {"2e9a58", "f4f1e6"}, {"f1efe8", "9a2a2a"}
    };
 
+   @Override
+   public void onPresentationEvent(PresentationEvents.State state) {
+      this.presentationState = state == null ? PresentationEvents.State.DEFAULT : state;
+   }
+
    public JourneyApplication(JourneyPlatform platform) {
-      this(platform, WorldProfile.RIVERSIDE);
+      this(platform, WorldProfile.RIVERSIDE, FlagSet.defaults());
    }
 
    public JourneyApplication(JourneyPlatform platform, WorldProfile profile) {
+      this(platform, profile, FlagSet.defaults());
+   }
+
+   public JourneyApplication(JourneyPlatform platform, WorldProfile profile, FlagSet flags) {
       if (platform == null) {
          throw new IllegalArgumentException("platform required");
       } else {
          this.platform = platform;
+         this.flags = flags == null ? FlagSet.defaults() : flags;
          this.simulation = new JourneySimulation(profile);
          this.match = profile.match() < 0 ? null : new MatchSimulation(profile.match(), profile.seed);
       }
+   }
+
+   public boolean isSchemaV2Active() {
+      return this.simulation != null && this.simulation.isPackBacked();
+   }
+
+   public String activeChapterId() {
+      return this.activeChapterId;
    }
 
    public MatchSimulation getMatch() {
@@ -450,7 +482,11 @@ public final class JourneyApplication extends ApplicationAdapter {
       this.environment = new Environment();
       this.expressway = this.simulation.profile().expressway;
       this.avenue = "nyc".equals(this.simulation.profile().id);
-      this.vehicles = new VehicleModels(this.expressway);
+      boolean rigidV2 = this.flags.isEnabled(FlagSet.RENDER_RIGID_V2);
+      this.vehicles = new VehicleModels(this.expressway, rigidV2);
+      if (rigidV2 && this.match == null) {
+         this.vehicles.setRigidBend(this.roadBend);
+      }
       this.craftModels = new CraftModels();
       this.overlays = new Overlays(this.simulation.profile().id);
       this.overlays.bend = this.roadBend;
@@ -464,14 +500,24 @@ public final class JourneyApplication extends ApplicationAdapter {
 
       if (this.simulation.profile().kit != null) {
          this.kit = new CityKit(this.simulation.profile().kit, this.simulation.profile().expressway);
+         FileHandle anchorsFile = Gdx.files.internal("proprietary/" + this.simulation.profile().id + "/anchors.json");
+         if (anchorsFile.exists()) {
+            this.homeAnchor = HomeApartment.parseAnchor(anchorsFile.readString("UTF-8"));
+         }
       }
 
       if (this.expressway) {
-         FileHandle routeFile = Gdx.files.internal("routes/" + this.simulation.profile().id + "_corridor.json");
-         if (routeFile.exists()) {
-            this.corridor = MapCorridor.parse(routeFile.readString("UTF-8"));
-            if (this.corridor != null) {
-               this.simulation.setCorridor(this.corridor);
+         boolean loadedV2 = false;
+         if (this.flags.isEnabled(FlagSet.ROUTE_SCHEMA_V2)) {
+            loadedV2 = this.loadSchemaV2Chapter(null);
+         }
+         if (!loadedV2) {
+            FileHandle routeFile = Gdx.files.internal("routes/" + this.simulation.profile().id + "_corridor.json");
+            if (routeFile.exists()) {
+               this.corridor = MapCorridor.parse(routeFile.readString("UTF-8"));
+               if (this.corridor != null) {
+                  this.simulation.setCorridor(this.corridor);
+               }
             }
          }
       }
@@ -479,6 +525,7 @@ public final class JourneyApplication extends ApplicationAdapter {
       this.loadLandmarks();
       if (this.match != null) {
          this.scenicShaders.setBend(null);
+         this.vehicles.setRigidBend(null);
          this.overlays.bend = null;
          this.loadMatchSheet();
       }
@@ -511,6 +558,73 @@ public final class JourneyApplication extends ApplicationAdapter {
       this.created = true;
       this.resize(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
       this.platform.report("3D journey ready");
+   }
+
+   private boolean loadSchemaV2Chapter(String requestedChapterId) {
+      try {
+         FileHandle manifestFile = Gdx.files.internal("routes/chapters.json");
+         if (!manifestFile.exists()) {
+            this.platform.report("Schema v2 routes/chapters.json missing");
+            return false;
+         }
+         Map<String, Object> root = CorridorJson.parseObject(manifestFile.readString("UTF-8"));
+         Map<String, Object> cities = CorridorJson.requiredObject(root, "cities");
+         String cityId = this.simulation.profile().id;
+         Map<String, Object> citySpec = CorridorJson.optionalObject(cities, cityId);
+         if (citySpec == null) {
+            return false;
+         }
+         String targetId = (requestedChapterId == null || requestedChapterId.isEmpty())
+               ? CorridorJson.requiredNonEmptyString(citySpec, "defaultChapter")
+               : requestedChapterId;
+         List<Map<String, Object>> chapters = CorridorJson.requiredObjectArray(citySpec, "chapters");
+         String chapterFile = null;
+         for (int i = 0; i < chapters.size(); i++) {
+            Map<String, Object> entry = chapters.get(i);
+            if (targetId.equals(CorridorJson.optionalString(entry, "id", ""))) {
+               chapterFile = CorridorJson.requiredNonEmptyString(entry, "file");
+               break;
+            }
+         }
+         if (chapterFile == null) {
+            this.platform.report("Schema v2 chapter not listed: " + cityId + "/" + targetId);
+            return false;
+         }
+         FileHandle packHandle = Gdx.files.internal(chapterFile);
+         if (!packHandle.exists()) {
+            this.platform.report("Schema v2 pack file missing: " + chapterFile);
+            return false;
+         }
+         PackResult res = CityPack.load(packHandle.readString("UTF-8"));
+         if (res.isRejected()) {
+            this.platform.report("Schema v2 chapter rejected [" + res.code() + "]: " + res.reason());
+            return false;
+         }
+         CityPack pack = res.pack();
+         this.simulation.setChapterPlan(new PackChapterPlan(pack));
+         this.corridor = this.simulation.corridor();
+         this.activeChapterId = pack.chapter();
+         return true;
+      } catch (RuntimeException e) {
+         this.platform.report("Schema v2 load failed: " + e.getMessage());
+         return false;
+      }
+   }
+
+   private void cutToNextChapter() {
+      CityPack.NextChapter nxt = this.simulation.nextChapter();
+      if (nxt == null || nxt.chapter == null || nxt.chapter.isEmpty()) {
+         return;
+      }
+      for (JourneyApplication.WorldTile tile : this.tiles.values()) {
+         tile.dispose();
+      }
+      this.tiles.clear();
+      this.origin = 0.0;
+      this.firstCamera = true;
+      if (this.loadSchemaV2Chapter(nxt.chapter)) {
+         this.platform.report("Chapter cut -> " + this.activeChapterId);
+      }
    }
 
    private static void loft(MeshBuilder g, float[][] rings, int around) {
@@ -6045,7 +6159,8 @@ public final class JourneyApplication extends ApplicationAdapter {
    }
 
    private float findEvent(JourneySimulation.Chunk c) {
-      if (this.expressway && c.id >= 0 && this.eventTurn(c) >= 0) {
+      boolean allowed = this.simulation.isPackBacked() ? this.simulation.eventEligible(c) : (c.id >= 0 && this.eventTurn(c) >= 0);
+      if (this.expressway && allowed) {
          if ((c.terrain == JourneySimulation.Terrain.TOWN || c.terrain == JourneySimulation.Terrain.COUNTRY)
             && !this.tollPlaza(c)
             && !this.airfield(c)
@@ -6087,13 +6202,11 @@ public final class JourneyApplication extends ApplicationAdapter {
    }
 
    private int eventTurn(JourneySimulation.Chunk c) {
-      int lap = Math.floorMod(c.id, JourneySimulation.EXPRESSWAY_LAP);
-      int first = Math.floorMod(visit(c) + this.simulation.profile().seed, EVENT_HOSTS.length);
-      return lap == EVENT_HOSTS[first] ? 0 : (lap == EVENT_HOSTS[(first + 3) % EVENT_HOSTS.length] ? 1 : -1);
+      return MomentDirector.legacyEventTurn(c.id, visit(c), this.simulation.profile().seed);
    }
 
    private int eventKind(JourneySimulation.Chunk c) {
-      return FORCED_EVENT >= 0 ? FORCED_EVENT % 6 : Math.floorMod(visit(c) * 5L + this.simulation.profile().seed + Math.max(0, this.eventTurn(c)) * 3, 6);
+      return MomentDirector.legacyEventKind(c.id, visit(c), this.simulation.profile().seed, FORCED_EVENT);
    }
 
    public String eventReport() {
@@ -6584,7 +6697,11 @@ public final class JourneyApplication extends ApplicationAdapter {
                                        0.0F,
                                        false,
                                        0.0F,
-                                       false
+                                       false,
+                                       0.0F,
+                                       0.0F,
+                                       0.0F,
+                                       Math.abs(pz - (float)(this.simulation.position() - this.origin))
                                     )
                               );
                         }
@@ -6888,7 +7005,11 @@ public final class JourneyApplication extends ApplicationAdapter {
                                  0.0F,
                                  false,
                                  0.0F,
-                                 false
+                                 false,
+                                 0.0F,
+                                 0.0F,
+                                 0.0F,
+                                 Math.abs(at[k][1] - (float)(this.simulation.position() - this.origin))
                               )
                         );
                      if (k == 0) {
@@ -8664,7 +8785,11 @@ public final class JourneyApplication extends ApplicationAdapter {
                                  0.0F,
                                  false,
                                  0.0F,
-                                 false
+                                 false,
+                                 0.0F,
+                                 0.0F,
+                                 0.0F,
+                                 Math.abs(z + offset - (float)(this.simulation.position() - this.origin))
                               )
                         );
                   }
@@ -8722,7 +8847,11 @@ public final class JourneyApplication extends ApplicationAdapter {
                                  0.0F,
                                  false,
                                  night,
-                                 false
+                                 false,
+                                 0.0F,
+                                 0.0F,
+                                 0.0F,
+                                 Math.abs(z + offset - (float)(this.simulation.position() - this.origin))
                               );
                            visual.transform.val[13] = visual.transform.val[13] + (deck - 0.13F);
                            this.moving.add(visual);
@@ -8765,6 +8894,24 @@ public final class JourneyApplication extends ApplicationAdapter {
       float heroHeading = (float)this.simulation.heading();
       boolean heroBraking = this.simulation.acceleration() < -0.1 || this.simulation.waiting();
       float curve = (float)(this.simulation.curvature(this.simulation.position() + 3.0) * Math.min(1.0, this.simulation.speed() / 3.0));
+      double heroCurMetricLat = this.simulation.metricLateral();
+      double heroLatVel = Double.isFinite(this.lastHeroMetricLateral) && this.lastFrameDt > 1.0E-4F
+         ? (heroCurMetricLat - this.lastHeroMetricLateral) / this.lastFrameDt
+         : 0.0;
+      double heroLatAccel = this.lastFrameDt > 1.0E-4F ? (heroLatVel - this.lastHeroMetricLatVel) / this.lastFrameDt : 0.0;
+      this.lastHeroMetricLateral = heroCurMetricLat;
+      this.lastHeroMetricLatVel = heroLatVel;
+      double heroSpeed = this.simulation.speed();
+      double heroCurve = this.simulation.curvature(this.simulation.position());
+      this.heroBody
+         .step(
+            this.snapshot.paused ? 0.0 : this.lastFrameDt,
+            this.simulation.acceleration(),
+            heroSpeed * heroSpeed * heroCurve + heroLatAccel,
+            heroSpeed,
+            this.simulation.position(),
+            BodyResponse.Profile.forModel(this.snapshot.carModel)
+         );
       ModelInstance hero = this.vehicles
          .pose(
             -1L,
@@ -8778,7 +8925,11 @@ public final class JourneyApplication extends ApplicationAdapter {
             (float)this.simulation.wheelSteering() + MathUtils.clamp(curve * 3600.0F, -9.0F, 9.0F),
             heroBraking,
             this.night,
-            true
+            true,
+            (float)this.heroBody.pitchDeg(),
+            (float)this.heroBody.rollDeg(),
+            (float)this.heroBody.heaveM(),
+            0.0F
          );
       this.moving.add(hero);
       this.addDecal(this.shadowDecalMat, heroX, roadY, z, heroHeading, 2.9F, 5.8F);
@@ -8852,7 +9003,24 @@ public final class JourneyApplication extends ApplicationAdapter {
          }
 
          ModelInstance visual = this.vehicles
-            .pose(car.id, body, paint, carX, localZ, yaw, car.distance, (float)car.speed, carSteer, car.speed < 0.1, this.night, false);
+            .pose(
+               car.id,
+               body,
+               paint,
+               carX,
+               localZ,
+               yaw,
+               car.distance,
+               (float)car.speed,
+               carSteer,
+               car.speed < 0.1,
+               this.night,
+               false,
+               (float)car.pitchDeg(),
+               (float)car.rollDeg(),
+               (float)car.heaveM(),
+               (float)Math.abs(car.z - this.simulation.position())
+            );
          if (car.drift() != 0.0 || car.dwelling()) {
             boolean on = (this.simulation.time() * 1.5 + Math.floorMod(car.id, 7) * 0.13) % 1.0 < 0.5;
             double going = (this.rx(car.lateral() + car.drift()) - carX) * Math.cos(Math.toRadians(car.yaw));
@@ -8983,6 +9151,47 @@ public final class JourneyApplication extends ApplicationAdapter {
       }
 
       if (this.pedestrianBatch != null) {
+         if (this.expressway && !this.avenue && this.flags.isEnabled(FlagSet.MOMENTS_LAGOS)) {
+            if (this.upNepa.cheerBubbleActive() && this.overlays != null) {
+               this.overlays.say(this.camera, "up_nepa", 0, 12.6F, 1.85F, z + 6.0F, 1.0F, LagosMoments.UP_NEPA_CHEER_DURATION_S);
+            }
+         } else if (this.expressway && this.avenue && this.flags.isEnabled(FlagSet.MOMENTS_NYC)) {
+            List<JourneySimulation.Chunk> nearChunks = this.simulation.chunksNear(120.0, 200.0);
+            for (NycMoments.SteamPuff puff : NycMoments.planSteamPuffs(nearChunks, this.origin, this.simulation.time(), this.flags)) {
+               this.overlays.steam(puff.x, puff.y, puff.z, puff.size, puff.alpha);
+            }
+            for (NycMoments.GratePool gp : NycMoments.planSubwayGrates(nearChunks, this.origin, this.night, this.flags)) {
+               this.overlays.pool(gp.x, gp.y, gp.z, gp.size, 0.98F, 0.72F, 0.36F, gp.strength);
+            }
+            List<MomentPlan> nycResolved = this.momentDirector.planVisible(
+               "nyc",
+               this.simulation.isPackBacked(),
+               this.simulation.profile().seed,
+               FORCED_EVENT,
+               nearChunks,
+               this.snapshot.timeHours,
+               this.night,
+               this.snapshot.batteryPercent,
+               this.snapshot.charging,
+               false,
+               false,
+               this.flags
+            );
+            for (MomentPlan plan : nycResolved) {
+               if (plan.kind() == MomentPlan.Kind.NYC_STOOP_TRIO) {
+                  for (JourneySimulation.Chunk c : nearChunks) {
+                     if (c.id == plan.chunkId()) {
+                        long baseId = 900_000L + c.id * 8L;
+                        int idx = 0;
+                        for (NycMoments.StoopFigure fig : NycMoments.planStoopTrio(c, this.origin, this.flags)) {
+                           this.eventPerson(baseId + idx++, fig.x, fig.z, fig.yawDeg, false, 0.0);
+                        }
+                        break;
+                     }
+                  }
+               }
+            }
+         }
          this.pedestrianBatch.end();
       }
    }
@@ -9092,6 +9301,32 @@ public final class JourneyApplication extends ApplicationAdapter {
             .setLighting(this.skyFill, this.groundFill, this.horizonEnv, this.zenithEnv, 0.4F + 0.45F * this.night * this.night, 2.4F + 0.3F * this.night);
       }
 
+      if (this.expressway && !this.avenue && this.snapshot != null) {
+         boolean lagosMomentsOn = this.flags.isEnabled(FlagSet.MOMENTS_LAGOS);
+         this.upNepa.update(lagosMomentsOn, false, this.snapshot.batteryPercent, this.snapshot.charging, this.snapshot.paused ? 0.0F : dt);
+         float nepaScale = this.upNepa.windowEmissiveScale();
+         this.windowGlow.mul(nepaScale, nepaScale, nepaScale, 1.0F);
+      }
+
+      if (this.kit != null && this.snapshot != null && this.flags.isEnabled(FlagSet.CITY_LIVING_YEAR)) {
+         java.time.LocalDate date = this.snapshot.epochDay >= 0
+               ? java.time.LocalDate.ofEpochDay(this.snapshot.epochDay)
+               : java.time.LocalDate.now();
+         this.kit.setPhenology(StreetPhenology.forDate(this.simulation.profile().id, date));
+      }
+
+      if (this.snapshot != null && this.flags.isEnabled(FlagSet.CORNER_HOME)) {
+         OwnerState owner = this.snapshot.ownerState;
+         this.homeWindowState = HomeApartment.evaluate(
+               this.homeAnchor,
+               owner != null && owner.homeWindowEnabled(),
+               Entitlements.hasFeature(Entitlements.Feature.CORNER, this.platform.grants()),
+               this.snapshot.timeHours,
+               this.snapshot.charging,
+               this.flags
+         );
+      }
+
       this.illuminateWindows(this.windowMaterials);
 
       for (JourneyApplication.WorldTile tile : this.tiles.values()) {
@@ -9102,6 +9337,9 @@ public final class JourneyApplication extends ApplicationAdapter {
          this.headlight.position.set(this.rx(this.simulation.lateral()), 1.1F, (float)(this.simulation.position() - this.origin) + 5.0F);
       } else {
          this.headlight.position.set(this.rx(this.simulation.lateral()), 2.6F, (float)(this.simulation.position() - this.origin) + 7.5F);
+      }
+      if (this.match == null) {
+         this.roadBend.apply(this.headlight.position);
       }
 
       this.scenicShaders.setScene(this.simulation.time(), this.origin, this.wetness);
@@ -9173,6 +9411,28 @@ public final class JourneyApplication extends ApplicationAdapter {
          this.goalWas = close;
       }
 
+      if (this.flags.isEnabled(FlagSet.CAMERA_DIRECTOR)) {
+         CameraInputs inputs = CameraInputs.fromPresentation(
+               this.presentationState,
+               (int)this.camera.viewportWidth,
+               (int)this.camera.viewportHeight,
+               dt,
+               this.snapshot.cinematic,
+               close
+         );
+         CameraPose pose = this.cameraDirector.update(inputs);
+         float dx = this.cameraTarget.x - this.focusTarget.x;
+         float dy = this.cameraTarget.y - this.focusTarget.y;
+         float dz = this.cameraTarget.z - this.focusTarget.z;
+         this.cameraTarget.set(
+               this.focusTarget.x + dx * pose.distanceScale() + pose.panOffsetX(),
+               this.focusTarget.y + dy * pose.distanceScale() + pose.heightOffsetY(),
+               this.focusTarget.z + dz * pose.distanceScale()
+         );
+         this.focusTarget.x += pose.panOffsetX() * 0.45F;
+         this.camera.fieldOfView *= pose.fovScale();
+      }
+
       this.cameraTarget.y = this.cameraTarget.y + this.roadBend.lift(0.0F, 0.0F, z);
       this.roadBend.apply(this.cameraTarget);
       this.roadBend.apply(this.focusTarget);
@@ -9225,8 +9485,29 @@ public final class JourneyApplication extends ApplicationAdapter {
       return this.camera.frustum.sphereInFrustum(this.roadBend.apply(this.bentCenter.set(center)), radius);
    }
 
+   public boolean isResumeZeroDeltaPending() {
+      return this.resumeZeroDelta;
+   }
+
+   public float consumeFrameDelta(float rawSeconds) {
+      if (this.resumeZeroDelta) {
+         this.resumeZeroDelta = false;
+         return 0.0F;
+      } else if (!Float.isFinite(rawSeconds) || rawSeconds <= 0.0F) {
+         return 0.0F;
+      } else {
+         return Math.min(rawSeconds, 0.1F);
+      }
+   }
+
    private float frameDelta(boolean android) {
-      if (!android) {
+      if (this.resumeZeroDelta) {
+         this.resumeZeroDelta = false;
+         if (android) {
+            this.lastAndroidFrameNanos = System.nanoTime();
+         }
+         return 0.0F;
+      } else if (!android) {
          return Math.min(Gdx.graphics.getDeltaTime(), 0.1F);
       } else {
          long now = System.nanoTime();
@@ -9258,6 +9539,7 @@ public final class JourneyApplication extends ApplicationAdapter {
          }
 
          float dt = this.frameDelta(android);
+         this.lastFrameDt = dt;
          if (this.match != null) {
             this.renderMatch(dt, android);
          } else {
@@ -9269,7 +9551,11 @@ public final class JourneyApplication extends ApplicationAdapter {
             this.marketNow = this.expressway && !this.avenue && this.snapshot.marketDay() && this.snapshot.timeHours > 6.5F && this.snapshot.timeHours < 19.5F;
             this.festiveNow = this.expressway && this.snapshot.festive();
             if (!this.snapshot.paused) {
-               this.simulation.advance(dt, this.snapshot.charging, this.snapshot.batteryPercent);
+               int heroModel = HeroFleet.resolveRenderableModel(this.snapshot.carModel, this.flags);
+               this.simulation.advance(dt, this.snapshot.charging, this.snapshot.batteryPercent, heroModel);
+               if (this.simulation.isPackBacked() && this.simulation.isChapterComplete()) {
+                  this.cutToNextChapter();
+               }
             }
 
             this.updateWorld();
@@ -9285,6 +9571,7 @@ public final class JourneyApplication extends ApplicationAdapter {
             this.movingWorld();
             if (this.shadow != null) {
                this.shadowCenter.set(this.rx(this.simulation.lateral()), 0.0F, (float)(this.simulation.position() - this.origin) + 12.0F);
+               this.roadBend.apply(this.shadowCenter);
                if (this.cut > 0.0F) {
                   this.shadowCenter.x = this.shadowCenter.x + (this.focus.x - this.shadowCenter.x) * this.cut;
                   this.shadowCenter.z = this.shadowCenter.z + (this.focus.z - this.shadowCenter.z) * this.cut;
@@ -10613,6 +10900,10 @@ public final class JourneyApplication extends ApplicationAdapter {
          + this.simulation.chunkAt(this.simulation.position()).region
          + "\",\"carModel\":"
          + this.snapshot.carModel
+         + ",\"rigidV2\":"
+         + this.flags.isEnabled(FlagSet.RENDER_RIGID_V2)
+         + ",\"vehicleDrawCalls\":"
+         + (this.vehicles == null ? 0 : this.vehicles.lastFrameDrawCalls())
          + "}";
    }
 
@@ -10628,6 +10919,7 @@ public final class JourneyApplication extends ApplicationAdapter {
 
    public void pause() {
       this.lastAndroidFrameNanos = 0L;
+      this.resumeZeroDelta = true;
       if (this.created && !this.disposed) {
          this.checkpoint();
       }
@@ -10635,6 +10927,7 @@ public final class JourneyApplication extends ApplicationAdapter {
 
    public void resume() {
       this.lastAndroidFrameNanos = 0L;
+      this.resumeZeroDelta = true;
    }
 
    public void dispose() {

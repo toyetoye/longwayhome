@@ -1,0 +1,44 @@
+{
+  "schema": 2,
+  "licence": "ODbL-1.0",
+  "cities": {
+    "lagos": {
+      "defaultChapter": "ikoyi_lekki_link",
+      "chapters": [
+        {
+          "id": "ikoyi_lekki_link",
+          "file": "routes/lagos/ikoyi_lekki_link.v2.json",
+          "title": "Ikoyi to Lekki Phase 1",
+          "next": "third_mainland",
+          "digest": "2712a1f6086a1e496e03a69bc297483fff65ee82e4156e5d8d52f874120a6b4a"
+        },
+        {
+          "id": "third_mainland",
+          "file": "routes/lagos/third_mainland.v2.json",
+          "title": "Third Mainland Bridge",
+          "next": "ikoyi_lekki_link",
+          "digest": "f04c296c78867a930c48dabafc14ba5017db8f169bf1e74e054945497d0fbe86"
+        }
+      ]
+    },
+    "nyc": {
+      "defaultChapter": "fifth_ave_midtown",
+      "chapters": [
+        {
+          "id": "fifth_ave_midtown",
+          "file": "routes/nyc/fifth_ave_midtown.v2.json",
+          "title": "Midtown Fifth Avenue",
+          "next": "brooklyn_bridge_dumbo",
+          "digest": "a20694c1289434e0f59d2edc0931221728cd59f8f3b7c2b262c3009bbafcd5df"
+        },
+        {
+          "id": "brooklyn_bridge_dumbo",
+          "file": "routes/nyc/brooklyn_bridge_dumbo.v2.json",
+          "title": "Brooklyn Bridge to DUMBO",
+          "next": "fifth_ave_midtown",
+          "digest": "378adaac0fc58d60c5d236cb99e79f96a95845ee80c69dd32bac75e6bc3767b7"
+        }
+      ]
+    }
+  }
+}

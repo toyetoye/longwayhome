@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "nyc_cab",
+  "title": "NYC Medallion Cab",
+  "modelId": 9,
+  "flag": "hero.cab",
+  "homeCity": "nyc",
+  "roadworthy": true,
+  "electric": false,
+  "stopKindWhenPlugged": "PLUGGED_KERB",
+  "halfWidthM": 0.95,
+  "halfLengthM": 2.55,
+  "supportsRoofCargo": false,
+  "showroomOnly": false
+}

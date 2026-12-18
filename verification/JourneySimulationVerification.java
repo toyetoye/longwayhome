@@ -454,6 +454,17 @@ public final class JourneySimulationVerification {
                 throw new AssertionError(e);
             }
         });
+        check("Metric v2 fixed tick and StopKind isolation keep legacy defaults unchanged", () -> {
+            JourneySimulation defSim = new JourneySimulation(WorldProfile.LAGOS);
+            require(!defSim.isMotionMetricV2(), "motionMetricV2 must default false");
+            JourneySimulation metricSim = new JourneySimulation(WorldProfile.LAGOS);
+            metricSim.setMotionMetricV2(true);
+            metricSim.setFares(false);
+            advance(metricSim, 40.0, 1.0 / 60.0, false, 80);
+            require(metricSim.canonicalTicks() == 4800L, "Expected 4800 canonical ticks in 40s, got " + metricSim.canonicalTicks());
+            require(metricSim.position() > 80.0 && Double.isFinite(metricSim.metricLateral()),
+                    "Metric v2 drive check failed: pos=" + metricSim.position());
+        });
 
         System.out.println("{\"passed\":" + passed + ",\"checks\":[\"" + String.join("\",\"", results) + "\"]}");
     }

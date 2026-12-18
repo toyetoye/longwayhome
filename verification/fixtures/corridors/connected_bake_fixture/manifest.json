@@ -1,0 +1,41 @@
+{
+  "manifestVersion": 2,
+  "licence": "ODbL-1.0",
+  "chapters": [
+    {
+      "city": "lagos",
+      "chapter": "fixture_connected",
+      "extractFile": "sample_extract.osm.json",
+      "extractSha256": "288c73081391973c397a71a2f6b8f6b367d3f4ac261872d61f77c2b44dbc9827",
+      "origin": {
+        "lat": 6.4272,
+        "lon": 3.416
+      },
+      "defaultStreet": "Ahmadu Bello Way",
+      "directedWays": [
+        {
+          "wayId": 1001,
+          "direction": "forward",
+          "fromNode": 101,
+          "toNode": 105
+        },
+        {
+          "wayId": 1002,
+          "direction": "forward",
+          "fromNode": 105,
+          "toNode": 107
+        },
+        {
+          "wayId": 1003,
+          "direction": "forward",
+          "fromNode": 107,
+          "toNode": 109
+        }
+      ],
+      "next": {
+        "chapter": "fixture_next",
+        "transition": "cut"
+      }
+    }
+  ]
+}

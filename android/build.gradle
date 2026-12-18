@@ -15,9 +15,37 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    buildFeatures {
+        buildConfig true
+    }
+    def storeFilePath = providers.gradleProperty('LWH_STORE_FILE').orNull ?: System.getenv('LWH_STORE_FILE')
+    def storePasswordVal = providers.gradleProperty('LWH_STORE_PASSWORD').orNull ?: System.getenv('LWH_STORE_PASSWORD')
+    def keyAliasVal = providers.gradleProperty('LWH_KEY_ALIAS').orNull ?: System.getenv('LWH_KEY_ALIAS')
+    def keyPasswordVal = providers.gradleProperty('LWH_KEY_PASSWORD').orNull ?: System.getenv('LWH_KEY_PASSWORD')
+    signingConfigs {
+        if (storeFilePath && new File(storeFilePath).isFile()) {
+            ciRelease {
+                storeFile file(storeFilePath)
+                storePassword storePasswordVal
+                keyAlias keyAliasVal
+                keyPassword keyPasswordVal
+            }
+        }
+    }
     buildTypes {
-        debug { debuggable true }
-        release { minifyEnabled false }
+        debug {
+            debuggable true
+            buildConfigField 'boolean', 'PREVIEW_UNLOCK_ALL', 'true'
+        }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            buildConfigField 'boolean', 'PREVIEW_UNLOCK_ALL', 'false'
+            if (storeFilePath && new File(storeFilePath).isFile()) {
+                signingConfig signingConfigs.ciRelease
+            }
+        }
     }
     sourceSets {
         main {
@@ -36,6 +64,8 @@ configurations { natives }
 dependencies {
     implementation project(':core')
     implementation "com.badlogicgames.gdx:gdx-backend-android:${rootProject.gdxVersion}"
+    implementation 'androidx.core:core:1.15.0'
+    implementation 'com.android.billingclient:billing:7.1.1'
     natives "com.badlogicgames.gdx:gdx-platform:${rootProject.gdxVersion}:natives-arm64-v8a"
     natives "com.badlogicgames.gdx:gdx-platform:${rootProject.gdxVersion}:natives-x86_64"
 }
@@ -84,4 +114,7 @@ tasks.register('verifyWallpaperStartup', JavaExec) {
                 { tasks.named('compileDebugUnitTestJavaWithJavac').get().classpath },
                 { android.bootClasspath })
     }
+}
+tasks.named('check').configure {
+    dependsOn 'verifyWallpaperStartup', 'verifyWallpaperResume', 'verifyWallpaperDiagnostics'
 }

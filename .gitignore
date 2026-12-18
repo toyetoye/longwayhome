@@ -6,3 +6,6 @@ local.properties
 captures/
 desktop-state.json
 assets/.lwjgl/
+__pycache__/
+*.pyc
+build/reports/

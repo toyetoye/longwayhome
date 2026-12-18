@@ -1,5 +1,6 @@
 package com.sprocky.longwayhome;
 
+import android.app.KeyguardManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -10,15 +11,23 @@ import android.os.Build;
 import android.os.SystemClock;
 import android.util.Log;
 import com.sprocky.longwayhome.core.CityWeather;
+import com.sprocky.longwayhome.core.Compat;
+import com.sprocky.longwayhome.core.Entitlements;
+import com.sprocky.longwayhome.core.FlagSet;
+import com.sprocky.longwayhome.core.Grants;
 import com.sprocky.longwayhome.core.JourneyPlatform;
+import com.sprocky.longwayhome.core.OwnerState;
 import com.sprocky.longwayhome.core.PlateArt;
+import com.sprocky.longwayhome.core.Trial;
 import java.time.LocalDate;
 import java.util.Calendar;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /* loaded from: classes4.dex */
 final class AndroidJourneyPlatform implements JourneyPlatform {
     static final String PREFERENCES = "journey";
+    static final String PROGRESS_PREFERENCES = "journey_progress";
     private final AudioManager audio;
     private final String builtCity;
     private final Context context;
@@ -27,8 +36,10 @@ final class AndroidJourneyPlatform implements JourneyPlatform {
     private volatile String latestState;
     private volatile boolean plugged;
     private final SharedPreferences preferences;
+    private final SharedPreferences progressPreferences;
     private boolean registered;
     private volatile int battery = 50;
+    private volatile boolean batteryInitialized;
     private volatile long sampledAt = -2000;
     private String lastReport = "";
     private final SharedPreferences.OnSharedPreferenceChangeListener preferenceListener = new SharedPreferences.OnSharedPreferenceChangeListener() { // from class: com.sprocky.longwayhome.AndroidJourneyPlatform$$ExternalSyntheticLambda0
@@ -50,8 +61,10 @@ final class AndroidJourneyPlatform implements JourneyPlatform {
         this.invalidate = runnable;
         this.context = context.getApplicationContext();
         this.preferences = this.context.getSharedPreferences(PREFERENCES, 0);
+        this.progressPreferences = this.context.getSharedPreferences(PROGRESS_PREFERENCES, 0);
         this.audio = (AudioManager) this.context.getSystemService("audio");
-        this.latestState = this.preferences.getString("state", "");
+        migrateProgressIfNeeded();
+        this.latestState = this.progressPreferences.getString("state", "");
         this.preferences.registerOnSharedPreferenceChangeListener(this.preferenceListener);
         IntentFilter intentFilter = new IntentFilter("android.intent.action.BATTERY_CHANGED");
         Intent registerReceiver = Build.VERSION.SDK_INT >= 33 ? this.context.registerReceiver(this.batteryReceiver, intentFilter, 4) : this.context.registerReceiver(this.batteryReceiver, intentFilter);
@@ -65,10 +78,40 @@ final class AndroidJourneyPlatform implements JourneyPlatform {
             return;
         }
         int intExtra = intent.getIntExtra("scale", 100);
-        this.battery = Math.max(0, Math.min(100, intExtra > 0 ? Math.round((intent.getIntExtra("level", 50) * 100.0f) / intExtra) : 50));
-        this.plugged = intent.getIntExtra("plugged", 0) != 0;
+        int nextBattery = Math.max(0, Math.min(100, intExtra > 0 ? Math.round((intent.getIntExtra("level", 50) * 100.0f) / intExtra) : 50));
+        boolean nextPlugged = intent.getIntExtra("plugged", 0) != 0;
+        if (this.batteryInitialized && nextBattery == this.battery && nextPlugged == this.plugged) {
+            return;
+        }
+        this.battery = nextBattery;
+        this.plugged = nextPlugged;
+        this.batteryInitialized = true;
         this.sampledAt = -2000L;
         requestFrame();
+    }
+
+    private void migrateProgressIfNeeded() {
+        if (this.progressPreferences.getBoolean("migrated_v1", false)) {
+            return;
+        }
+        SharedPreferences.Editor target = this.progressPreferences.edit();
+        String legacyState = this.preferences.getString("state", null);
+        if (legacyState != null && !legacyState.isEmpty() && this.progressPreferences.getString("state", null) == null) {
+            target.putString("state", legacyState);
+        }
+        Map<String, ?> all = this.preferences.getAll();
+        if (all != null) {
+            for (Map.Entry<String, ?> entry : all.entrySet()) {
+                String key = entry.getKey();
+                if (key != null && key.startsWith("state_") && entry.getValue() instanceof String) {
+                    String val = (String) entry.getValue();
+                    if (!val.isEmpty() && this.progressPreferences.getString(key, null) == null) {
+                        target.putString(key, val);
+                    }
+                }
+            }
+        }
+        target.putBoolean("migrated_v1", true).apply();
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -109,25 +152,91 @@ final class AndroidJourneyPlatform implements JourneyPlatform {
         }
     }
 
+    static boolean isKeyguardLocked(Context context) {
+        if (context == null) {
+            return false;
+        }
+        try {
+            KeyguardManager km = (KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE);
+            return km != null && km.isKeyguardLocked();
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+    }
+
+    static OwnerState loadRequestedOwnerState(SharedPreferences sharedPreferences) {
+        if (sharedPreferences == null) {
+            return OwnerState.defaults();
+        }
+        try {
+            String raw = sharedPreferences.getString("owner_state_v1", null);
+            if (raw != null && !raw.isEmpty()) {
+                return OwnerState.fromJson(raw);
+            }
+        } catch (ClassCastException ignored) {
+        }
+        return OwnerState.fromLegacy(
+                selectedCar(sharedPreferences),
+                selectedColor(sharedPreferences),
+                selectedPlate(sharedPreferences)
+        );
+    }
+
+    @Override // com.sprocky.longwayhome.core.JourneyPlatform
+    public Grants grants() {
+        Trial activeTrial = TrialStore.readAndAdvance(this.context, System.currentTimeMillis());
+        return GrantStore.readGrants(this.context, BuildConfig.PREVIEW_UNLOCK_ALL, activeTrial);
+    }
+
+    @Override // com.sprocky.longwayhome.core.JourneyPlatform
+    public OwnerState ownerState() {
+        Grants activeGrants = grants();
+        OwnerState requested = loadRequestedOwnerState(this.preferences);
+        return Compat.resolveEffective(requested, activeGrants, System.currentTimeMillis());
+    }
+
     @Override // com.sprocky.longwayhome.core.JourneyPlatform
     public String city() {
+        Grants activeGrants = grants();
+        String chosen;
         try {
-            return this.preferences.getString("city", this.builtCity);
+            chosen = this.preferences.getString("city", activeGrants.starterCity());
         } catch (ClassCastException e) {
+            chosen = activeGrants.starterCity();
+        }
+        if ("space".equals(this.builtCity)) {
             return this.builtCity;
         }
+        return Entitlements.canEnterCity(chosen, activeGrants) ? chosen : activeGrants.starterCity();
     }
 
     void close() {
         this.preferences.unregisterOnSharedPreferenceChangeListener(this.preferenceListener);
         if (this.registered) {
-            this.context.unregisterReceiver(this.batteryReceiver);
+            try {
+                this.context.unregisterReceiver(this.batteryReceiver);
+            } catch (IllegalArgumentException ignored) {
+            }
             this.registered = false;
         }
-        if (this.latestState == null || this.latestState.isEmpty()) {
-            return;
+        SharedPreferences.Editor editor = this.progressPreferences.edit();
+        boolean dirty = false;
+        String latest = this.latestState;
+        if (latest != null && !latest.isEmpty()) {
+            editor.putString("state", latest);
+            dirty = true;
         }
-        this.preferences.edit().putString("state", this.latestState).commit();
+        for (Map.Entry<String, String> entry : this.cityStates.entrySet()) {
+            String city = entry.getKey();
+            String state = entry.getValue();
+            if (city != null && !city.isEmpty() && state != null && !state.isEmpty()) {
+                editor.putString("state_" + city, state);
+                dirty = true;
+            }
+        }
+        if (dirty) {
+            editor.commit();
+        }
     }
 
     @Override // com.sprocky.longwayhome.core.JourneyPlatform
@@ -139,7 +248,7 @@ final class AndroidJourneyPlatform implements JourneyPlatform {
     public String load(String str) {
         String str2 = this.cityStates.get(str);
         if (str2 == null) {
-            str2 = this.preferences.getString("state_" + str, null);
+            str2 = this.progressPreferences.getString("state_" + str, null);
             if (str2 == null) {
                 str2 = str.equals(this.builtCity) ? load() : "";
             }
@@ -153,7 +262,7 @@ final class AndroidJourneyPlatform implements JourneyPlatform {
         if (str != null) {
             if (!str.equals(this.lastReport)) {
                 this.lastReport = str;
-                this.preferences.edit().putString("status", str).apply();
+                this.progressPreferences.edit().putString("status", str).apply();
             }
         }
     }
@@ -164,7 +273,7 @@ final class AndroidJourneyPlatform implements JourneyPlatform {
             return;
         }
         this.latestState = str;
-        this.preferences.edit().putString("state", str).apply();
+        this.progressPreferences.edit().putString("state", str).apply();
     }
 
     @Override // com.sprocky.longwayhome.core.JourneyPlatform
@@ -173,7 +282,7 @@ final class AndroidJourneyPlatform implements JourneyPlatform {
             return;
         }
         this.cityStates.put(str, str2);
-        this.preferences.edit().putString("state_" + str, str2).apply();
+        this.progressPreferences.edit().putString("state_" + str, str2).apply();
     }
 
     @Override // com.sprocky.longwayhome.core.JourneyPlatform
@@ -198,11 +307,30 @@ final class AndroidJourneyPlatform implements JourneyPlatform {
             }
         }
         Calendar calendar = Calendar.getInstance();
-        int weather = this.preferences.getInt("weather", 0);
-        if (this.preferences.getBoolean("weather_live", false)) {
-            weather = CityWeather.cachedOrFetch(this.city(), weather);
-        }
-        this.current = new JourneyPlatform.Snapshot(z2, i3, mediaActive, this.preferences.getBoolean("follow_time", true) ? calendar.get(11) + (calendar.get(12) / 60.0f) : this.preferences.getFloat("time_hours", 16.0f), weather, this.preferences.getBoolean("paused", false), (i == 0 && i2 == 0) ? false : true, this.preferences.getBoolean("cinematic", true), selectedCar(this.preferences), selectedColor(this.preferences), selectedPlate(this.preferences)).dated((int) LocalDate.now().toEpochDay(), calendar.get(2) + 1, calendar.get(5)).scenic(this.preferences.getBoolean("scenic", true)).fares(this.preferences.getBoolean("fares", true));
+        int epochDay = (int) LocalDate.now().toEpochDay();
+        int month = calendar.get(2) + 1;
+        int dayOfMonth = calendar.get(5);
+        CityWeather.Policy weatherPolicy = this.preferences.getBoolean("weather_seasonal", true)
+                ? CityWeather.Policy.SEASONAL
+                : CityWeather.Policy.MANUAL;
+        int weather = CityWeather.resolve(weatherPolicy, this.city(), this.preferences.getInt("weather", 0), month, epochDay, FlagSet.defaults());
+        OwnerState effective = this.ownerState();
+        this.current = new JourneyPlatform.Snapshot(
+                z2,
+                i3,
+                mediaActive,
+                this.preferences.getBoolean("follow_time", true) ? calendar.get(11) + (calendar.get(12) / 60.0f) : this.preferences.getFloat("time_hours", 16.0f),
+                weather,
+                this.preferences.getBoolean("paused", false),
+                (i == 0 && i2 == 0) ? false : true,
+                this.preferences.getBoolean("cinematic", true),
+                effective.carModel(),
+                effective.carColor(),
+                effective.carPlate()
+        ).dated(epochDay, month, dayOfMonth)
+                .scenic(this.preferences.getBoolean("scenic", true))
+                .fares(this.preferences.getBoolean("fares", true))
+                .withOwnerState(effective);
         this.sampledAt = elapsedRealtime;
         return this.current;
     }

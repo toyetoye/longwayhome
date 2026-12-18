@@ -6,3 +6,92 @@ allprojects {
     version = '1.0.0'
 }
 ext.gdxVersion = '1.14.2'
+
+def resolvePythonExe = {
+    ['python3', 'python'].find { cmd ->
+        try {
+            def proc = [cmd, '--version'].execute()
+            proc.waitFor()
+            return proc.exitValue() == 0
+        } catch (Exception ignored) {
+            return false
+        }
+    } ?: 'python'
+}
+
+tasks.register('verifyReleaseConfig', Exec) {
+    group = 'verification'
+    description = 'Verifies Android release hardening config (R8 minify, ProGuard rules, PREVIEW_UNLOCK_ALL=false).'
+    workingDir rootProject.projectDir
+    doFirst {
+        commandLine resolvePythonExe(), 'verification/release_artifact.py',
+                '--static-only',
+                '--output', 'build/reports/release-artifact.json'
+    }
+}
+
+tasks.register('verifyReleaseArtifact', Exec) {
+    group = 'verification'
+    description = 'Verifies signed Android release APK (<40 MB, signature, R8, BuildConfig.PREVIEW_UNLOCK_ALL=false).'
+    workingDir rootProject.projectDir
+    def releaseApk = layout.projectDirectory.file('android/build/outputs/apk/release/android-release.apk').asFile
+    doFirst {
+        if (!releaseApk.isFile()) {
+            throw new GradleException("Signed release APK missing at ${releaseApk}; run :android:assembleRelease with signing properties or use verifyReleaseConfig.")
+        }
+        commandLine resolvePythonExe(), 'verification/release_artifact.py',
+                '--apk', releaseApk.absolutePath,
+                '--output', 'build/reports/release-artifact.json'
+    }
+}
+
+tasks.register('verifyCorridorOracle', Exec) {
+    group = 'verification'
+    description = 'G01 Python json.loads independent oracle verification over shipped routes and corridor fixtures.'
+    dependsOn ':core:verificationClasses'
+    workingDir rootProject.projectDir
+    doFirst {
+        def coreMain = project(':core').layout.buildDirectory.dir('classes/java/main').get().asFile.absolutePath
+        def coreVer = project(':core').layout.buildDirectory.dir('classes/java/verification').get().asFile.absolutePath
+        def cp = coreMain + File.pathSeparator + coreVer
+        commandLine resolvePythonExe(), 'verification/corridor_oracle.py',
+                '--classpath', cp,
+                '--output', 'build/reports/corridor-oracle.json'
+    }
+}
+
+tasks.register('verifyCityPacksBake', Exec) {
+    group = 'verification'
+    description = 'G02 Offline deterministic Schema v2 corridor bake, continuity, canonical digest & ODbL notice verification.'
+    workingDir rootProject.projectDir
+    doFirst {
+        commandLine resolvePythonExe(), 'verification/corridor_bake_verification.py',
+                '--output', 'build/reports/city-packs-bake.json'
+    }
+}
+
+tasks.register('verifyReleasePolicy', Exec) {
+    group = 'verification'
+    description = 'G18/PR #20 Commercial baseline policy, canonical ODbL notice parity, legal screen, and billing isolation audit.'
+    workingDir rootProject.projectDir
+    doFirst {
+        commandLine resolvePythonExe(), 'verification/release_policy.py',
+                '--output', 'build/reports/release-policy.json'
+    }
+}
+
+def rootCheck = tasks.findByName('check') ?: tasks.register('check').get()
+rootCheck.configure {
+    group = 'verification'
+    description = 'Aggregate verification task across core, desktop, static release config, policy, G01 oracle, G02 bake, and Android (when included).'
+    dependsOn ':core:check', ':desktop:check', 'verifyReleaseConfig', 'verifyReleasePolicy', 'verifyCorridorOracle', 'verifyCityPacksBake'
+    if (findProject(':android') != null) {
+        dependsOn ':android:check'
+    }
+}
+
+tasks.register('verifyRelease') {
+    group = 'verification'
+    description = 'Full PR #20 commercial integration baseline across check, G00-G11, G18 policy, and G19 architecture checks.'
+    dependsOn rootCheck, 'verifyReleasePolicy'
+}

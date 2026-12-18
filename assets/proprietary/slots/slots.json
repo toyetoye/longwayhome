@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "slots": [
+    {
+      "id": "lagos_corner_sign",
+      "city": "lagos",
+      "kind": "SHOP_FASCIA",
+      "owner": "USER",
+      "width": 256,
+      "height": 64,
+      "packDigest": ""
+    },
+    {
+      "id": "nyc_corner_sign",
+      "city": "nyc",
+      "kind": "SHOP_FASCIA",
+      "owner": "USER",
+      "width": 256,
+      "height": 64,
+      "packDigest": ""
+    },
+    {
+      "id": "lagos_home_window",
+      "city": "lagos",
+      "kind": "HOME_WINDOW",
+      "owner": "USER",
+      "width": 128,
+      "height": 128,
+      "packDigest": ""
+    },
+    {
+      "id": "nyc_home_window",
+      "city": "nyc",
+      "kind": "HOME_WINDOW",
+      "owner": "USER",
+      "width": 128,
+      "height": 128,
+      "packDigest": ""
+    },
+    {
+      "id": "lagos_sponsor_reserved",
+      "city": "lagos",
+      "kind": "BILLBOARD",
+      "owner": "SPONSOR",
+      "width": 512,
+      "height": 256,
+      "packDigest": ""
+    }
+  ]
+}

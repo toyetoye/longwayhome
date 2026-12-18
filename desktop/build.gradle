@@ -14,6 +14,25 @@ tasks.withType(JavaExec).configureEach {
     systemProperty 'org.lwjgl.system.SharedLibraryExtractPath',
             layout.buildDirectory.dir('native-cache').get().asFile.absolutePath
 }
+sourceSets {
+    verification {
+        java {
+            srcDir '../verification'
+            include 'DesktopHandoffVerification.java'
+        }
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+tasks.register('verifyDesktopHandoff', JavaExec) {
+    group = 'verification'
+    description = 'G11/G14 PR #19 verification: unified longwayhome.lock --handoff wait, AtomicCheckpoint .new.<pid>, quiescence & PresentationEvents.'
+    dependsOn tasks.named('verificationClasses')
+    classpath = sourceSets.verification.runtimeClasspath
+    mainClass = 'verification.DesktopHandoffVerification'
+    workingDir rootProject.projectDir
+}
+tasks.named('check').configure { dependsOn 'verifyDesktopHandoff' }
 tasks.named('run') {
     workingDir rootProject.file('assets')
     systemProperties System.properties.findAll { key, value -> key.toString().startsWith('journey.') }
@@ -87,7 +106,7 @@ tasks.register('packageWindowsApp', Exec) {
                 "The Long Way Home 1.0.0 - Windows Desktop Edition\r\n" +
                 "=================================================\r\n\r\n" +
                 "1. Double-click TheLongWayHome.exe to place the living city wallpaper behind your desktop icons.\r\n" +
-                "2. Right-click the yellow car tray icon near the Windows clock to switch City, Car, Weather (live hourly or manual), Music Cue, or Pause.\r\n" +
+                "2. Right-click the yellow car tray icon near the Windows clock to switch City, Car, Weather (seasonal or manual), Music Cue, or Pause.\r\n" +
                 "3. Run Launch Windowed Preview.bat to preview in a normal window instead of behind icons.\r\n" +
                 "4. Settings and per-city saved journeys live in %APPDATA%\\LongWayHome.\r\n",
                 'UTF-8'

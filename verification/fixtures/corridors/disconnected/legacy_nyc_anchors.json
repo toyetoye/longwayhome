@@ -1,0 +1,22 @@
+{
+  "city": "nyc",
+  "note": "Permanent disconnected legacy anchor snapshot for G02 negative regression verification.",
+  "segments": [
+    {
+      "name": "Midtown - Fifth Avenue",
+      "anchors": [[40.7615, -73.9752], [40.7548, -73.9801], [40.7484, -73.9848]]
+    },
+    {
+      "name": "Flatiron - Broadway",
+      "anchors": [[40.741, -73.9896], [40.731, -73.993], [40.7215, -74.0]]
+    },
+    {
+      "name": "Brooklyn Bridge",
+      "anchors": [[40.7126, -74.0052], [40.7065, -73.9978], [40.7003, -73.9904]]
+    },
+    {
+      "name": "DUMBO - Adams Street",
+      "anchors": [[40.7003, -73.9904], [40.6968, -73.9908], [40.6935, -73.9912]]
+    }
+  ]
+}

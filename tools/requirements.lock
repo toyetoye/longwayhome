@@ -1,0 +1,12 @@
+# Deterministic offline Schema v2 corridor tooling contract (PR #4)
+#
+# Runtime tools (`tools/fetch_osm_corridor.py`, `tools/corridor_digest.py`,
+# `tools/corridor_validate.py`) intentionally depend strictly on the Python >= 3.10
+# standard library (zero external third-party wheels or network installs needed
+# across Windows and Linux CI runners).
+#
+# Contract pins:
+#   python_min=3.10
+#   schema_version=2
+#   digest_algorithm=sha256-canonical-json-v1
+#   stdlib_modules=argparse,hashlib,json,math,pathlib,re,sys,time,typing,urllib

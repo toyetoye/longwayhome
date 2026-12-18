@@ -1,17 +1,121 @@
 package com.sprocky.longwayhome.core;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+import java.util.function.LongSupplier;
 
+/**
+ * Pure-JDK weather policy resolver and hardened optional fetch cache.
+ * Defaults commercial v1.0 builds to deterministic offline {@link Policy#SEASONAL} / {@link Policy#MANUAL}.
+ */
 public final class CityWeather {
+   public enum Policy {
+      SEASONAL,
+      MANUAL,
+      LIVE
+   }
+
+   @FunctionalInterface
+   public interface Fetcher {
+      String fetch(String url) throws Exception;
+   }
+
+   public static final int MAX_RESPONSE_BYTES = 16 * 1024;
    private static final long CACHE_TTL_MS = 60L * 60L * 1000L;
+   private static final long[] BACKOFF_MS = {
+      5L * 60_000L,
+      15L * 60_000L,
+      30L * 60_000L,
+      60L * 60_000L
+   };
+
    private static final ConcurrentHashMap<String, Entry> CACHE = new ConcurrentHashMap<>();
+   private static final Executor DEFAULT_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+      Thread t = new Thread(r, "lwh-weather");
+      t.setDaemon(true);
+      return t;
+   });
+
+   private static volatile LongSupplier clock = System::currentTimeMillis;
+   private static volatile Fetcher fetcher = CityWeather::fetchUrl;
+   private static volatile Executor executor = DEFAULT_EXECUTOR;
 
    private CityWeather() {
+   }
+
+   public static void configureForTesting(LongSupplier customClock, Fetcher customFetcher, Executor customExecutor) {
+      CACHE.clear();
+      clock = customClock != null ? customClock : System::currentTimeMillis;
+      fetcher = customFetcher != null ? customFetcher : CityWeather::fetchUrl;
+      executor = customExecutor != null ? customExecutor : DEFAULT_EXECUTOR;
+   }
+
+   public static void resetDefaultsForTesting() {
+      CACHE.clear();
+      clock = System::currentTimeMillis;
+      fetcher = CityWeather::fetchUrl;
+      executor = DEFAULT_EXECUTOR;
+   }
+
+   public static int clampMode(int mode) {
+      if (mode <= 0) {
+         return 0;
+      }
+      return Math.min(2, mode);
+   }
+
+   /** Deterministic offline seasonal weather mode (0=clear, 1=overcast/Harmattan, 2=rain/snow). */
+   public static int seasonalMode(String cityId, int month, int epochDay) {
+      String key = cityId == null ? "" : cityId.trim().toLowerCase(Locale.ROOT);
+      int cycle = Math.floorMod(epochDay * 7 + Math.abs(key.hashCode()), 12);
+      int clampedMonth = Math.max(1, Math.min(12, month));
+      if ("lagos".equals(key)) {
+         if (clampedMonth == 12 || clampedMonth <= 2) {
+            // Harmattan season: predominantly hazy/overcast, crisp clear spells ~1/3 of days
+            return cycle < 4 ? 0 : 1;
+         }
+         if (clampedMonth >= 6 && clampedMonth <= 9) {
+            // Rainy season: frequent showers, humid overcast, brief clear windows
+            return cycle < 6 ? 2 : (cycle < 9 ? 1 : 0);
+         }
+         return cycle < 9 ? 0 : 1;
+      }
+      if ("nyc".equals(key)) {
+         if (clampedMonth == 12 || clampedMonth <= 2) {
+            // Winter mix: snow/rain, overcast, clear cold days
+            return cycle < 4 ? 2 : (cycle < 8 ? 1 : 0);
+         }
+         if (clampedMonth >= 6 && clampedMonth <= 9) {
+            return cycle < 9 ? 0 : (cycle == 9 ? 1 : 2);
+         }
+         return cycle < 7 ? 0 : (cycle < 10 ? 1 : 2);
+      }
+      return cycle < 8 ? 0 : 1;
+   }
+
+   public static int resolve(Policy policy, String cityId, int manualMode, int month, int epochDay, FlagSet flags) {
+      Policy effectivePolicy = policy == null ? Policy.SEASONAL : policy;
+      switch (effectivePolicy) {
+         case MANUAL:
+            return clampMode(manualMode);
+         case LIVE:
+            int seasonalFallback = seasonalMode(cityId, month, epochDay);
+            if (flags != null && flags.isEnabled(FlagSet.WEATHER_LIVE)) {
+               return cachedOrFetch(cityId, seasonalFallback);
+            }
+            return seasonalFallback;
+         case SEASONAL:
+         default:
+            return seasonalMode(cityId, month, epochDay);
+      }
    }
 
    public static int mapWmoCode(int wmoCode) {
@@ -126,31 +230,29 @@ public final class CityWeather {
    }
 
    public static int cachedOrFetch(String cityId, int fallbackMode) {
-      final String key = cityId == null ? "default" : cityId.toLowerCase();
-      long now = System.currentTimeMillis();
+      final int clampedFallback = clampMode(fallbackMode);
+      final String key = cityId == null ? "" : cityId.trim().toLowerCase(Locale.ROOT);
+      final String endpoint = endpointFor(key);
+      if (endpoint == null) {
+         return clampedFallback;
+      }
+
+      final long now = clock.getAsLong();
       final Entry existing = CACHE.computeIfAbsent(key, k -> new Entry());
-      int result = existing.hasValue ? existing.mode : fallbackMode;
-      boolean needFetch = !existing.hasValue || now - existing.fetchedAtMs >= CACHE_TTL_MS;
-      if (needFetch && !existing.inFlight) {
+      int result = existing.hasValue ? existing.mode : clampedFallback;
+
+      if (shouldAttempt(existing, now)) {
          synchronized (existing) {
-            if (!existing.inFlight && (!existing.hasValue || now - existing.fetchedAtMs >= CACHE_TTL_MS)) {
+            long currentNow = clock.getAsLong();
+            if (shouldAttempt(existing, currentNow)) {
                existing.inFlight = true;
-               Thread worker = new Thread(() -> {
-                  try {
-                     String response = fetchUrl(endpointFor(key));
-                     int code = parseWmoCode(response);
-                     if (code >= 0) {
-                        existing.mode = mapWmoCode(code);
-                        existing.hasValue = true;
-                        existing.fetchedAtMs = System.currentTimeMillis();
-                     }
-                  } catch (Exception var8) {
-                  } finally {
-                     existing.inFlight = false;
-                  }
-               }, "lwh-weather-" + key);
-               worker.setDaemon(true);
-               worker.start();
+               try {
+                  executor.execute(() -> runFetch(existing, endpoint));
+               } catch (RuntimeException submitError) {
+                  long finishedAt = clock.getAsLong();
+                  recordFailure(existing, finishedAt);
+                  existing.inFlight = false;
+               }
             }
          }
       }
@@ -158,25 +260,81 @@ public final class CityWeather {
       return result;
    }
 
-   private static String endpointFor(String cityKey) {
-      double lat;
-      double lon;
-      if ("lagos".equals(cityKey)) {
-         lat = 6.5244;
-         lon = 3.3792;
-      } else if ("nyc".equals(cityKey)) {
-         lat = 40.758;
-         lon = -73.9855;
-      } else {
-         lat = 51.45;
-         lon = -0.97;
+   private static boolean shouldAttempt(Entry existing, long now) {
+      if (existing.inFlight) {
+         return false;
       }
+      if (now < existing.nextAttemptAtMs) {
+         return false;
+      }
+      return !existing.hasValue || (now - existing.fetchedAtMs >= CACHE_TTL_MS);
+   }
 
-      return "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&current=weather_code";
+   private static void runFetch(Entry existing, String endpoint) {
+      try {
+         String response = fetcher.fetch(endpoint);
+         int code = parseWmoCode(response);
+         long finishedAt = clock.getAsLong();
+         synchronized (existing) {
+            if (code >= 0) {
+               existing.mode = mapWmoCode(code);
+               existing.hasValue = true;
+               existing.fetchedAtMs = finishedAt;
+               existing.consecutiveFailures = 0;
+               existing.nextAttemptAtMs = finishedAt + CACHE_TTL_MS;
+            } else {
+               recordFailure(existing, finishedAt);
+            }
+         }
+      } catch (Exception ignored) {
+         long finishedAt = clock.getAsLong();
+         synchronized (existing) {
+            recordFailure(existing, finishedAt);
+         }
+      } finally {
+         existing.inFlight = false;
+      }
+   }
+
+   private static void recordFailure(Entry existing, long finishedAt) {
+      existing.lastFailureAtMs = finishedAt;
+      existing.consecutiveFailures++;
+      int idx = Math.min(existing.consecutiveFailures - 1, BACKOFF_MS.length - 1);
+      existing.nextAttemptAtMs = finishedAt + BACKOFF_MS[idx];
+   }
+
+   private static String endpointFor(String cityKey) {
+      if ("lagos".equals(cityKey)) {
+         return "https://api.open-meteo.com/v1/forecast?latitude=6.5244&longitude=3.3792&current=weather_code";
+      }
+      if ("nyc".equals(cityKey)) {
+         return "https://api.open-meteo.com/v1/forecast?latitude=40.758&longitude=-73.9855&current=weather_code";
+      }
+      return null;
+   }
+
+   public static String readBoundedUtf8(InputStream in, int maxBytes) throws IOException {
+      if (in == null) {
+         return "";
+      }
+      try (InputStream stream = in) {
+         ByteArrayOutputStream out = new ByteArrayOutputStream(Math.min(maxBytes, 4096));
+         byte[] buf = new byte[2048];
+         int total = 0;
+         int read;
+         while ((read = stream.read(buf)) >= 0) {
+            if (total + read > maxBytes) {
+               throw new IOException("Response exceeded " + maxBytes + " bytes");
+            }
+            out.write(buf, 0, read);
+            total += read;
+         }
+         return out.toString(StandardCharsets.UTF_8);
+      }
    }
 
    private static String fetchUrl(String spec) throws Exception {
-      HttpURLConnection conn = (HttpURLConnection)new URL(spec).openConnection();
+      HttpURLConnection conn = (HttpURLConnection) new URL(spec).openConnection();
       conn.setConnectTimeout(4000);
       conn.setReadTimeout(4000);
       conn.setRequestMethod("GET");
@@ -184,18 +342,8 @@ public final class CityWeather {
       try {
          if (conn.getResponseCode() != 200) {
             return "";
-         } else {
-            StringBuilder out = new StringBuilder();
-            BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8));
-
-            String line;
-            while ((line = reader.readLine()) != null) {
-               out.append(line);
-            }
-
-            reader.close();
-            return out.toString();
          }
+         return readBoundedUtf8(conn.getInputStream(), MAX_RESPONSE_BYTES);
       } finally {
          conn.disconnect();
       }
@@ -205,6 +353,9 @@ public final class CityWeather {
       volatile boolean hasValue;
       volatile int mode;
       volatile long fetchedAtMs;
+      volatile long nextAttemptAtMs;
+      volatile long lastFailureAtMs;
+      volatile int consecutiveFailures;
       volatile boolean inFlight;
    }
 }

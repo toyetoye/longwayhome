@@ -7,6 +7,7 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
+import com.sprocky.longwayhome.core.FlagSet;
 import com.sprocky.longwayhome.core.JourneyApplication;
 import com.sprocky.longwayhome.core.JourneyPlatform;
 import com.sprocky.longwayhome.core.JourneyPlatform.Snapshot;
@@ -26,7 +27,7 @@ public final class DesktopLauncher {
       configuration.disableAudio(true);
       configuration.setBackBufferConfig(8, 8, 8, 8, 24, 0, 0);
       final DesktopLauncher.ReviewPlatform platform = new DesktopLauncher.ReviewPlatform();
-      final JourneyApplication journey = new JourneyApplication(platform, profile);
+      final JourneyApplication journey = new JourneyApplication(platform, profile, FlagSet.releaseV1());
       new Lwjgl3Application(new ApplicationAdapter() {
          private long started;
          private boolean captured;

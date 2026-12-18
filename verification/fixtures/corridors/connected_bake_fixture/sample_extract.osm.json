@@ -1,0 +1,77 @@
+{
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-01T00:00:00Z"
+  },
+  "elements": [
+    { "type": "node", "id": 101, "lat": 6.427200, "lon": 3.416000 },
+    { "type": "node", "id": 102, "lat": 6.427200, "lon": 3.416250 },
+    { "type": "node", "id": 103, "lat": 6.427225, "lon": 3.416500 },
+    {
+      "type": "node",
+      "id": 104,
+      "lat": 6.427275,
+      "lon": 3.416720,
+      "tags": { "highway": "crossing", "crossing": "traffic_signals" }
+    },
+    { "type": "node", "id": 105, "lat": 6.427360, "lon": 3.416920 },
+    { "type": "node", "id": 106, "lat": 6.427500, "lon": 3.417150 },
+    { "type": "node", "id": 107, "lat": 6.427640, "lon": 3.417380 },
+    { "type": "node", "id": 108, "lat": 6.427780, "lon": 3.417610 },
+    { "type": "node", "id": 109, "lat": 6.427920, "lon": 3.417840 },
+    {
+      "type": "node",
+      "id": 150,
+      "lat": 6.427110,
+      "lon": 3.416450,
+      "tags": { "highway": "bus_stop", "name": "Eko Hotel Stop" }
+    },
+    {
+      "type": "way",
+      "id": 1001,
+      "nodes": [101, 102, 103, 104, 105],
+      "tags": { "highway": "primary", "name": "Ahmadu Bello Way", "lanes": "2" }
+    },
+    {
+      "type": "way",
+      "id": 1002,
+      "nodes": [105, 106, 107],
+      "tags": { "highway": "primary", "name": "Lekki Link Span", "bridge": "yes", "lanes": "4", "oneway": "yes" }
+    },
+    {
+      "type": "way",
+      "id": 1003,
+      "nodes": [107, 108, 109],
+      "tags": { "highway": "primary", "name": "Admiralty Way", "lanes": "2" }
+    },
+    { "type": "node", "id": 20011, "lat": 6.426980, "lon": 3.416120 },
+    { "type": "node", "id": 20012, "lat": 6.426980, "lon": 3.416260 },
+    { "type": "node", "id": 20013, "lat": 6.427080, "lon": 3.416260 },
+    { "type": "node", "id": 20014, "lat": 6.427080, "lon": 3.416120 },
+    {
+      "type": "way",
+      "id": 2001,
+      "nodes": [20011, 20012, 20013, 20014, 20011],
+      "tags": { "building": "commercial", "height": "18.5", "name": "Victoria Plaza" }
+    },
+    { "type": "node", "id": 20021, "lat": 6.427420, "lon": 3.416100 },
+    { "type": "node", "id": 20022, "lat": 6.427420, "lon": 3.416250 },
+    { "type": "node", "id": 20023, "lat": 6.427520, "lon": 3.416250 },
+    { "type": "node", "id": 20024, "lat": 6.427520, "lon": 3.416100 },
+    {
+      "type": "way",
+      "id": 2002,
+      "nodes": [20021, 20022, 20023, 20024, 20021],
+      "tags": { "building": "apartments", "building:levels": "4", "name": "Ikoyi Terrace" }
+    },
+    { "type": "node", "id": 20031, "lat": 6.427520, "lon": 3.417680 },
+    { "type": "node", "id": 20032, "lat": 6.427520, "lon": 3.417830 },
+    { "type": "node", "id": 20033, "lat": 6.427640, "lon": 3.417830 },
+    { "type": "node", "id": 20034, "lat": 6.427640, "lon": 3.417680 },
+    {
+      "type": "way",
+      "id": 2003,
+      "nodes": [20031, 20032, 20033, 20034, 20031],
+      "tags": { "building": "skyscraper", "height": "250", "name": "Lagoon Spire" }
+    }
+  ]
+}

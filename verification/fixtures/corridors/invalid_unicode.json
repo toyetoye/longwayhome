@@ -1,0 +1,8 @@
+{
+  "city": "bad",
+  "totalLength": 40.0,
+  "samples": [
+    {"s": 0.0, "k": 0.0, "bridge": false, "street": "\u12G4"},
+    {"s": 20.0, "k": 0.0, "bridge": false, "street": "Good"}
+  ]
+}

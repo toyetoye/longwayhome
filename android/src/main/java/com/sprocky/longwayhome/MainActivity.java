@@ -1,6 +1,7 @@
 package com.sprocky.longwayhome;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -15,12 +16,14 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.InputFilter;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CompoundButton;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -29,7 +32,15 @@ import android.widget.SpinnerAdapter;
 import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
+import com.sprocky.longwayhome.core.CaptureRequest;
 import com.sprocky.longwayhome.core.CityHost;
+import com.sprocky.longwayhome.core.Grants;
+import com.sprocky.longwayhome.core.OwnerState;
+import com.sprocky.longwayhome.core.SignWriter;
+import com.sprocky.longwayhome.core.Trial;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 /* loaded from: classes4.dex */
@@ -37,6 +48,7 @@ public final class MainActivity extends Activity {
     private PlayBillingBridge billing;
     private LinearLayout content;
     private SharedPreferences preferences;
+    private SharedPreferences progressPreferences;
     private TextView status;
     private TextView tierLabel;
     private final int ink = Color.rgb(38, 59, 48);
@@ -47,8 +59,8 @@ public final class MainActivity extends Activity {
     private final Runnable statusUpdate = new Runnable() { // from class: com.sprocky.longwayhome.MainActivity.1
         @Override // java.lang.Runnable
         public void run() {
-            if (MainActivity.this.status != null) {
-                MainActivity.this.status.setText(MainActivity.this.preferences.getString("status", "Ready for the first journey."));
+            if (MainActivity.this.status != null && MainActivity.this.progressPreferences != null) {
+                MainActivity.this.status.setText(MainActivity.this.progressPreferences.getString("status", "Ready for the first journey."));
             }
             MainActivity.this.handler.postDelayed(this, 1500L);
         }
@@ -68,6 +80,12 @@ public final class MainActivity extends Activity {
         spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() { // from class: com.sprocky.longwayhome.MainActivity.2
             @Override // android.widget.AdapterView.OnItemSelectedListener
             public void onItemSelected(AdapterView<?> adapterView, View view, int i3, long j) {
+                if ("car_model".equals(str2) && MainActivity.this.billing != null && !MainActivity.this.billing.isCarUnlocked(i3)) {
+                    Toast.makeText(MainActivity.this, "Unlock Pro Pass to drive this vehicle.", Toast.LENGTH_SHORT).show();
+                    MainActivity.this.billing.launchProUpgrade(MainActivity.this, MainActivity.this::refreshTier);
+                    spinner.setSelection(0);
+                    return;
+                }
                 MainActivity.this.preferences.edit().putInt(str2, i3).apply();
                 if (view instanceof TextView) {
                     ((TextView) view).setTextColor(MainActivity.this.ink);
@@ -107,7 +125,14 @@ public final class MainActivity extends Activity {
         spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() { // from class: com.sprocky.longwayhome.MainActivity.3
             @Override // android.widget.AdapterView.OnItemSelectedListener
             public void onItemSelected(AdapterView<?> adapterView, View view, int i3, long j) {
-                MainActivity.this.preferences.edit().putString("city", strArr[i3]).apply();
+                String chosen = strArr[i3];
+                if (MainActivity.this.billing != null && !MainActivity.this.billing.isCityUnlocked(chosen)) {
+                    Toast.makeText(MainActivity.this, "City locked on Free tier. Unlock City Pack or Pro Pass.", Toast.LENGTH_SHORT).show();
+                    MainActivity.this.billing.launchCityPackUpgrade(MainActivity.this, chosen, MainActivity.this::refreshTier);
+                    spinner.setSelection(0);
+                    return;
+                }
+                MainActivity.this.preferences.edit().putString("city", chosen).apply();
                 if (view instanceof TextView) {
                     ((TextView) view).setTextColor(MainActivity.this.ink);
                 }
@@ -165,6 +190,47 @@ public final class MainActivity extends Activity {
 
     private void onOpenShowroom(View view) {
         startActivity(new Intent(this, (Class<?>) ShowroomActivity.class));
+    }
+
+    private void onCapturePostcard(View view) {
+        OwnerState owner = AndroidJourneyPlatform.loadRequestedOwnerState(this.preferences);
+        String cityId = this.preferences.getString("city", "lagos");
+        float timeHours = this.preferences.getFloat("time_hours", 16.0f);
+        int weather = this.preferences.getInt("weather", 0);
+        CaptureRequest req = CaptureRequest.builder()
+                .city(cityId)
+                .timeHours(timeHours)
+                .weatherMode(weather)
+                .carModel(owner.carModel())
+                .carColor(owner.carColor())
+                .carPlate(owner.carPlate())
+                .plateStyle(owner.plateStyle())
+                .cornerSignText(owner.cornerSignText())
+                .width(CaptureRequest.DEFAULT_WIDTH)
+                .height(CaptureRequest.DEFAULT_HEIGHT)
+                .build();
+        Intent intent = new Intent(this, (Class<?>) PostcardCaptureActivity.class);
+        intent.putExtra(PostcardCaptureActivity.EXTRA_REQUEST_JSON, req.toJson());
+        startActivity(intent);
+    }
+
+    private void commitCornerSignOnDone(String rawText) {
+        String normalized = SignWriter.normalise(rawText);
+        OwnerState updated = AndroidJourneyPlatform.loadRequestedOwnerState(this.preferences)
+                .toBuilder()
+                .cornerSignText(normalized)
+                .build();
+        this.preferences.edit()
+                .putString("corner_sign_text", normalized)
+                .putString("owner_state_v1", updated.toJson())
+                .apply();
+        String cityId = this.preferences.getString("city", "lagos");
+        try {
+            PersonalAssetWriter.commitCornerSignDone(this, normalized, cityId, false);
+            Toast.makeText(this, normalized.isEmpty() ? "Corner sign cleared." : "Corner sign saved.", 0).show();
+        } catch (IOException e) {
+            Toast.makeText(this, "Could not save corner sign.", 0).show();
+        }
     }
 
     private void onCopyDiagnostics(View view) {
@@ -260,7 +326,9 @@ public final class MainActivity extends Activity {
         super.onCreate(bundle);
         WallpaperDiagnostics.install(this);
         this.preferences = getSharedPreferences("journey", 0);
-        this.billing = new PlayBillingBridge(this.preferences);
+        this.progressPreferences = getSharedPreferences(AndroidJourneyPlatform.PROGRESS_PREFERENCES, 0);
+        this.billing = new PlayBillingBridge(this);
+        this.billing.reconcileQuietly(this::refreshTier);
         ScrollView scrollView = new ScrollView(this);
         scrollView.setFillViewport(true);
         scrollView.setBackgroundColor(this.paper);
@@ -325,15 +393,70 @@ public final class MainActivity extends Activity {
                 MainActivity.this.onOpenShowroom(view);
             }
         });
+        if (!equals) {
+            section("Your corner sign");
+            OwnerState requestedOwner = AndroidJourneyPlatform.loadRequestedOwnerState(this.preferences);
+            final EditText signInput = new EditText(this);
+            signInput.setText(requestedOwner.cornerSignText());
+            signInput.setHint("UP TO 24 CHARACTERS");
+            signInput.setSingleLine(true);
+            signInput.setTextSize(16.0f);
+            signInput.setTextColor(this.ink);
+            signInput.setFilters(new InputFilter[]{new InputFilter.LengthFilter(SignWriter.MAX_LENGTH)});
+            LinearLayout.LayoutParams signInputParams = new LinearLayout.LayoutParams(-1, dp(48));
+            signInputParams.topMargin = dp(8);
+            this.content.addView(signInput, signInputParams);
+            label("Personalize a neighborhood shop fascia in Lagos or New York City. Saved only when you tap Save corner sign.", 13, this.muted, 4);
+            Button saveSignButton = new Button(this);
+            saveSignButton.setText("Save corner sign");
+            saveSignButton.setAllCaps(false);
+            saveSignButton.setTextSize(15.0f);
+            saveSignButton.setTextColor(-1);
+            saveSignButton.setBackgroundTintList(ColorStateList.valueOf(this.green));
+            LinearLayout.LayoutParams saveSignParams = new LinearLayout.LayoutParams(-1, dp(48));
+            saveSignParams.topMargin = dp(8);
+            this.content.addView(saveSignButton, saveSignParams);
+            saveSignButton.setOnClickListener(view -> commitCornerSignOnDone(signInput.getText().toString()));
+            Switch homeWindowSwitch = new Switch(this);
+            homeWindowSwitch.setText("Light up home apartment window");
+            homeWindowSwitch.setTextColor(this.ink);
+            homeWindowSwitch.setTextSize(15.0f);
+            homeWindowSwitch.setChecked(requestedOwner.homeWindowEnabled());
+            homeWindowSwitch.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                    OwnerState current = AndroidJourneyPlatform.loadRequestedOwnerState(MainActivity.this.preferences)
+                            .toBuilder()
+                            .homeWindowEnabled(isChecked)
+                            .build();
+                    MainActivity.this.preferences.edit()
+                            .putBoolean("home_window_enabled", isChecked)
+                            .putString("owner_state_v1", current.toJson())
+                            .apply();
+                }
+            });
+            LinearLayout.LayoutParams homeSwitchParams = new LinearLayout.LayoutParams(-1, -2);
+            homeSwitchParams.topMargin = dp(10);
+            this.content.addView(homeWindowSwitch, homeSwitchParams);
+            Button postcardButton = new Button(this);
+            postcardButton.setText("Save City Postcard (720\u00d71280)");
+            postcardButton.setAllCaps(false);
+            postcardButton.setTextSize(15.0f);
+            postcardButton.setTextColor(this.ink);
+            LinearLayout.LayoutParams postcardParams = new LinearLayout.LayoutParams(-1, dp(48));
+            postcardParams.topMargin = dp(8);
+            this.content.addView(postcardButton, postcardParams);
+            postcardButton.setOnClickListener(this::onCapturePostcard);
+        }
         section("Atmosphere");
         toggle("Follow the time on your phone", "follow_time", true);
         slider("Chosen time", "time_hours", 95, Math.round(this.preferences.getFloat("time_hours", 16.0f) * 4.0f), true);
         if (equals) {
             label("The time of day shows at the launch pad: a night launch is floodlit. There is no weather in space.", 12, this.muted, 4);
         } else {
-            toggle("Follow live city weather (hourly, no GPS)", "weather_live", false);
-            choose("Weather mood", "weather", new String[]{"Clear skies", "Overcast", "Rain"}, 0);
-            label("Live weather fetches hourly city conditions over HTTPS without using GPS. Manual mood applies when live weather is off; Lagos shows Harmattan haze in Dec-Feb and NYC shows winter snow.", 12, this.muted, 4);
+            toggle("Follow seasonal city weather", "weather_seasonal", true);
+            choose("Manual weather mood", "weather", new String[]{"Clear skies", "Overcast", "Rain"}, 0);
+            label("Seasonal weather cycles offline by city and calendar without GPS or network calls; Lagos shows Harmattan haze in Dec-Feb and NYC shows winter snow. Manual mood applies when seasonal weather is off.", 12, this.muted, 4);
         }
         section("Camera & motion");
         if (!equals) {
@@ -363,7 +486,7 @@ public final class MainActivity extends Activity {
         }
         section("Pro Pass & City Packs");
         this.tierLabel = label(this.billing.tierSummary(), 14, this.ink, 6);
-        label("Free includes your starter city, Tourer, real-time daylight, charging stops and music cues. Pro Pass unlocks all cities, the full garage, custom showroom plates and live hourly weather.", 13, this.muted, 6);
+        label("Free includes your starter city, Tourer, real-time daylight, charging stops and music cues. Pro Pass unlocks all cities, the full garage, and custom showroom plates.", 13, this.muted, 6);
         Button upgradeButton = new Button(this);
         upgradeButton.setText("Unlock Pro Pass");
         upgradeButton.setAllCaps(false);
@@ -383,6 +506,27 @@ public final class MainActivity extends Activity {
         restoreParams.topMargin = dp(8);
         this.content.addView(restoreButton, restoreParams);
         restoreButton.setOnClickListener(view -> this.billing.restorePurchases(this, this::refreshTier));
+        Button trialButton = new Button(this);
+        trialButton.setText("Try Trail SUV free for 24h");
+        trialButton.setAllCaps(false);
+        trialButton.setTextSize(15.0f);
+        trialButton.setTextColor(this.ink);
+        LinearLayout.LayoutParams trialParams = new LinearLayout.LayoutParams(-1, dp(48));
+        trialParams.topMargin = dp(8);
+        this.content.addView(trialButton, trialParams);
+        trialButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                Grants currentGrants = GrantStore.readGrants(MainActivity.this, BuildConfig.PREVIEW_UNLOCK_ALL, Trial.NONE);
+                Trial started = TrialStore.activateFromCompanion(
+                        MainActivity.this, 2, currentGrants, System.currentTimeMillis());
+                if (started != Trial.NONE) {
+                    Toast.makeText(MainActivity.this, "24-hour Trail SUV trial started.", 0).show();
+                } else {
+                    Toast.makeText(MainActivity.this, "All vehicles already unlocked.", 0).show();
+                }
+            }
+        });
         section("The Long Way Home · 1.0.0");
         label("Your journey is saved per city on this device, ready to continue whenever you return.", 13, this.muted, 0);
         label(equals ? "One tour takes about ten minutes: the launch, the Earth and Moon, the planets out to Neptune, back in past Venus and Mercury to the Sun, then the whole solar system, the Sun's own journey, the Milky Way and its neighbours, and home." : "Look for rush-hour surges, pedestrians with umbrellas in wet weather, Harmattan skies in Lagos, winter snow in New York, EV charging station stops, and subtle equalizer cues on roadside billboards.", 13, this.muted, 12);
@@ -403,6 +547,38 @@ public final class MainActivity extends Activity {
                 MainActivity.this.onCopyDiagnostics(view);
             }
         });
+        section("Legal & Map Credits");
+        label("Map data © OpenStreetMap contributors (ODbL-1.0). Coastlines made with Natural Earth.", 13, this.muted, 4);
+        Button noticesButton = new Button(this);
+        noticesButton.setText("Third-party & Open-Source Notices");
+        noticesButton.setAllCaps(false);
+        noticesButton.setTextSize(15.0f);
+        noticesButton.setTextColor(this.ink);
+        LinearLayout.LayoutParams noticesParams = new LinearLayout.LayoutParams(-1, dp(52));
+        noticesParams.topMargin = dp(10);
+        this.content.addView(noticesButton, noticesParams);
+        noticesButton.setOnClickListener(view -> showLegalNotices());
+    }
+
+    private void showLegalNotices() {
+        String text = "Map data © OpenStreetMap contributors (ODbL-1.0).";
+        try (InputStream in = getAssets().open("licenses/THIRD_PARTY_NOTICES.md")) {
+            byte[] bytes = in.readAllBytes();
+            text = new String(bytes, StandardCharsets.UTF_8);
+        } catch (IOException ignored) {
+        }
+        ScrollView scroller = new ScrollView(this);
+        TextView body = new TextView(this);
+        body.setText(text);
+        body.setTextSize(13.0f);
+        body.setTextColor(this.ink);
+        body.setPadding(dp(20), dp(16), dp(20), dp(16));
+        scroller.addView(body);
+        new AlertDialog.Builder(this)
+                .setTitle("Third-party & Open-Source Notices")
+                .setView(scroller)
+                .setPositiveButton("Close", null)
+                .show();
     }
 
     @Override // android.app.Activity
@@ -429,5 +605,14 @@ public final class MainActivity extends Activity {
         if (this.tierLabel != null && this.billing != null) {
             this.tierLabel.setText(this.billing.tierSummary());
         }
+    }
+
+    @Override // android.app.Activity
+    protected void onDestroy() {
+        this.handler.removeCallbacks(this.statusUpdate);
+        if (this.billing != null) {
+            this.billing.close();
+        }
+        super.onDestroy();
     }
 }

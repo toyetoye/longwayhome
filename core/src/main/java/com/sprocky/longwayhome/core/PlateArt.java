@@ -124,4 +124,91 @@ public final class PlateArt {
 
       return pixels;
    }
+
+   public static int[] rasterOpaque(String text, boolean mirrored) {
+      int[] pixels = raster(text, mirrored);
+      for (int i = 0; i < pixels.length; i++) {
+         pixels[i] = (pixels[i] & 0xFFFFFF00) | 0xFF;
+      }
+      return pixels;
+   }
+
+   public static int[] rasterStyledOpaque(String text, String plateStyle, boolean mirrored) {
+      String style = Compat.normalizePlateStyle(plateStyle);
+      if (Compat.PLATE_PLAIN.equals(style)) {
+         return rasterOpaque(text, mirrored);
+      }
+
+      String plate = normalise(text);
+      int[] pixels = new int[WIDTH * HEIGHT];
+      boolean lagos = Compat.PLATE_LAGOS.equals(style);
+      int paper = lagos ? 0xF5F7F2FF : 0xF2A922FF;
+      int band = lagos ? 0x137A3EFF : 0x173668FF;
+      int ink = lagos ? 0x10336BFF : 0x13294BFF;
+      int edge = lagos ? 0x224A2AFF : 0x13294BFF;
+
+      for (int y = 0; y < HEIGHT; y++) {
+         for (int x = 0; x < WIDTH; x++) {
+            int color;
+            if (x < 4 || y < 4 || x >= WIDTH - 4 || y >= HEIGHT - 4) {
+               color = edge;
+            } else if (y < 14) {
+               color = lagos && x >= 112 && x < 144 ? 0xF7FAF5FF : band;
+            } else {
+               color = paper;
+            }
+            pixels[y * WIDTH + x] = color;
+         }
+      }
+
+      int count = plate.length();
+      if (count > 0) {
+         int cell = Math.min(5, 228 / (count * 6 - 1));
+         int left = (WIDTH - (count * 6 - 1) * cell) / 2;
+         int top = 16 + ((HEIGHT - 20) - 7 * cell) / 2;
+
+         for (int i = 0; i < count; i++) {
+            for (int row = 0; row < 7; row++) {
+               for (int column = 0; column < 5; column++) {
+                  if (dot(plate.charAt(i), column, row)) {
+                     int x0 = left + (i * 6 + column) * cell;
+                     int y0 = top + row * cell;
+                     for (int y = y0; y < y0 + cell; y++) {
+                        for (int x = x0; x < x0 + cell; x++) {
+                           pixels[y * WIDTH + x] = ink;
+                        }
+                     }
+                  }
+               }
+            }
+         }
+      }
+
+      if (mirrored) {
+         for (int y = 0; y < HEIGHT; y++) {
+            for (int x = 0; x < WIDTH / 2; x++) {
+               int a = y * WIDTH + x;
+               int b = y * WIDTH + WIDTH - 1 - x;
+               int swap = pixels[a];
+               pixels[a] = pixels[b];
+               pixels[b] = swap;
+            }
+         }
+      }
+
+      PersonalArt.ensureOpaqueAlpha(pixels);
+      return pixels;
+   }
+
+   public static boolean allPixelsOpaque(int[] pixels) {
+      if (pixels == null || pixels.length == 0) {
+         return false;
+      }
+      for (int px : pixels) {
+         if ((px & 0xFF) != 0xFF) {
+            return false;
+         }
+      }
+      return true;
+   }
 }

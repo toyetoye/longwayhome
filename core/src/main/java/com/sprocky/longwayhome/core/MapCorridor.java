@@ -3,8 +3,7 @@ package com.sprocky.longwayhome.core;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.Map;
 
 /**
  * Pure-JDK OpenStreetMap corridor route and building layout loader.
@@ -47,71 +46,122 @@ public final class MapCorridor {
         }
     }
 
-    private static final Pattern STRING_FIELD = Pattern.compile("\"([a-zA-Z0-9_]+)\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
-    private static final Pattern NUM_FIELD = Pattern.compile("\"([a-zA-Z0-9_]+)\"\\s*:\\s*(-?\\d+(?:\\.\\d+)?)");
-    private static final Pattern BOOL_FIELD = Pattern.compile("\"([a-zA-Z0-9_]+)\"\\s*:\\s*(true|false)");
-
     private final String city;
     private final double totalLength;
+    private final boolean closed;
     private final List<Sample> samples;
     private final List<Building> buildings;
 
-    private MapCorridor(String city, double totalLength, List<Sample> samples, List<Building> buildings) {
+    private MapCorridor(String city, double totalLength, boolean closed, List<Sample> samples, List<Building> buildings) {
         this.city = city;
         this.totalLength = totalLength;
+        this.closed = closed;
         this.samples = Collections.unmodifiableList(samples);
         this.buildings = Collections.unmodifiableList(buildings);
     }
 
     public static MapCorridor parse(String json) {
-        if (json == null || json.isEmpty()) {
-            return null;
-        }
         try {
-            String city = readString(json, "city", "");
-            double totalLength = readDouble(json, "totalLength", 0.0);
-            String samplesArr = extractArray(json, "samples");
-            if (samplesArr == null) {
-                return null;
-            }
-            List<Sample> parsedSamples = new ArrayList<>();
-            for (String obj : splitObjects(samplesArr)) {
-                double s = readDouble(obj, "s", Double.NaN);
-                double k = readDouble(obj, "k", 0.0);
-                boolean bridge = readBoolean(obj, "bridge", false);
-                String street = unescape(readString(obj, "street", ""));
-                if (Double.isFinite(s)) {
-                    parsedSamples.add(new Sample(s, clamp(k, -0.01, 0.01), bridge, street));
-                }
-            }
-            if (parsedSamples.size() < 2) {
-                return null;
-            }
-            if (!(totalLength > 0.0)) {
-                totalLength = parsedSamples.get(parsedSamples.size() - 1).s + 20.0;
-            }
-
-            List<Building> parsedBuildings = new ArrayList<>();
-            String buildingsArr = extractArray(json, "buildings");
-            if (buildingsArr != null) {
-                for (String obj : splitObjects(buildingsArr)) {
-                    double s = readDouble(obj, "s", Double.NaN);
-                    int side = (int) Math.round(readDouble(obj, "side", 1.0));
-                    float offset = (float) readDouble(obj, "offset", 18.0);
-                    float w = (float) readDouble(obj, "w", 12.0);
-                    float d = (float) readDouble(obj, "d", 10.0);
-                    int floors = (int) Math.round(readDouble(obj, "floors", 2.0));
-                    boolean shops = readBoolean(obj, "shops", false);
-                    String name = unescape(readString(obj, "name", ""));
-                    if (Double.isFinite(s) && (side == -1 || side == 1)) {
-                        parsedBuildings.add(new Building(s, side, offset, w, d, Math.max(1, floors), shops, name));
-                    }
-                }
-            }
-            return new MapCorridor(city, totalLength, parsedSamples, parsedBuildings);
+            return parseStrict(json);
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    public static MapCorridor parseStrict(String json) {
+        Map<String, Object> root = CorridorJson.parseObject(json);
+        String city = CorridorJson.optionalString(root, "city", "");
+        boolean closed = CorridorJson.optionalBoolean(root, "closed", true);
+        Double declaredLength = CorridorJson.optionalFiniteDoubleObject(root, "totalLength");
+
+        List<Map<String, Object>> rawSamples = CorridorJson.requiredObjectArray(root, "samples");
+        List<Sample> parsedSamples = new ArrayList<>(rawSamples.size());
+        double prevS = Double.NEGATIVE_INFINITY;
+        for (int i = 0; i < rawSamples.size(); i++) {
+            Map<String, Object> obj = rawSamples.get(i);
+            double s = CorridorJson.requiredDouble(obj, "s");
+            if (s < prevS) {
+                throw new CorridorJson.ParseException("Non-monotonic sample distance s=" + s, 0);
+            }
+            prevS = s;
+            double k = CorridorJson.optionalDouble(obj, "k", 0.0);
+            boolean bridge = CorridorJson.optionalBoolean(obj, "bridge", false);
+            String street = CorridorJson.optionalString(obj, "street", "");
+            parsedSamples.add(new Sample(s, clamp(k, -0.01, 0.01), bridge, street));
+        }
+        if (parsedSamples.size() < 2) {
+            throw new CorridorJson.ParseException("Corridor requires at least 2 samples", 0);
+        }
+
+        double lastS = parsedSamples.get(parsedSamples.size() - 1).s;
+        double resolvedLength;
+        if (declaredLength == null) {
+            resolvedLength = lastS + 20.0;
+        } else {
+            resolvedLength = declaredLength.doubleValue();
+            if (!(resolvedLength > 0.0)) {
+                throw new CorridorJson.ParseException("totalLength must be positive: " + resolvedLength, 0);
+            }
+            if (closed && resolvedLength <= lastS) {
+                throw new CorridorJson.ParseException("Closed corridor totalLength must exceed last sample s", 0);
+            }
+            if (!closed && resolvedLength < lastS) {
+                throw new CorridorJson.ParseException("Open corridor totalLength precedes last sample s", 0);
+            }
+        }
+
+        List<Building> parsedBuildings = new ArrayList<>();
+        List<Map<String, Object>> rawBuildings = CorridorJson.optionalObjectArray(root, "buildings");
+        if (rawBuildings != null) {
+            for (int i = 0; i < rawBuildings.size(); i++) {
+                Map<String, Object> obj = rawBuildings.get(i);
+                double s = CorridorJson.requiredDouble(obj, "s");
+                double rawSide = CorridorJson.optionalDouble(obj, "side", 1.0);
+                if (rawSide != -1.0 && rawSide != 1.0) {
+                    throw new CorridorJson.ParseException("Building side must be -1 or 1: " + rawSide, 0);
+                }
+                int side = (int) rawSide;
+                float offset = (float) CorridorJson.optionalDouble(obj, "offset", 18.0);
+                float w = (float) CorridorJson.optionalDouble(obj, "w", 12.0);
+                float d = (float) CorridorJson.optionalDouble(obj, "d", 10.0);
+                int floors = (int) Math.round(CorridorJson.optionalDouble(obj, "floors", 2.0));
+                boolean shops = CorridorJson.optionalBoolean(obj, "shops", false);
+                String name = CorridorJson.optionalString(obj, "name", "");
+                parsedBuildings.add(new Building(s, side, offset, w, d, Math.max(1, floors), shops, name));
+            }
+        }
+        return new MapCorridor(city, resolvedLength, closed, parsedSamples, parsedBuildings);
+    }
+
+    public static MapCorridor fromCityPack(CityPack pack) {
+        if (pack == null) {
+            throw new IllegalArgumentException("CityPack required");
+        }
+        List<CityPack.Sample> rawSamples = pack.centreline();
+        List<Sample> projectedSamples = new ArrayList<>(rawSamples.size());
+        for (int i = 0; i < rawSamples.size(); i++) {
+            CityPack.Sample cs = rawSamples.get(i);
+            CityPack.Span sp = pack.spanAt(cs.s);
+            String st = pack.streetNameAt(cs.s);
+            projectedSamples.add(new Sample(cs.s, clamp(cs.k, -0.01, 0.01), sp.isBridge(), st));
+        }
+
+        List<CityPack.Building> rawBuildings = pack.buildings();
+        List<Building> projectedBuildings = new ArrayList<>(rawBuildings.size());
+        for (int i = 0; i < rawBuildings.size(); i++) {
+            CityPack.Building cb = rawBuildings.get(i);
+            projectedBuildings.add(new Building(
+                    cb.s,
+                    cb.side,
+                    (float) cb.offset,
+                    (float) cb.w,
+                    (float) cb.d,
+                    cb.floors(),
+                    cb.shops,
+                    cb.name
+            ));
+        }
+        return new MapCorridor(pack.city(), pack.length(), pack.closed(), projectedSamples, projectedBuildings);
     }
 
     public String city() {
@@ -122,6 +172,10 @@ public final class MapCorridor {
         return this.totalLength;
     }
 
+    public boolean closed() {
+        return this.closed;
+    }
+
     public int sampleCount() {
         return this.samples.size();
     }
@@ -130,9 +184,20 @@ public final class MapCorridor {
         return this.buildings.size();
     }
 
+    public List<Sample> samples() {
+        return this.samples;
+    }
+
+    public List<Building> buildings() {
+        return this.buildings;
+    }
+
     public double wrap(double worldS) {
         if (!(this.totalLength > 0.0) || !Double.isFinite(worldS)) {
             return 0.0;
+        }
+        if (!this.closed) {
+            return clamp(worldS, 0.0, this.totalLength);
         }
         double wrapped = worldS % this.totalLength;
         return wrapped < 0.0 ? wrapped + this.totalLength : wrapped;
@@ -142,12 +207,43 @@ public final class MapCorridor {
         if (this.samples.size() < 2 || !(this.totalLength > 0.0)) {
             return 0.0;
         }
+        if (!Double.isFinite(worldS)) {
+            return 0.0;
+        }
+        Sample first = this.samples.get(0);
+        Sample last = this.samples.get(this.samples.size() - 1);
+
+        if (!this.closed) {
+            if (worldS <= first.s) {
+                return clamp(first.k, -0.01, 0.01);
+            }
+            if (worldS >= last.s) {
+                return clamp(last.k, -0.01, 0.01);
+            }
+            return interpolateSegment(worldS);
+        }
+
         double w = wrap(worldS);
+        if (w >= last.s) {
+            double span = Math.max(1e-6, this.totalLength + first.s - last.s);
+            double t = clamp((w - last.s) / span, 0.0, 1.0);
+            return clamp(last.k + (first.k - last.k) * t, -0.01, 0.01);
+        }
+        if (w < first.s) {
+            double start = last.s - this.totalLength;
+            double span = Math.max(1e-6, first.s - start);
+            double t = clamp((w - start) / span, 0.0, 1.0);
+            return clamp(last.k + (first.k - last.k) * t, -0.01, 0.01);
+        }
+        return interpolateSegment(w);
+    }
+
+    private double interpolateSegment(double s) {
         int lo = 0;
         int hi = this.samples.size() - 1;
         while (lo + 1 < hi) {
             int mid = (lo + hi) >>> 1;
-            if (this.samples.get(mid).s <= w) {
+            if (this.samples.get(mid).s <= s) {
                 lo = mid;
             } else {
                 hi = mid;
@@ -156,23 +252,20 @@ public final class MapCorridor {
         Sample a = this.samples.get(lo);
         Sample b = this.samples.get(hi);
         double span = Math.max(1e-6, b.s - a.s);
-        double t = clamp((w - a.s) / span, 0.0, 1.0);
-        double k = a.k + (b.k - a.k) * t;
-        double edgeFade = 1.0;
-        double seam = 40.0;
-        if (w < seam) {
-            edgeFade = 0.5 - 0.5 * Math.cos(Math.PI * (w / seam));
-        } else if (w > this.totalLength - seam) {
-            edgeFade = 0.5 - 0.5 * Math.cos(Math.PI * ((this.totalLength - w) / seam));
-        }
-        return clamp(k * edgeFade, -0.01, 0.01);
+        double t = clamp((s - a.s) / span, 0.0, 1.0);
+        return clamp(a.k + (b.k - a.k) * t, -0.01, 0.01);
     }
 
     public String streetNameAt(double worldS) {
         if (this.samples.isEmpty() || !(this.totalLength > 0.0)) {
             return "";
         }
-        double w = wrap(worldS);
+        if (!Double.isFinite(worldS)) {
+            return this.samples.get(0).street;
+        }
+        double w = this.closed
+                ? wrap(worldS)
+                : clamp(worldS, this.samples.get(0).s, this.samples.get(this.samples.size() - 1).s);
         int lo = 0;
         int hi = this.samples.size() - 1;
         while (lo + 1 < hi) {
@@ -182,6 +275,9 @@ public final class MapCorridor {
             } else {
                 hi = mid;
             }
+        }
+        if (w >= this.samples.get(hi).s) {
+            return this.samples.get(hi).street;
         }
         return this.samples.get(lo).street;
     }
@@ -191,6 +287,15 @@ public final class MapCorridor {
             return Collections.emptyList();
         }
         List<Building> result = new ArrayList<>();
+        if (!this.closed) {
+            for (int i = 0; i < this.buildings.size(); i++) {
+                Building b = this.buildings.get(i);
+                if (b.s >= startS && b.s <= endS) {
+                    result.add(new Building(b.s, b.side, b.offset, b.w, b.d, b.floors, b.shops, b.name));
+                }
+            }
+            return result;
+        }
         long lapStart = (long) Math.floor(startS / this.totalLength);
         long lapEnd = (long) Math.floor(endS / this.totalLength);
         for (long lap = lapStart; lap <= lapEnd; lap++) {
@@ -208,134 +313,5 @@ public final class MapCorridor {
 
     private static double clamp(double v, double lo, double hi) {
         return Math.max(lo, Math.min(hi, v));
-    }
-
-    private static String extractArray(String json, String key) {
-        int keyIdx = json.indexOf("\"" + key + "\"");
-        if (keyIdx < 0) {
-            return null;
-        }
-        int bracket = json.indexOf('[', keyIdx);
-        if (bracket < 0) {
-            return null;
-        }
-        boolean inStr = false;
-        boolean escape = false;
-        int depth = 0;
-        for (int i = bracket; i < json.length(); i++) {
-            char c = json.charAt(i);
-            if (escape) {
-                escape = false;
-                continue;
-            }
-            if (inStr) {
-                if (c == '\\') {
-                    escape = true;
-                } else if (c == '"') {
-                    inStr = false;
-                }
-                continue;
-            }
-            if (c == '"') {
-                inStr = true;
-            } else if (c == '[') {
-                depth++;
-            } else if (c == ']') {
-                depth--;
-                if (depth == 0) {
-                    return json.substring(bracket + 1, i);
-                }
-            }
-        }
-        return null;
-    }
-
-    private static List<String> splitObjects(String arrayBody) {
-        List<String> out = new ArrayList<>();
-        boolean inStr = false;
-        boolean escape = false;
-        int depth = 0;
-        int start = -1;
-        for (int i = 0; i < arrayBody.length(); i++) {
-            char c = arrayBody.charAt(i);
-            if (escape) {
-                escape = false;
-                continue;
-            }
-            if (inStr) {
-                if (c == '\\') {
-                    escape = true;
-                } else if (c == '"') {
-                    inStr = false;
-                }
-                continue;
-            }
-            if (c == '"') {
-                inStr = true;
-            } else if (c == '{') {
-                if (depth == 0) {
-                    start = i;
-                }
-                depth++;
-            } else if (c == '}') {
-                depth--;
-                if (depth == 0 && start >= 0) {
-                    out.add(arrayBody.substring(start, i + 1));
-                    start = -1;
-                }
-            }
-        }
-        return out;
-    }
-
-    private static String readString(String obj, String key, String fallback) {
-        Matcher m = STRING_FIELD.matcher(obj);
-        while (m.find()) {
-            if (key.equals(m.group(1))) {
-                return m.group(2);
-            }
-        }
-        return fallback;
-    }
-
-    private static double readDouble(String obj, String key, double fallback) {
-        Matcher m = NUM_FIELD.matcher(obj);
-        while (m.find()) {
-            if (key.equals(m.group(1))) {
-                try {
-                    return Double.parseDouble(m.group(2));
-                } catch (NumberFormatException ignored) {
-                    return fallback;
-                }
-            }
-        }
-        return fallback;
-    }
-
-    private static boolean readBoolean(String obj, String key, boolean fallback) {
-        Matcher m = BOOL_FIELD.matcher(obj);
-        while (m.find()) {
-            if (key.equals(m.group(1))) {
-                return "true".equals(m.group(2));
-            }
-        }
-        return fallback;
-    }
-
-    private static String unescape(String s) {
-        if (s.indexOf('\\') < 0) {
-            return s;
-        }
-        StringBuilder sb = new StringBuilder(s.length());
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
-            if (c == '\\' && i + 1 < s.length()) {
-                char next = s.charAt(++i);
-                sb.append(next);
-            } else {
-                sb.append(c);
-            }
-        }
-        return sb.toString();
     }
 }

@@ -79,17 +79,30 @@ class JourneyLiveWallpaper extends AndroidLiveWallpaper {
         requestFrame();
     }
 
+    boolean isActive() {
+        return this.active && !this.destroyed;
+    }
+
     public void onSurfaceUnavailable() {
         this.active = false;
         this.resumeEpoch.incrementAndGet();
+        stopContinuousRendering();
     }
 
     protected void pauseBackend() {
         super.onPause();
     }
 
+    protected void stopContinuousRendering() {
+        if (this.graphics != null) {
+            this.graphics.setContinuousRendering(false);
+        }
+    }
+
     protected void requestFrame() {
-        this.graphics.requestRendering();
+        if (this.active && !this.destroyed && this.graphics != null) {
+            this.graphics.requestRendering();
+        }
     }
 
     protected void resumeAudio() {

@@ -21,6 +21,16 @@ final class Tray {
    private volatile TrayIcon icon;
 
    static Tray open(WallpaperLauncher.Settings settings, Runnable exit, Consumer<String> log) {
+      return open(settings, exit, null, false, log);
+   }
+
+   static Tray open(
+      WallpaperLauncher.Settings settings,
+      Runnable exit,
+      Runnable toggleDiorama,
+      boolean dioramaActive,
+      Consumer<String> log
+   ) {
       Tray tray = new Tray();
 
       try {
@@ -64,21 +74,28 @@ final class Tray {
                   menu.add(carMenu);
 
                   Menu weatherMenu = new Menu("Weather");
-                  boolean liveWeather = settings.flag("weather_live", false);
-                  CheckboxMenuItem liveItem = new CheckboxMenuItem("Live hourly city weather", liveWeather);
-                  liveItem.addItemListener(event -> settings.set("weather_live", String.valueOf(liveItem.getState())));
-                  weatherMenu.add(liveItem);
+                  boolean seasonalWeather = settings.flag("weather_seasonal", true);
+                  CheckboxMenuItem seasonalItem = new CheckboxMenuItem("Seasonal (automatic)", seasonalWeather);
+                  CheckboxMenuItem[] weatherItems = new CheckboxMenuItem[WEATHERS.length];
+                  seasonalItem.addItemListener(event -> {
+                     boolean active = seasonalItem.getState();
+                     settings.set("weather_seasonal", String.valueOf(active));
+                     int chosen = Math.max(0, Math.min(WEATHERS.length - 1, settings.number("weather", 0)));
+                     for (int k = 0; k < weatherItems.length; k++) {
+                        weatherItems[k].setState(!active && k == chosen);
+                     }
+                  });
+                  weatherMenu.add(seasonalItem);
                   weatherMenu.addSeparator();
 
-                  CheckboxMenuItem[] weatherItems = new CheckboxMenuItem[WEATHERS.length];
                   int chosenWeather = settings.number("weather", 0);
                   for (int i = 0; i < WEATHERS.length; i++) {
                      int index = i;
-                     weatherItems[i] = new CheckboxMenuItem(WEATHERS[i], !liveWeather && i == chosenWeather);
+                     weatherItems[i] = new CheckboxMenuItem(WEATHERS[i], !seasonalWeather && i == chosenWeather);
                      weatherItems[i].addItemListener(event -> {
-                        settings.set("weather_live", "false");
+                        settings.set("weather_seasonal", "false");
                         settings.set("weather", String.valueOf(index));
-                        liveItem.setState(false);
+                        seasonalItem.setState(false);
                         for (int k = 0; k < weatherItems.length; k++) {
                            weatherItems[k].setState(k == index);
                         }
@@ -98,6 +115,19 @@ final class Tray {
                   CheckboxMenuItem pause = new CheckboxMenuItem("Pause the journey", settings.flag("paused", false));
                   pause.addItemListener(event -> settings.set("paused", String.valueOf(pause.getState())));
                   menu.add(pause);
+
+                  CheckboxMenuItem freeze = new CheckboxMenuItem(
+                     "Presenter freeze (Ctrl+Alt+P)",
+                     settings.flag("presenter_freeze", false)
+                  );
+                  freeze.addItemListener(event -> settings.set("presenter_freeze", String.valueOf(freeze.getState())));
+                  menu.add(freeze);
+
+                  if (toggleDiorama != null) {
+                     MenuItem dioramaItem = new MenuItem(dioramaActive ? "Switch to Wallpaper" : "Switch to Desktop Diorama");
+                     dioramaItem.addActionListener(event -> toggleDiorama.run());
+                     menu.add(dioramaItem);
+                  }
 
                   menu.addSeparator();
                   MenuItem close = new MenuItem("Close the wallpaper");

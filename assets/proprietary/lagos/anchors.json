@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "city": "lagos",
+  "anchors": [
+    {
+      "slotId": "lagos_corner_sign",
+      "kind": "SHOP_FASCIA",
+      "stationM": 640.0,
+      "lateralOffsetM": 13.8,
+      "elevationM": 3.4,
+      "widthM": 3.6,
+      "heightM": 0.9,
+      "widthPx": 256,
+      "heightPx": 64
+    }
+  ],
+  "homeApartment": {
+    "slotId": "lagos_home_window",
+    "city": "lagos",
+    "stationM": 644.0,
+    "lateralOffsetM": 13.8,
+    "elevationM": 6.6,
+    "floor": 1,
+    "bay": 2,
+    "warmKelvin": 2700
+  }
+}

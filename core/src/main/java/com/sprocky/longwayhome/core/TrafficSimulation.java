@@ -25,6 +25,16 @@ public final class TrafficSimulation {
    public static final int POLICE = 11;
    private static final double[] HALF_WIDTH = new double[]{0.95, 0.95, 0.95, 0.9, 0.95, 1.25, 1.23, 0.65, 0.35, 0.95, 1.2, 0.95};
    private static final double[] HALF = new double[]{2.55, 2.55, 2.55, 2.55, 2.7, 5.9, 4.9, 1.4, 1.05, 2.55, 3.7, 2.55};
+
+   public static double halfWidthForModel(int model) {
+      int idx = Math.max(0, Math.min(HALF_WIDTH.length - 1, model));
+      return HALF_WIDTH[idx];
+   }
+
+   public static double halfLengthForModel(int model) {
+      int idx = Math.max(0, Math.min(HALF.length - 1, model));
+      return HALF[idx];
+   }
    static final double[] LANES = new double[]{1.04, 2.6, 4.87};
    private static final double GAP = 2.4;
    private static final double ACCEL = 2.1;
@@ -72,16 +82,30 @@ public final class TrafficSimulation {
    private double nextPatrol;
    private double lastSync = -1000.0;
    private final double[] oldCoordinates = new double[150];
+   private final double[] qEval = new double[3];
 
    public static double expresswayX(double x) {
-      double a = Math.abs(x);
-      double r = a <= 2.6 ? a * 2.2884615384615383 : (a <= 6.0 ? 5.95 + (a - 2.6) * 1.5735294117647058 : a + 5.3);
-      return x < 0.0 ? -r : r;
+      return RouteMotion.toMetricX(x, true);
    }
 
    public static double expresswaySlope(double x) {
-      double a = Math.abs(x);
-      return a <= 2.6 ? 2.2884615384615383 : (a <= 6.0 ? 1.5735294117647058 : 1.0);
+      return RouteMotion.metricSlope(x, true);
+   }
+
+   public double metricLateral(TrafficSimulation.Vehicle car) {
+      return RouteMotion.toMetricX(car.lateral(), this.lanes);
+   }
+
+   public double metricTargetLateral(TrafficSimulation.Vehicle car) {
+      return RouteMotion.toMetricX(car.x, this.lanes);
+   }
+
+   public double metricDriftVelocity(TrafficSimulation.Vehicle car) {
+      return RouteMotion.metricVelocity(car.lateral(), car.drift(), this.lanes);
+   }
+
+   public RouteMotion.MetricX metricPosition(TrafficSimulation.Vehicle car) {
+      return RouteMotion.MetricX.fromLogical(car.lateral(), this.lanes);
    }
 
    void setDemand(double value) {
@@ -271,8 +295,15 @@ public final class TrafficSimulation {
          double x = (kind == 0 ? -1 : 1) * LANES[lane];
          JourneySimulation.Chunk here = this.world.chunkAt(Math.max(0.0, z));
          if (!(z < 1.0) && (here.terrain != JourneySimulation.Terrain.TOWN || !(Math.abs(z - (here.stopLine() + 10.0)) < 40.0))) {
+            boolean metricV2 = this.world.isMotionMetricV2();
+            double spawnM = RouteMotion.toMetricX(x, this.lanes);
+            double spawnMin = spawnM - HALF_WIDTH[model];
+            double spawnMax = spawnM + HALF_WIDTH[model];
             for (TrafficSimulation.Vehicle car : this.cars) {
-               if (car.kind == kind && car.occupies(x) && Math.abs(car.z - z) < HALF[model] + car.halfLength() + 9.0) {
+               boolean sameBand = metricV2
+                     ? RouteMotion.sweptIntervalsOverlap(spawnMin, spawnMax, car.sweptMinMetric(this.lanes), car.sweptMaxMetric(this.lanes), 0.35)
+                     : car.occupies(x);
+               if (car.kind == kind && sameBand && Math.abs(car.z - z) < HALF[model] + car.halfLength() + 9.0) {
                   return;
                }
             }
@@ -292,8 +323,15 @@ public final class TrafficSimulation {
          if (here.terrain == JourneySimulation.Terrain.TOWN && Math.abs(z - (here.stopLine() + 10.0)) < 60.0) {
             return false;
          } else {
+            boolean metricV2 = this.world.isMotionMetricV2();
+            double patrolM = RouteMotion.toMetricX(x, this.lanes);
+            double patrolMin = patrolM - HALF_WIDTH[11];
+            double patrolMax = patrolM + HALF_WIDTH[11];
             for (TrafficSimulation.Vehicle car : this.cars) {
-               if (car.kind == 0 && car.occupies(x) && car.z > z - 60.0 && car.z < z + 16.0) {
+               boolean sameBand = metricV2
+                     ? RouteMotion.sweptIntervalsOverlap(patrolMin, patrolMax, car.sweptMinMetric(this.lanes), car.sweptMaxMetric(this.lanes), 0.35)
+                     : car.occupies(x);
+               if (car.kind == 0 && sameBand && car.z > z - 60.0 && car.z < z + 16.0) {
                   return false;
                }
             }
@@ -304,9 +342,39 @@ public final class TrafficSimulation {
       }
    }
 
+   private boolean sweptOverlap(TrafficSimulation.Vehicle a, TrafficSimulation.Vehicle b, double margin) {
+      return RouteMotion.sweptIntervalsOverlap(
+            a.sweptMinMetric(this.lanes),
+            a.sweptMaxMetric(this.lanes),
+            b.sweptMinMetric(this.lanes),
+            b.sweptMaxMetric(this.lanes),
+            margin
+      );
+   }
+
+   private boolean sweptOverlapAtTarget(
+         TrafficSimulation.Vehicle car,
+         double targetLogicalX,
+         TrafficSimulation.Vehicle other,
+         double margin
+   ) {
+      double curM = RouteMotion.toMetricX(car.lateral(), this.lanes);
+      double targetM = RouteMotion.toMetricX(targetLogicalX, this.lanes);
+      double hw = car.halfWidth();
+      return RouteMotion.sweptIntervalsOverlap(
+            Math.min(curM, targetM) - hw,
+            Math.max(curM, targetM) + hw,
+            other.sweptMinMetric(this.lanes),
+            other.sweptMaxMetric(this.lanes),
+            margin
+      );
+   }
+
    private boolean laneFree(TrafficSimulation.Vehicle car, double x) {
+      boolean metricV2 = this.world.isMotionMetricV2();
       for (TrafficSimulation.Vehicle other : this.cars) {
-         if (other != car && other.kind == car.kind && other.occupies(x)) {
+         if (other != car && other.kind == car.kind
+               && (metricV2 ? this.sweptOverlapAtTarget(car, x, other, 0.35) : other.occupies(x))) {
             double reach = car.halfLength() + other.halfLength() + 2.4 + 1.0;
             double ahead = car.kind == 0 ? car.z - other.z : other.z - car.z;
             if (ahead >= 0.0) {
@@ -323,8 +391,26 @@ public final class TrafficSimulation {
    }
 
    private void giveWay(double dt) {
+      boolean metricV2 = this.world.isMotionMetricV2();
       for (TrafficSimulation.Vehicle car : this.cars) {
-         if (car.slide != 0.0) {
+         if (metricV2 && car.isBlending()) {
+            car.blendElapsed += dt;
+            RouteMotion.evalQuintic(car.blendFromMetric, car.blendToMetric, car.blendDuration, car.blendElapsed, this.qEval);
+            double curMetric = this.qEval[0];
+            car.slide = RouteMotion.toLogicalX(curMetric, this.lanes) - car.x;
+            car.metricLatVel = this.qEval[1];
+            car.trajectoryYawDeg = RouteMotion.trajectoryYawDeg(this.qEval[1], car.speed, 18.0);
+            if (car.blendElapsed >= car.blendDuration) {
+               car.slide = 0.0;
+               car.from = Double.NaN;
+               car.blendFromMetric = Double.NaN;
+               car.blendToMetric = Double.NaN;
+               car.blendDuration = 0.0;
+               car.blendElapsed = 0.0;
+               car.metricLatVel = 0.0;
+               car.trajectoryYawDeg = 0.0;
+            }
+         } else if (car.slide != 0.0) {
             if (Math.abs(car.slide) <= 1.05 * dt) {
                car.slide = 0.0;
                car.from = Double.NaN;
@@ -339,12 +425,24 @@ public final class TrafficSimulation {
          if (patrol.modelIndex == 11 && patrol.kind == 0) {
             for (int i = 0; i < this.cars.size(); i++) {
                TrafficSimulation.Vehicle carx = this.cars.get(i);
-               if (carx.kind == 0 && carx.modelIndex != 11 && carx.slide == 0.0 && !(carx.speed < 3.0) && !(Math.abs(carx.x - patrol.x) > 0.4)) {
+               if (carx.kind == 0 && carx.modelIndex != 11 && carx.slide == 0.0 && !carx.isBlending()
+                     && !(carx.speed < 3.0) && !(Math.abs(carx.x - patrol.x) > 0.4)) {
                   double lead = patrol.z - carx.z;
                   if (!(lead <= 0.0) && !(lead > 95.0) && this.laneFree(carx, -LANES[1])) {
                      carx.from = carx.x;
-                     carx.slide = carx.x + LANES[1];
-                     carx.x = -LANES[1];
+                     if (metricV2) {
+                        double fromM = RouteMotion.toMetricX(carx.x, this.lanes);
+                        double toM = RouteMotion.toMetricX(-LANES[1], this.lanes);
+                        carx.blendFromMetric = fromM;
+                        carx.blendToMetric = toM;
+                        carx.blendDuration = Math.max(1.8, Math.abs(toM - fromM) / 1.45);
+                        carx.blendElapsed = 0.0;
+                        carx.slide = carx.x + LANES[1];
+                        carx.x = -LANES[1];
+                     } else {
+                        carx.slide = carx.x + LANES[1];
+                        carx.x = -LANES[1];
+                     }
                   }
                }
             }
@@ -719,9 +817,12 @@ public final class TrafficSimulation {
          for (int j = 0; j < this.cars.size(); j++) {
             if (i != j) {
                TrafficSimulation.Vehicle other = this.cars.get(j);
+               boolean metricOverlap = this.world.isMotionMetricV2()
+                     ? (!this.lanes || carxx.crossing() || this.sweptOverlap(carxx, other, 0.35))
+                     : (!this.lanes || carxx.crossing() || other.occupies(carxx.x));
                if (other.kind == carxx.kind
                   && (!carxx.crossing() || other.chunkId == carxx.chunkId)
-                  && (!this.lanes || carxx.crossing() || other.occupies(carxx.x))) {
+                  && metricOverlap) {
                   double ahead = this.oldCoordinates[j] - this.oldCoordinates[i];
                   if (ahead > 0.0) {
                      distanceLimit = Math.min(distanceLimit, Math.max(0.0, ahead - (carxx.halfLength() + other.halfLength()) - 2.4));
@@ -751,6 +852,18 @@ public final class TrafficSimulation {
          } else {
             carxx.x = carxx.x + move * (carxx.kind == 1 ? 1 : -1);
          }
+
+         double longAccel = dt > 1.0E-6 ? (carxx.speed - previous) / dt : 0.0;
+         double curLatVel = carxx.isBlending()
+            ? carxx.metricLatVel
+            : (carxx.drift() == 0.0 ? 0.0 : RouteMotion.metricVelocity(carxx.lateral(), carxx.drift(), this.lanes));
+         double latAccel = dt > 1.0E-6 ? (curLatVel - carxx.prevLatVel) / dt : 0.0;
+         carxx.prevLatVel = curLatVel;
+         double dirSign = carxx.kind == 3 ? 1.0 : (carxx.kind == 0 ? -1.0 : 0.0);
+         double curve = !carxx.crossing() && carxx.z >= 0.0 ? this.world.curvature(carxx.z) : 0.0;
+         carxx.longitudinalAccel = longAccel;
+         carxx.lateralAccel = dirSign * carxx.speed * carxx.speed * curve + dirSign * latAccel;
+         carxx.bodyResponse.step(dt, longAccel, carxx.lateralAccel, carxx.speed, carxx.distance, BodyResponse.Profile.forModel(carxx.modelIndex));
       }
 
       Iterator<TrafficSimulation.Vehicle> iterator = this.cars.iterator();
@@ -999,6 +1112,16 @@ public final class TrafficSimulation {
       private double dwell;
       private double slide;
       private double from = Double.NaN;
+      private double blendFromMetric = Double.NaN;
+      private double blendToMetric = Double.NaN;
+      private double blendDuration;
+      private double blendElapsed;
+      private double metricLatVel;
+      private double trajectoryYawDeg;
+      private double longitudinalAccel;
+      private double lateralAccel;
+      private double prevLatVel;
+      private final BodyResponse.State bodyResponse = new BodyResponse.State();
 
       public double lateral() {
          return this.x + this.slide;
@@ -1006,6 +1129,66 @@ public final class TrafficSimulation {
 
       public double drift() {
          return this.slide == 0.0 ? 0.0 : -Math.signum(this.slide) * 1.05;
+      }
+
+      public double metricLateralVelocity() {
+         return this.metricLatVel;
+      }
+
+      public double trajectoryYawDeg() {
+         return this.trajectoryYawDeg;
+      }
+
+      public double longitudinalAccel() {
+         return this.longitudinalAccel;
+      }
+
+      public double lateralAccel() {
+         return this.lateralAccel;
+      }
+
+      public double pitchDeg() {
+         return this.bodyResponse.pitchDeg();
+      }
+
+      public double rollDeg() {
+         return this.bodyResponse.rollDeg();
+      }
+
+      public double heaveM() {
+         return this.bodyResponse.heaveM();
+      }
+
+      public boolean isBlending() {
+         return Double.isFinite(this.blendFromMetric) && Double.isFinite(this.blendToMetric) && this.blendDuration > 0.0;
+      }
+
+      double sweptMinMetric(boolean expressway) {
+         double hw = this.halfWidth();
+         if (this.isBlending()) {
+            return Math.min(this.blendFromMetric, this.blendToMetric) - hw;
+         }
+         double mLat = RouteMotion.toMetricX(this.lateral(), expressway);
+         double mTarget = RouteMotion.toMetricX(this.x, expressway);
+         double minM = Math.min(mLat, mTarget);
+         if (Double.isFinite(this.from)) {
+            minM = Math.min(minM, RouteMotion.toMetricX(this.from, expressway));
+         }
+         return minM - hw;
+      }
+
+      double sweptMaxMetric(boolean expressway) {
+         double hw = this.halfWidth();
+         if (this.isBlending()) {
+            return Math.max(this.blendFromMetric, this.blendToMetric) + hw;
+         }
+         double mLat = RouteMotion.toMetricX(this.lateral(), expressway);
+         double mTarget = RouteMotion.toMetricX(this.x, expressway);
+         double maxM = Math.max(mLat, mTarget);
+         if (Double.isFinite(this.from)) {
+            maxM = Math.max(maxM, RouteMotion.toMetricX(this.from, expressway));
+         }
+         return maxM + hw;
       }
 
       public boolean police() {

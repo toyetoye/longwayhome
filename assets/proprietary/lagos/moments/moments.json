@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "city": "lagos",
+  "moments": {
+    "hawker_elevation": {
+      "layer": "AMBIENT",
+      "minClearanceM": 0.75,
+      "maxApproachSpeedMps": 4.5,
+      "mutatesHeroStop": false
+    },
+    "up_nepa": {
+      "layer": "NARRATIVE",
+      "batteryThresholdPct": 15,
+      "recoveryThresholdPct": 25,
+      "outageWindowEmissiveScale": 0.15,
+      "cheerDurationSeconds": 4.0,
+      "maxExtraDraws": 0,
+      "optOutSupported": true,
+      "mutatesHeroStop": false
+    },
+    "mai_suya": {
+      "layer": "NARRATIVE",
+      "startHour": 20.0,
+      "endHour": 5.0,
+      "independentFlag": "journey.moments.lagos.maiSuya",
+      "defaultEnabled": false,
+      "maxExtraDraws": 1,
+      "mutatesHeroStop": false
+    }
+  }
+}

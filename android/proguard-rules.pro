@@ -1,0 +1,8 @@
+-keep class com.sprocky.longwayhome.** { *; }
+-keep class com.badlogic.gdx.backends.android.** { *; }
+-keep class com.badlogic.gdx.graphics.g3d.shaders.** { *; }
+-keep class com.badlogic.gdx.utils.** { *; }
+-keep class com.android.billingclient.** { *; }
+-dontwarn com.badlogic.gdx.**
+-dontwarn com.android.billingclient.**
+-keepattributes SourceFile,LineNumberTable

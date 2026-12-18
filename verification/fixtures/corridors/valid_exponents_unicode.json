@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "city": "fake_nested",
+    "totalLength": 9999.0
+  },
+  "city": "lagos_test",
+  "totalLength": 100.0,
+  "samples": [
+    {"s": 0.0, "k": -6.6e-05, "bridge": false, "street": "\u1ECCb\u00E1f\u1EB9\u0301mi \"Test\" Way"},
+    {"s": 20.0, "k": 1e-05, "bridge": false, "street": "Fifth Ave"},
+    {"s": 3.2E+01, "k": 0.0005, "bridge": true, "street": "Bridge Span"},
+    {"s": 80.0, "k": 0.0002, "bridge": false, "street": "Closing Approach"}
+  ],
+  "buildings": [
+    {"s": 12.5, "side": -1, "offset": 19.5, "w": 14.0, "d": 11.0, "floors": 4, "shops": true, "name": "\u1ECC\u1E63un \"Plaza\""}
+  ]
+}

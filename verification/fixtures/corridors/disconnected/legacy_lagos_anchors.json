@@ -1,0 +1,26 @@
+{
+  "city": "lagos",
+  "note": "Permanent disconnected legacy anchor snapshot for G02 negative regression verification.",
+  "segments": [
+    {
+      "name": "Victoria Island - Ahmadu Bello Way",
+      "anchors": [[6.4272, 3.416], [6.4302, 3.424], [6.4338, 3.4318]]
+    },
+    {
+      "name": "Ikoyi - Bourdillon Road",
+      "anchors": [[6.443, 3.4335], [6.4472, 3.4385], [6.4508, 3.4422]]
+    },
+    {
+      "name": "Lekki-Ikoyi Link Bridge",
+      "anchors": [[6.4508, 3.4422], [6.449, 3.449], [6.4472, 3.4558]]
+    },
+    {
+      "name": "Lekki Phase 1 - Admiralty Way",
+      "anchors": [[6.4472, 3.4558], [6.4446, 3.4638], [6.442, 3.4712]]
+    },
+    {
+      "name": "Third Mainland Bridge",
+      "anchors": [[6.469, 3.397], [6.4865, 3.3978], [6.504, 3.3985]]
+    }
+  ]
+}
